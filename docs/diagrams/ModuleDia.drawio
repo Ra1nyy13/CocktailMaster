@@ -1,0 +1,28 @@
+<mxfile host="Electron">
+  <diagram name="Page-1" id="F4gF8nRD8KyY83M7dice">
+    <mxGraphModel dx="774" dy="632" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="850" pageHeight="1100" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="YykRgoaJD9NZN6LTqGWW-4" edge="1" parent="1" source="YykRgoaJD9NZN6LTqGWW-1" style="rounded=0;orthogonalLoop=1;jettySize=auto;html=1;defaultLabelBackgroundColor=page;" target="YykRgoaJD9NZN6LTqGWW-3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="YykRgoaJD9NZN6LTqGWW-5" edge="1" parent="1" source="YykRgoaJD9NZN6LTqGWW-1" style="rounded=0;orthogonalLoop=1;jettySize=auto;html=1;defaultLabelBackgroundColor=page;" target="YykRgoaJD9NZN6LTqGWW-2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="YykRgoaJD9NZN6LTqGWW-1" parent="1" style="html=1;whiteSpace=wrap;" value=":app&lt;br&gt;Presentation + Hilt" vertex="1">
+          <mxGeometry height="50" width="180" x="320" y="280" as="geometry" />
+        </mxCell>
+        <mxCell id="YykRgoaJD9NZN6LTqGWW-2" parent="1" style="html=1;whiteSpace=wrap;" value=":domain&lt;div&gt;Models/UseCases/Interfaces&lt;/div&gt;" vertex="1">
+          <mxGeometry height="50" width="190" x="530" y="410" as="geometry" />
+        </mxCell>
+        <mxCell id="YykRgoaJD9NZN6LTqGWW-6" edge="1" parent="1" source="YykRgoaJD9NZN6LTqGWW-3" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;defaultLabelBackgroundColor=page;" target="YykRgoaJD9NZN6LTqGWW-2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="YykRgoaJD9NZN6LTqGWW-3" parent="1" style="html=1;whiteSpace=wrap;" value=":data&lt;br&gt;Room/Retrofit/SensorManager" vertex="1">
+          <mxGeometry height="50" width="170" x="120" y="410" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

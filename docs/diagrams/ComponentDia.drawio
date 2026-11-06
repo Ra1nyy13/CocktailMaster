@@ -1,0 +1,99 @@
+<mxfile host="Electron">
+  <diagram name="Page-1" id="OlICt3DvG3LYX2Kfkm2C">
+    <mxGraphModel dx="1720" dy="710" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="850" pageHeight="1100" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="pGOZa0Y71JqORVwALjxJ-15" edge="1" parent="1" source="pGOZa0Y71JqORVwALjxJ-1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;defaultLabelBackgroundColor=page;" target="pGOZa0Y71JqORVwALjxJ-5">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="pGOZa0Y71JqORVwALjxJ-16" edge="1" parent="1" source="pGOZa0Y71JqORVwALjxJ-1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;defaultLabelBackgroundColor=page;" target="pGOZa0Y71JqORVwALjxJ-3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="pGOZa0Y71JqORVwALjxJ-17" edge="1" parent="1" source="pGOZa0Y71JqORVwALjxJ-1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;defaultLabelBackgroundColor=page;" target="pGOZa0Y71JqORVwALjxJ-11">
+          <mxGeometry relative="1" x="-0.1111" as="geometry">
+            <Array as="points">
+              <mxPoint x="180" y="330" />
+              <mxPoint x="-60" y="330" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="pGOZa0Y71JqORVwALjxJ-18" edge="1" parent="1" source="pGOZa0Y71JqORVwALjxJ-1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;defaultLabelBackgroundColor=page;" target="pGOZa0Y71JqORVwALjxJ-13">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="pGOZa0Y71JqORVwALjxJ-1" parent="1" style="html=1;dropTarget=0;whiteSpace=wrap;" value="Android App&lt;div&gt;Presentation Domain Data&lt;/div&gt;" vertex="1">
+          <mxGeometry height="90" width="180" x="130" y="200" as="geometry" />
+        </mxCell>
+        <mxCell id="pGOZa0Y71JqORVwALjxJ-2" parent="pGOZa0Y71JqORVwALjxJ-1" style="shape=module;jettyWidth=8;jettyHeight=4;" value="" vertex="1">
+          <mxGeometry height="20" relative="1" width="20" x="1" as="geometry">
+            <mxPoint x="-27" y="7" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="pGOZa0Y71JqORVwALjxJ-3" parent="1" style="html=1;dropTarget=0;whiteSpace=wrap;" value="Room Database&lt;div&gt;local database&lt;/div&gt;" vertex="1">
+          <mxGeometry height="90" width="180" x="130" y="410" as="geometry" />
+        </mxCell>
+        <mxCell id="pGOZa0Y71JqORVwALjxJ-4" parent="pGOZa0Y71JqORVwALjxJ-3" style="shape=module;jettyWidth=8;jettyHeight=4;" value="" vertex="1">
+          <mxGeometry height="20" relative="1" width="20" x="1" as="geometry">
+            <mxPoint x="-27" y="7" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="pGOZa0Y71JqORVwALjxJ-19" edge="1" parent="1" source="pGOZa0Y71JqORVwALjxJ-5" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;defaultLabelBackgroundColor=page;" target="pGOZa0Y71JqORVwALjxJ-9">
+          <mxGeometry relative="1" x="-0.125" as="geometry">
+            <Array as="points">
+              <mxPoint x="490" y="565" />
+              <mxPoint x="380" y="565" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="pGOZa0Y71JqORVwALjxJ-20" edge="1" parent="1" source="pGOZa0Y71JqORVwALjxJ-5" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;defaultLabelBackgroundColor=page;" target="pGOZa0Y71JqORVwALjxJ-7">
+          <mxGeometry relative="1" x="-0.08" as="geometry">
+            <Array as="points">
+              <mxPoint x="540" y="565" />
+              <mxPoint x="660" y="565" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="pGOZa0Y71JqORVwALjxJ-5" parent="1" style="html=1;dropTarget=0;whiteSpace=wrap;" value="Ktor Server&lt;div&gt;ingredients, generate recipe&lt;/div&gt;" vertex="1">
+          <mxGeometry height="90" width="180" x="430" y="410" as="geometry" />
+        </mxCell>
+        <mxCell id="pGOZa0Y71JqORVwALjxJ-6" parent="pGOZa0Y71JqORVwALjxJ-5" style="shape=module;jettyWidth=8;jettyHeight=4;" value="" vertex="1">
+          <mxGeometry height="20" relative="1" width="20" x="1" as="geometry">
+            <mxPoint x="-27" y="7" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="pGOZa0Y71JqORVwALjxJ-7" parent="1" style="html=1;dropTarget=0;whiteSpace=wrap;" value="Postgres Database&lt;div&gt;store ingredients&lt;/div&gt;" vertex="1">
+          <mxGeometry height="90" width="180" x="570" y="630" as="geometry" />
+        </mxCell>
+        <mxCell id="pGOZa0Y71JqORVwALjxJ-8" parent="pGOZa0Y71JqORVwALjxJ-7" style="shape=module;jettyWidth=8;jettyHeight=4;" value="" vertex="1">
+          <mxGeometry height="20" relative="1" width="20" x="1" as="geometry">
+            <mxPoint x="-27" y="7" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="pGOZa0Y71JqORVwALjxJ-9" parent="1" style="html=1;dropTarget=0;whiteSpace=wrap;" value="Gemini API&lt;div&gt;generate recipe&lt;/div&gt;" vertex="1">
+          <mxGeometry height="90" width="180" x="290" y="630" as="geometry" />
+        </mxCell>
+        <mxCell id="pGOZa0Y71JqORVwALjxJ-10" parent="pGOZa0Y71JqORVwALjxJ-9" style="shape=module;jettyWidth=8;jettyHeight=4;" value="" vertex="1">
+          <mxGeometry height="20" relative="1" width="20" x="1" as="geometry">
+            <mxPoint x="-27" y="7" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="pGOZa0Y71JqORVwALjxJ-11" parent="1" style="html=1;dropTarget=0;whiteSpace=wrap;" value="TheCocktailDB&lt;div&gt;search cocktails&lt;/div&gt;" vertex="1">
+          <mxGeometry height="90" width="180" x="-150" y="410" as="geometry" />
+        </mxCell>
+        <mxCell id="pGOZa0Y71JqORVwALjxJ-12" parent="pGOZa0Y71JqORVwALjxJ-11" style="shape=module;jettyWidth=8;jettyHeight=4;" value="" vertex="1">
+          <mxGeometry height="20" relative="1" width="20" x="1" as="geometry">
+            <mxPoint x="-27" y="7" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="pGOZa0Y71JqORVwALjxJ-13" parent="1" style="html=1;dropTarget=0;whiteSpace=wrap;" value="Android Accelerometer&lt;div&gt;shake interaction&lt;/div&gt;" vertex="1">
+          <mxGeometry height="90" width="180" x="-410" y="410" as="geometry" />
+        </mxCell>
+        <mxCell id="pGOZa0Y71JqORVwALjxJ-14" parent="pGOZa0Y71JqORVwALjxJ-13" style="shape=module;jettyWidth=8;jettyHeight=4;" value="" vertex="1">
+          <mxGeometry height="20" relative="1" width="20" x="1" as="geometry">
+            <mxPoint x="-27" y="7" as="offset" />
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
