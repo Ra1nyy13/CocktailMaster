@@ -1,0 +1,28 @@
+<svg width="412" height="917" viewBox="0 0 412 917" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g clip-path="url(#clip0_20_8234)">
+<rect width="412" height="917" fill="#F8F5F1"/>
+<rect width="412" height="64" fill="#F8F5F1"/>
+<text fill="#8C4F2D" style="white-space: pre" xml:space="preserve" font-family="Roboto" font-size="12" letter-spacing="0em"><tspan x="24" y="36.1016">&#x2039;  &#x41d;&#x430;&#x437;&#x430;&#x434;</tspan></text>
+<text fill="#242933" style="white-space: pre" xml:space="preserve" font-family="Manrope" font-size="28" font-weight="600" letter-spacing="0em"><tspan x="24" y="116.724">&#x412;&#x435;&#x447;&#x435;&#x440;&#x43d;&#x438;&#x439; &#x446;&#x438;&#x442;&#x440;&#x443;&#x441;</tspan></text>
+<rect x="24" y="136" width="364" height="72" rx="12" fill="#FFE9E5"/>
+<text fill="#A8272B" style="white-space: pre" xml:space="preserve" font-family="Roboto" font-size="14" letter-spacing="0em"><tspan x="40" y="166.785">&#x421;&#x435;&#x440;&#x432;&#x438;&#x441; &#x432;&#x440;&#x435;&#x43c;&#x435;&#x43d;&#x43d;&#x43e; &#x43d;&#x435;&#x434;&#x43e;&#x441;&#x442;&#x443;&#x43f;&#x435;&#x43d;. &#x41f;&#x43e;&#x432;&#x442;&#x43e;&#x440;&#x438;&#x442;&#x435; </tspan><tspan x="40" y="186.785">&#x43f;&#x43e;&#x43f;&#x44b;&#x442;&#x43a;&#x443;.</tspan></text>
+<mask id="path-5-inside-1_20_8234" fill="white">
+<path d="M24 248C24 232.536 36.536 220 52 220H360C375.464 220 388 232.536 388 248C388 263.464 375.464 276 360 276H52C36.536 276 24 263.464 24 248Z"/>
+</mask>
+<path d="M24 248M388 248M388 248M24 248M52 220V221H360V220V219H52V220ZM388 248M360 276V275H52V276V277H360V276ZM24 248M52 276V275C37.0883 275 25 262.912 25 248H24H23C23 264.016 35.9837 277 52 277V276ZM388 248H387C387 262.912 374.912 275 360 275V276V277C376.016 277 389 264.016 389 248H388ZM360 220V221C374.912 221 387 233.088 387 248H388H389C389 231.984 376.016 219 360 219V220ZM52 220V219C35.9837 219 23 231.984 23 248H24H25C25 233.088 37.0883 221 52 221V220Z" fill="#82776E" mask="url(#path-5-inside-1_20_8234)"/>
+<text fill="#345F69" style="white-space: pre" xml:space="preserve" font-family="Roboto" font-size="14" font-weight="500" letter-spacing="0em"><tspan x="170.5" y="252.785">&#x41f;&#x43e;&#x432;&#x442;&#x43e;&#x440;&#x438;&#x442;&#x44c;</tspan></text>
+<rect width="412" height="88" transform="translate(0 829)" fill="white"/>
+<path d="M42 861C42 852.163 49.1634 845 58 845H90C98.8366 845 106 852.163 106 861C106 869.837 98.8366 877 90 877H58C49.1634 877 42 869.837 42 861Z" fill="#F7DFCD"/>
+<path d="M74 861L81 853H67L74 861ZM74 861V869M70 869H78" stroke="#625B55" stroke-linejoin="round"/>
+<text fill="#65391F" style="white-space: pre" xml:space="preserve" font-family="Roboto" font-size="12" letter-spacing="0em"><tspan x="38" y="897.102">&#x41a;&#x43e;&#x43d;&#x441;&#x442;&#x440;&#x443;&#x43a;&#x442;&#x43e;&#x440;</tspan></text>
+<path d="M214 861C214 871 198 871 198 861C198 851 214 851 214 861ZM210 857L207 864L202 866L204 859L210 857Z" stroke="#625B55" stroke-linejoin="round"/>
+<text fill="#625B55" style="white-space: pre" xml:space="preserve" font-family="Roboto" font-size="12" letter-spacing="0em"><tspan x="183" y="897.102">&#x41a;&#x430;&#x442;&#x430;&#x43b;&#x43e;&#x433;</tspan></text>
+<path d="M331 853H345V870L338 866L331 870V853Z" stroke="#625B55" stroke-linejoin="round"/>
+<text fill="#625B55" style="white-space: pre" xml:space="preserve" font-family="Roboto" font-size="12" letter-spacing="0em"><tspan x="307" y="897.102">&#x418;&#x437;&#x431;&#x440;&#x430;&#x43d;&#x43d;&#x43e;&#x435;</tspan></text>
+</g>
+<defs>
+<clipPath id="clip0_20_8234">
+<rect width="412" height="917" fill="white"/>
+</clipPath>
+</defs>
+</svg>

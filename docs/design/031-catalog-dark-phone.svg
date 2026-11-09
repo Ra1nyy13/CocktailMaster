@@ -1,0 +1,46 @@
+<svg width="412" height="917" viewBox="0 0 412 917" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g clip-path="url(#clip0_20_2639)">
+<rect width="412" height="917" fill="#141923"/>
+<rect width="412" height="64" fill="#141923"/>
+<text fill="#F0B38D" style="white-space: pre" xml:space="preserve" font-family="Roboto" font-size="12" letter-spacing="0em"><tspan x="24" y="36.1016">CocktailMaster</tspan></text>
+<text fill="#F3EEE8" style="white-space: pre" xml:space="preserve" font-family="Manrope" font-size="28" font-weight="600" letter-spacing="0em"><tspan x="24" y="116.724">&#x41a;&#x430;&#x442;&#x430;&#x43b;&#x43e;&#x433;</tspan></text>
+<g clip-path="url(#clip1_20_2639)">
+<path d="M24 160C24 146.745 34.7452 136 48 136H178C191.255 136 202 146.745 202 160C202 173.255 191.255 184 178 184H48C34.7452 184 24 173.255 24 160Z" fill="#4B382E"/>
+<text fill="#F0B38D" style="white-space: pre" xml:space="preserve" font-family="Roboto" font-size="14" font-weight="500" letter-spacing="0em"><tspan x="69.5" y="164.785">&#x41f;&#x43e; &#x43d;&#x430;&#x437;&#x432;&#x430;&#x43d;&#x438;&#x44e;</tspan></text>
+<mask id="path-5-inside-1_20_2639" fill="white">
+<path d="M210 160C210 146.745 220.745 136 234 136H364C377.255 136 388 146.745 388 160C388 173.255 377.255 184 364 184H234C220.745 184 210 173.255 210 160Z"/>
+</mask>
+<path d="M210 160C210 146.745 220.745 136 234 136H364C377.255 136 388 146.745 388 160C388 173.255 377.255 184 364 184H234C220.745 184 210 173.255 210 160Z" fill="#202733"/>
+<path d="M210 160M388 160M388 160M210 160M234 136V137H364V136V135H234V136ZM388 160M364 184V183H234V184V185H364V184ZM210 160M234 184V183C221.297 183 211 172.703 211 160H210H209C209 173.807 220.193 185 234 185V184ZM388 160H387C387 172.703 376.703 183 364 183V184V185C377.807 185 389 173.807 389 160H388ZM364 136V137C376.703 137 387 147.297 387 160H388H389C389 146.193 377.807 135 364 135V136ZM234 136V135C220.193 135 209 146.193 209 160H210H211C211 147.297 221.297 137 234 137V136Z" fill="#7F8997" mask="url(#path-5-inside-1_20_2639)"/>
+<text fill="#F3EEE8" style="white-space: pre" xml:space="preserve" font-family="Roboto" font-size="14" font-weight="500" letter-spacing="0em"><tspan x="246.5" y="164.785">&#x41f;&#x43e; &#x438;&#x43d;&#x433;&#x440;&#x435;&#x434;&#x438;&#x435;&#x43d;&#x442;&#x443;</tspan></text>
+</g>
+<rect x="24.5" y="196.5" width="363" height="77" rx="11.5" fill="#202733"/>
+<rect x="24.5" y="196.5" width="363" height="77" rx="11.5" stroke="#7F8997"/>
+<text fill="#BEB9B3" style="white-space: pre" xml:space="preserve" font-family="Roboto" font-size="12" letter-spacing="0em"><tspan x="37" y="221.102">&#x41f;&#x43e;&#x438;&#x441;&#x43a; &#x43a;&#x43e;&#x43a;&#x442;&#x435;&#x439;&#x43b;&#x435;&#x439;</tspan></text>
+<text fill="#F3EEE8" style="white-space: pre" xml:space="preserve" font-family="Roboto" font-size="16" letter-spacing="0em"><tspan x="37" y="254.469">&#x412;&#x432;&#x435;&#x434;&#x438;&#x442;&#x435; &#x43d;&#x430;&#x437;&#x432;&#x430;&#x43d;&#x438;&#x435; &#x43a;&#x43e;&#x43a;&#x442;&#x435;&#x439;&#x43b;&#x44f;</tspan></text>
+<text fill="#A4C5CD" style="white-space: pre" xml:space="preserve" font-family="Roboto" font-size="12" letter-spacing="0em"><tspan x="24" y="298.102">&#x412;&#x441;&#x435;     &#x410;&#x43b;&#x43a;&#x43e;&#x433;&#x43e;&#x43b;&#x44c;&#x43d;&#x44b;&#x435;     &#x411;&#x435;&#x437;&#x430;&#x43b;&#x43a;&#x43e;&#x433;&#x43e;&#x43b;&#x44c;&#x43d;&#x44b;&#x435;</tspan></text>
+<rect x="24" y="314" width="364" height="72" rx="12" fill="#4A2627"/>
+<text fill="#FFB4AB" style="white-space: pre" xml:space="preserve" font-family="Roboto" font-size="14" letter-spacing="0em"><tspan x="40" y="344.785">&#x421;&#x435;&#x440;&#x432;&#x438;&#x441; &#x432;&#x440;&#x435;&#x43c;&#x435;&#x43d;&#x43d;&#x43e; &#x43d;&#x435;&#x434;&#x43e;&#x441;&#x442;&#x443;&#x43f;&#x435;&#x43d;. &#x41f;&#x43e;&#x432;&#x442;&#x43e;&#x440;&#x438;&#x442;&#x435; </tspan><tspan x="40" y="364.785">&#x43f;&#x43e;&#x43f;&#x44b;&#x442;&#x43a;&#x443;.</tspan></text>
+<mask id="path-14-inside-2_20_2639" fill="white">
+<path d="M24 426C24 410.536 36.536 398 52 398H360C375.464 398 388 410.536 388 426C388 441.464 375.464 454 360 454H52C36.536 454 24 441.464 24 426Z"/>
+</mask>
+<path d="M24 426M388 426M388 426M24 426M52 398V399H360V398V397H52V398ZM388 426M360 454V453H52V454V455H360V454ZM24 426M52 454V453C37.0883 453 25 440.912 25 426H24H23C23 442.016 35.9837 455 52 455V454ZM388 426H387C387 440.912 374.912 453 360 453V454V455C376.016 455 389 442.016 389 426H388ZM360 398V399C374.912 399 387 411.088 387 426H388H389C389 409.984 376.016 397 360 397V398ZM52 398V397C35.9837 397 23 409.984 23 426H24H25C25 411.088 37.0883 399 52 399V398Z" fill="#7F8997" mask="url(#path-14-inside-2_20_2639)"/>
+<text fill="#A4C5CD" style="white-space: pre" xml:space="preserve" font-family="Roboto" font-size="14" font-weight="500" letter-spacing="0em"><tspan x="170.5" y="430.785">&#x41f;&#x43e;&#x432;&#x442;&#x43e;&#x440;&#x438;&#x442;&#x44c;</tspan></text>
+<rect width="412" height="88" transform="translate(0 829)" fill="#202733"/>
+<path d="M74 861L81 853H67L74 861ZM74 861V869M70 869H78" stroke="#BEB9B3" stroke-linejoin="round"/>
+<text fill="#BEB9B3" style="white-space: pre" xml:space="preserve" font-family="Roboto" font-size="12" letter-spacing="0em"><tspan x="38" y="897.102">&#x41a;&#x43e;&#x43d;&#x441;&#x442;&#x440;&#x443;&#x43a;&#x442;&#x43e;&#x440;</tspan></text>
+<path d="M174 861C174 852.163 181.163 845 190 845H222C230.837 845 238 852.163 238 861C238 869.837 230.837 877 222 877H190C181.163 877 174 869.837 174 861Z" fill="#4B382E"/>
+<path d="M214 861C214 871 198 871 198 861C198 851 214 851 214 861ZM210 857L207 864L202 866L204 859L210 857Z" stroke="#BEB9B3" stroke-linejoin="round"/>
+<text fill="#F0B38D" style="white-space: pre" xml:space="preserve" font-family="Roboto" font-size="12" letter-spacing="0em"><tspan x="183" y="897.102">&#x41a;&#x430;&#x442;&#x430;&#x43b;&#x43e;&#x433;</tspan></text>
+<path d="M331 853H345V870L338 866L331 870V853Z" stroke="#BEB9B3" stroke-linejoin="round"/>
+<text fill="#BEB9B3" style="white-space: pre" xml:space="preserve" font-family="Roboto" font-size="12" letter-spacing="0em"><tspan x="307" y="897.102">&#x418;&#x437;&#x431;&#x440;&#x430;&#x43d;&#x43d;&#x43e;&#x435;</tspan></text>
+</g>
+<defs>
+<clipPath id="clip0_20_2639">
+<rect width="412" height="917" fill="white"/>
+</clipPath>
+<clipPath id="clip1_20_2639">
+<rect width="364" height="48" fill="white" transform="translate(24 136)"/>
+</clipPath>
+</defs>
+</svg>
