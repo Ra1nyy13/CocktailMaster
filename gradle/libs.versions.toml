@@ -1,0 +1,34 @@
+[versions]
+kotlin = "2.4.20"
+logback = "1.6.3"
+
+# Database
+exposed = "1.6.1"
+hikari = "7.1.0"
+flyway = "13.12.2"
+postgresqlJdbc = "42.7.14"
+
+
+[libraries]
+logback-classic = { module = "ch.qos.logback:logback-classic", version.ref = "logback" }
+
+
+# Exposed
+exposed-core = { module = "org.jetbrains.exposed:exposed-core", version.ref = "exposed" }
+exposed-jdbc = { module = "org.jetbrains.exposed:exposed-jdbc", version.ref = "exposed" }
+
+# Connection pool
+hikari-cp = { module = "com.zaxxer:HikariCP", version.ref = "hikari" }
+
+# PostgreSQL JDBC Driver
+postgresql-jdbc = { module = "org.postgresql:postgresql", version.ref = "postgresqlJdbc" }
+
+# Flyway
+flyway-core = { module = "org.flywaydb:flyway-core", version.ref = "flyway" }
+flyway-postgresql = { module = "org.flywaydb:flyway-database-postgresql", version.ref = "flyway" }
+
+
+[plugins]
+kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
+kotlin-multiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref = "kotlin" }
+kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
