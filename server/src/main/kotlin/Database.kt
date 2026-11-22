@@ -5,6 +5,7 @@ import com.cocktailmaster.database.DatabaseFactory
 import com.cocktailmaster.database.DatabaseMigrator
 import io.ktor.server.application.Application
 import io.ktor.server.application.ApplicationStopped
+import org.jetbrains.exposed.v1.jdbc.Database
 
 /**
  * Инициализирует подключение к PostgreSQL и применяет миграции.
@@ -19,9 +20,10 @@ fun Application.configureDatabase() {
     // 3. Выполняем миграции.
     try {
         DatabaseMigrator().migrate(dataSource)
+        Database.connect(dataSource)
     } catch (exception: Exception) {
-        // Если миграция завершилась ошибкой,
-        // освобождаем уже созданный пул.
+        // При ошибке инициализации базы
+        // освобождаем созданный пул.
         dataSource.close()
         throw exception
     }
