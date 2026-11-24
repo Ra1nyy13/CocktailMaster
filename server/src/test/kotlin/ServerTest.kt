@@ -77,13 +77,37 @@ class ServerTest {
             assertEquals("$path/$id", result.headers[HttpHeaders.Location])
             client.post(path) { payload(body, "test-token") }.checkError(HttpStatusCode.Conflict, "INGREDIENT_ID_CONFLICT")
         } finally {
-            java.sql.DriverManager.getConnection(System.getenv("TEST_DB_URL"), System.getenv("TEST_DB_USER"),
-                System.getenv("TEST_DB_PASSWORD")).use { connection ->
-                connection.prepareStatement("DELETE FROM ingredients WHERE id = ?").use {
-                    it.setObject(1, java.util.UUID.fromString(id.toString()))
-                    it.executeUpdate()
-                }
-            }
+            client.delete("$path/$id") { bearerAuth("test-token") }
         }
+    }
+
+    @Test
+    fun updateAndDelete() = withCatalog {
+        val id = Uuid.random()
+        val url = "$path/$id"
+        val update = """{"name":"Изменён","categoryCode":"HERB","allowedActions":["ADD"],"assetKey":null}"""
+        suspend fun replace(body: String) = client.put(url) { payload(body, "test-token") }
+        client.put(url) { payload(update, null) }.checkError(HttpStatusCode.Unauthorized, "UNAUTHORIZED")
+        client.delete(url).checkError(HttpStatusCode.Unauthorized, "UNAUTHORIZED")
+        replace(update).checkError(HttpStatusCode.NotFound, "INGREDIENT_NOT_FOUND")
+        assertEquals(HttpStatusCode.Created, client.post(path) { payload(createBody(id), "test-token") }.status)
+        try {
+            val original = client.get(url).bodyAsText()
+            replace(update.replace(",\"assetKey\":null", "")).checkError(HttpStatusCode.BadRequest, "INVALID_REQUEST")
+            replace(update.replace("ADD", "MUDDLE")).checkError(HttpStatusCode.UnprocessableEntity, "INVALID_INGREDIENT_DATA")
+            replace(update.replace("HERB", "UNKNOWN")).checkError(HttpStatusCode.UnprocessableEntity, "INVALID_INGREDIENT_DATA")
+            assertEquals(original, client.get(url).bodyAsText())
+            val result = replace(update)
+            assertEquals(HttpStatusCode.OK, result.status)
+            val ingredient = Json.parseToJsonElement(result.bodyAsText()).jsonObject
+            assertEquals(JsonNull, ingredient.getValue("assetKey"))
+            assertEquals(JsonArray(listOf(JsonPrimitive("ADD"))), ingredient.getValue("allowedActions").jsonArray)
+        } finally {
+            val result = client.delete(url) { bearerAuth("test-token") }
+            assertEquals(HttpStatusCode.NoContent, result.status)
+            assertTrue(result.bodyAsText().isEmpty())
+            assertNotNull(Uuid.parseOrNull(result.headers["X-Request-ID"].orEmpty()))
+        }
+        client.delete(url) { bearerAuth("test-token") }.checkError(HttpStatusCode.NotFound, "INGREDIENT_NOT_FOUND")
     }
 }

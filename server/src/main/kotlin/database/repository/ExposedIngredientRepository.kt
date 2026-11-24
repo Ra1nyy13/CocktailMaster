@@ -7,6 +7,8 @@ import database.table.IngredientActionsTable
 import domain.model.InvalidIngredientData
 import domain.model.IngredientIdConflict
 import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.jdbc.update
+import org.jetbrains.exposed.v1.jdbc.deleteWhere
 import org.jetbrains.exposed.v1.jdbc.insertIgnore
 import org.jetbrains.exposed.v1.jdbc.insert
 import domain.model.CatalogIngredient
@@ -49,6 +51,27 @@ class ExposedIngredientRepository(private val database: Database) : IngredientRe
             if (inserted.insertedCount == 0) throw IngredientIdConflict()
             insertActions(id, fields.allowedActions)
             load(listOf(id)).single()
+        }
+    }
+
+    override suspend fun update(id: Uuid, fields: IngredientFields): CatalogIngredient? = withContext(Dispatchers.IO) {
+        transaction(db = database) {
+            validateReferences(fields)
+            val updated = IngredientsTable.update({ IngredientsTable.id eq id }) {
+                it[name] = fields.name
+                it[categoryCode] = fields.categoryCode
+                it[assetKey] = fields.assetKey
+            }
+            if (updated == 0) return@transaction null
+            IngredientAllowedActionsTable.deleteWhere { ingredientId eq id }
+            insertActions(id, fields.allowedActions)
+            load(listOf(id)).single()
+        }
+    }
+
+    override suspend fun delete(id: Uuid): Boolean = withContext(Dispatchers.IO) {
+        transaction(db = database) {
+            IngredientsTable.deleteWhere { IngredientsTable.id eq id } > 0
         }
     }
 

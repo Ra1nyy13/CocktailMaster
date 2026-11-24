@@ -13,3 +13,13 @@ data class CreateIngredientRequest(
 ) {
     fun fields() = IngredientFields(name, categoryCode, assetKey, allowedActions)
 }
+
+@Serializable
+data class UpdateIngredientRequest(
+    val name: String,
+    val categoryCode: String,
+    val allowedActions: List<String>,
+    val assetKey: String?
+) {
+    fun fields() = IngredientFields(name, categoryCode, assetKey, allowedActions)
+}

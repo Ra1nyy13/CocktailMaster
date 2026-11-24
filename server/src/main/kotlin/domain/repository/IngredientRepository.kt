@@ -10,6 +10,8 @@ import kotlin.uuid.Uuid
  */
 interface IngredientRepository {
 
+    suspend fun update(id: Uuid, fields: IngredientFields): CatalogIngredient?
+    suspend fun delete(id: Uuid): Boolean
     suspend fun create(id: Uuid, fields: IngredientFields): CatalogIngredient
 
     // Метод получения страницы ингредиентов

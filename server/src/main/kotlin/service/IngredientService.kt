@@ -13,6 +13,13 @@ class IngredientService(
     private val repository: IngredientRepository
 ) {
 
+    suspend fun update(id: Uuid, fields: IngredientFields): CatalogIngredient? {
+        validate(fields)
+        return repository.update(id, fields)
+    }
+
+    suspend fun delete(id: Uuid): Boolean = repository.delete(id)
+
     suspend fun create(id: Uuid, fields: IngredientFields): CatalogIngredient {
         validate(fields)
         return repository.create(id, fields)

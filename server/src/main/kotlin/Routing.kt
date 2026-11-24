@@ -1,5 +1,6 @@
 package com.cocktailmaster
 
+import api.dto.UpdateIngredientRequest
 import api.dto.CreateIngredientRequest
 import io.ktor.http.*
 import io.ktor.server.auth.authenticate
@@ -24,6 +25,16 @@ fun Application.configureRouting(service: IngredientService) {
 
         route("/api/v1/ingredients") {
             authenticate("admin") {
+                put("/{id}") {
+                    val id = parseId(call.parameters["id"])
+                    val fields = call.receive<UpdateIngredientRequest>().fields()
+                    val ingredient = service.update(id, fields) ?: ingredientNotFound()
+                    call.respond(ingredient.toResponse())
+                }
+                delete("/{id}") {
+                    if (!service.delete(parseId(call.parameters["id"]))) ingredientNotFound()
+                    call.respond(HttpStatusCode.NoContent)
+                }
                 post {
                     val request = call.receive<CreateIngredientRequest>()
                     val ingredient = service.create(parseId(request.id), request.fields())
