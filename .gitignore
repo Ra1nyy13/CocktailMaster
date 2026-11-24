@@ -1,0 +1,36 @@
+# Android Studio / IntelliJ IDEA
+.idea/
+*.iml
+*.iws
+*.ipr
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Gradle / Kotlin: кеши и результаты сборки
+.gradle/
+.kotlin/
+build/
+out/
+*.hprof
+
+# Локальные настройки, окружение и ключи подписи
+local.properties
+.env
+.env.*
+!.env.example
+!.env.sample
+keystore.properties
+key.properties
+*.jks
+*.keystore
+
+# Временные файлы редакторов и ОС
+.DS_Store
+Thumbs.db
+tmp/
+*.swp
+*.swo
+*~
+~$*
+.*.bkp

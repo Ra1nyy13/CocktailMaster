@@ -1,0 +1,110 @@
+package database.repository
+
+import database.table.IngredientAllowedActionsTable
+import database.table.IngredientCategoriesTable
+import database.table.IngredientsTable
+import database.table.IngredientActionsTable
+import domain.model.InvalidIngredientData
+import domain.model.IngredientIdConflict
+import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.jdbc.update
+import org.jetbrains.exposed.v1.jdbc.deleteWhere
+import org.jetbrains.exposed.v1.jdbc.insertIgnore
+import org.jetbrains.exposed.v1.jdbc.insert
+import domain.model.CatalogIngredient
+import domain.model.CatalogPage
+import domain.model.IngredientFields
+import domain.repository.IngredientRepository
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.jetbrains.exposed.v1.core.inList
+import org.jetbrains.exposed.v1.jdbc.Database
+import org.jetbrains.exposed.v1.jdbc.select
+import org.jetbrains.exposed.v1.jdbc.selectAll
+import org.jetbrains.exposed.v1.jdbc.transactions.transaction
+import java.sql.Connection
+import kotlin.uuid.Uuid
+
+class ExposedIngredientRepository(private val database: Database) : IngredientRepository {
+    override suspend fun getPage(limit: Int, offset: Long): CatalogPage = withContext(Dispatchers.IO) {
+        transaction(transactionIsolation = Connection.TRANSACTION_REPEATABLE_READ, db = database) {
+            val ids = IngredientsTable.select(IngredientsTable.id)
+                .orderBy(IngredientsTable.id).limit(limit).offset(offset)
+                .map { it[IngredientsTable.id] }
+            CatalogPage(load(ids), IngredientsTable.selectAll().count())
+        }
+    }
+
+    override suspend fun getById(id: Uuid): CatalogIngredient? = withContext(Dispatchers.IO) {
+        transaction(db = database) { load(listOf(id)).singleOrNull() }
+    }
+
+    override suspend fun create(id: Uuid, fields: IngredientFields): CatalogIngredient = withContext(Dispatchers.IO) {
+        transaction(db = database) {
+            validateReferences(fields)
+            val inserted = IngredientsTable.insertIgnore {
+                it[IngredientsTable.id] = id
+                it[name] = fields.name
+                it[categoryCode] = fields.categoryCode
+                it[assetKey] = fields.assetKey
+            }
+            if (inserted.insertedCount == 0) throw IngredientIdConflict()
+            insertActions(id, fields.allowedActions)
+            load(listOf(id)).single()
+        }
+    }
+
+    override suspend fun update(id: Uuid, fields: IngredientFields): CatalogIngredient? = withContext(Dispatchers.IO) {
+        transaction(db = database) {
+            validateReferences(fields)
+            val updated = IngredientsTable.update({ IngredientsTable.id eq id }) {
+                it[name] = fields.name
+                it[categoryCode] = fields.categoryCode
+                it[assetKey] = fields.assetKey
+            }
+            if (updated == 0) return@transaction null
+            IngredientAllowedActionsTable.deleteWhere { ingredientId eq id }
+            insertActions(id, fields.allowedActions)
+            load(listOf(id)).single()
+        }
+    }
+
+    override suspend fun delete(id: Uuid): Boolean = withContext(Dispatchers.IO) {
+        transaction(db = database) {
+            IngredientsTable.deleteWhere { IngredientsTable.id eq id } > 0
+        }
+    }
+
+    private fun validateReferences(fields: IngredientFields) {
+        val categoryExists = !IngredientCategoriesTable.selectAll()
+            .where { IngredientCategoriesTable.code eq fields.categoryCode }.empty()
+        val actionCount = IngredientActionsTable.selectAll()
+            .where { IngredientActionsTable.code inList fields.allowedActions }.count()
+        if (!categoryExists || actionCount != fields.allowedActions.size.toLong()) throw InvalidIngredientData()
+    }
+
+    private fun insertActions(id: Uuid, actions: List<String>) {
+        for (action in actions) {
+            IngredientAllowedActionsTable.insert {
+                it[ingredientId] = id
+                it[actionCode] = action
+            }
+        }
+    }
+
+    private fun load(ids: List<Uuid>): List<CatalogIngredient> {
+        if (ids.isEmpty()) return emptyList()
+        return ((IngredientsTable innerJoin IngredientCategoriesTable) leftJoin IngredientAllowedActionsTable)
+            .selectAll().where { IngredientsTable.id inList ids }
+            .orderBy(IngredientsTable.id)
+            .groupBy { it[IngredientsTable.id] }
+            .map { (id, rows) ->
+                val row = rows.first()
+                CatalogIngredient(
+                    id, row[IngredientsTable.name], row[IngredientsTable.categoryCode],
+                    row[IngredientCategoriesTable.displayName], row[IngredientsTable.assetKey],
+                    rows.mapNotNull { it.getOrNull(IngredientAllowedActionsTable.actionCode) }.toSet()
+                )
+            }
+    }
+}
