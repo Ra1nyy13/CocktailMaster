@@ -10,15 +10,12 @@ import org.jetbrains.exposed.v1.jdbc.Database
 /**
  * Инициализирует подключение к PostgreSQL и применяет миграции.
  */
-fun Application.configureDatabase() {
-    // 1. Загружаем проверенные настройки окружения.
-    val config = ServerConfig.fromEnvironment()
-
+fun Application.configureDatabase(config: ServerConfig): Database {
     // 2. Создаём пул соединений.
     val dataSource = DatabaseFactory().createDataSource(config)
 
     // 3. Выполняем миграции.
-    try {
+    val database = try {
         DatabaseMigrator().migrate(dataSource)
         Database.connect(dataSource)
     } catch (exception: Exception) {
@@ -32,4 +29,5 @@ fun Application.configureDatabase() {
     monitor.subscribe(ApplicationStopped) {
         dataSource.close()
     }
+    return database
 }

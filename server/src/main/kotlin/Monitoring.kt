@@ -7,9 +7,7 @@ import io.ktor.server.response.*
 
 fun Application.configureMonitoring() {
     install(CallId) {
-        header(HttpHeaders.XRequestId)
-        verify { callId: String ->
-            callId.isNotEmpty()
-        }
+        generate { java.util.UUID.randomUUID().toString() }
+        replyToHeader(HttpHeaders.XRequestId)
     }
 }

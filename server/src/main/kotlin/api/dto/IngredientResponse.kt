@@ -13,3 +13,6 @@ data class IngredientResponse (
 
 @Serializable
 data class CategoryResponse(val code: String, val displayName: String)
+
+@Serializable
+data class IngredientPageResponse(val items: List<IngredientResponse>, val limit: Int, val offset: Long, val total: Long)
