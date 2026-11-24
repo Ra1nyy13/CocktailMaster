@@ -18,10 +18,15 @@ private fun parseId(value: String?): Uuid {
     return Uuid.parseOrNull(value) ?: invalidRequest()
 }
 
-fun Application.configureRouting(service: IngredientService) {
+fun Application.configureRouting(service: IngredientService, generationEnabled: Boolean) {
     routing {
         get("/") { call.respondText("Hello, World!") }
         get("/json/kotlinx-serialization") { call.respond(mapOf("hello" to "world")) }
+
+        post("/api/v1/generate") {
+            val message = if (generationEnabled) "Провайдер генерации не настроен" else "Генерация отключена"
+            throw ApiException(HttpStatusCode.ServiceUnavailable, "GENERATION_UNAVAILABLE", message)
+        }
 
         route("/api/v1/ingredients") {
             authenticate("admin") {

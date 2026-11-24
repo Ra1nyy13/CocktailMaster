@@ -34,6 +34,11 @@ class ServerTest {
     }
 
     @Test
+    fun disabledGeneration() = withCatalog {
+        client.post("/api/v1/generate").checkError(HttpStatusCode.ServiceUnavailable, "GENERATION_UNAVAILABLE")
+    }
+
+    @Test
     fun publicReads() = withCatalog {
         val result = client.get(path) { header("X-Request-ID", "client-value") }
         assertEquals(HttpStatusCode.OK, result.status)

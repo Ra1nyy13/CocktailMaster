@@ -17,5 +17,5 @@ fun Application.configureServer(config: ServerConfig) {
     configureSerialization()
     configureStatusPages()
     configureAuthentication(config.adminToken)
-    configureRouting(IngredientService(repository))
+    configureRouting(IngredientService(repository), config.generationEnabled)
 }
