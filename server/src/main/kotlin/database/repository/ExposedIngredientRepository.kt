@@ -1,75 +1,48 @@
-package com.cocktailmaster.database.repository
+package database.repository
 
-import com.cocktailmaster.database.table.IngredientAllowedActionsTable
-import com.cocktailmaster.database.table.IngredientsTable
-import com.cocktailmaster.domain.model.CatalogIngredient
-import com.cocktailmaster.domain.repository.IngredientRepository
+import database.table.IngredientAllowedActionsTable
+import database.table.IngredientCategoriesTable
+import database.table.IngredientsTable
+import domain.model.CatalogIngredient
+import domain.model.CatalogPage
+import domain.repository.IngredientRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.jdbc.Database
+import org.jetbrains.exposed.v1.jdbc.select
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
+import java.sql.Connection
 import kotlin.uuid.Uuid
 
-class ExposedIngredientRepository(
-    private val database: Database
-): IngredientRepository {
-    override suspend fun getAll(): List<CatalogIngredient> {
-        return withContext(Dispatchers.IO) {
-            transaction(db = database) {
-
-                val rows = (IngredientsTable innerJoin IngredientAllowedActionsTable)
-                    .selectAll()
-                    .toList()
-
-                val grouped = rows.groupBy {
-                    it[IngredientsTable.id]
-                }
-
-                grouped.map { (id, ingredientRows) ->
-                    val row = ingredientRows.first()
-
-                    val actions = ingredientRows.map {
-                        it[IngredientAllowedActionsTable.actionCode]
-                    }.toSet()
-
-                    CatalogIngredient(
-                        id = id,
-                        name = row[IngredientsTable.name],
-                        categoryCode = row[IngredientsTable.categoryCode],
-                        assetKey = row[IngredientsTable.assetKey],
-                        allowedActions = actions
-                    )
-                }
-            }
+class ExposedIngredientRepository(private val database: Database) : IngredientRepository {
+    override suspend fun getPage(limit: Int, offset: Long): CatalogPage = withContext(Dispatchers.IO) {
+        transaction(transactionIsolation = Connection.TRANSACTION_REPEATABLE_READ, db = database) {
+            val ids = IngredientsTable.select(IngredientsTable.id)
+                .orderBy(IngredientsTable.id).limit(limit).offset(offset)
+                .map { it[IngredientsTable.id] }
+            CatalogPage(load(ids), IngredientsTable.selectAll().count())
         }
     }
 
-    override suspend fun getById(id: Uuid): CatalogIngredient? {
-        return withContext(Dispatchers.IO) {
-            transaction(db = database) {
-                val row = IngredientsTable.selectAll()
-                    .where{ IngredientsTable.id eq id }
-                    .singleOrNull()
-                    ?: return@transaction null
+    override suspend fun getById(id: Uuid): CatalogIngredient? = withContext(Dispatchers.IO) {
+        transaction(db = database) { load(listOf(id)).singleOrNull() }
+    }
 
-                val actions = IngredientAllowedActionsTable
-                    .selectAll()
-                    .where { IngredientAllowedActionsTable.ingredientId eq id }
-                    .map {
-                        it[IngredientAllowedActionsTable.actionCode]
-                    }
-                    .toSet()
-
+    private fun load(ids: List<Uuid>): List<CatalogIngredient> {
+        if (ids.isEmpty()) return emptyList()
+        return ((IngredientsTable innerJoin IngredientCategoriesTable) leftJoin IngredientAllowedActionsTable)
+            .selectAll().where { IngredientsTable.id inList ids }
+            .orderBy(IngredientsTable.id)
+            .groupBy { it[IngredientsTable.id] }
+            .map { (id, rows) ->
+                val row = rows.first()
                 CatalogIngredient(
-                    id = row[IngredientsTable.id],
-                    name = row[IngredientsTable.name],
-                    categoryCode = row[IngredientsTable.categoryCode],
-                    assetKey = row[IngredientsTable.assetKey],
-                    allowedActions = actions
+                    id, row[IngredientsTable.name], row[IngredientsTable.categoryCode],
+                    row[IngredientCategoriesTable.displayName], row[IngredientsTable.assetKey],
+                    rows.mapNotNull { it.getOrNull(IngredientAllowedActionsTable.actionCode) }.toSet()
                 )
             }
-        }
     }
 }

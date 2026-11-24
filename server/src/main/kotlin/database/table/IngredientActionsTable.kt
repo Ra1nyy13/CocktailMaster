@@ -1,4 +1,4 @@
-package com.cocktailmaster.database.table
+package database.table
 
 import org.jetbrains.exposed.v1.core.Table
 

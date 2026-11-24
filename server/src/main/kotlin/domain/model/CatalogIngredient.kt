@@ -1,4 +1,4 @@
-package com.cocktailmaster.domain.model
+package domain.model
 
 import kotlin.uuid.Uuid
 
@@ -11,6 +11,9 @@ data class CatalogIngredient (
     val id: Uuid,
     val name: String,
     val categoryCode: String,
+    val categoryDisplayName: String,
     val assetKey: String?,
     val allowedActions: Set<String>
 )
+
+data class CatalogPage(val items: List<CatalogIngredient>, val total: Long)

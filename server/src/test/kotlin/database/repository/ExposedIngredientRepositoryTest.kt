@@ -1,5 +1,4 @@
-
-package com.cocktailmaster.database.repository
+package database.repository
 
 import com.cocktailmaster.database.DatabaseMigrator
 import com.zaxxer.hikari.HikariConfig
@@ -77,9 +76,14 @@ class ExposedIngredientRepositoryTest {
      */
     @Test
     fun getAllReturnsIngredients() = runBlocking {
-        val ingredients = repository.getAll()
+        val page = repository.getPage(1, 2)
+        val ingredients = page.items
+        assertEquals(3L, page.total)
+        val empty = repository.getPage(1, 3)
+        assertEquals(3L, empty.total)
+        assertEquals(emptyList(), empty.items)
 
-        assertEquals(3, ingredients.size)
+        assertEquals(1, ingredients.size)
 
         val lime = ingredients.single { it.name == "Лайм" }
 
