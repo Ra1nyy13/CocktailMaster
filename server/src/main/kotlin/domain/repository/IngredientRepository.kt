@@ -2,6 +2,7 @@ package domain.repository
 
 import domain.model.CatalogIngredient
 import domain.model.CatalogPage
+import domain.model.IngredientFields
 import kotlin.uuid.Uuid
 
 /**
@@ -9,7 +10,9 @@ import kotlin.uuid.Uuid
  */
 interface IngredientRepository {
 
-    // Метод получения всех ингредиентов
+    suspend fun create(id: Uuid, fields: IngredientFields): CatalogIngredient
+
+    // Метод получения страницы ингредиентов
     suspend fun getPage(limit: Int, offset: Long): CatalogPage
 
     // Метод получения ингредиента по UUID

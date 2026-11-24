@@ -47,4 +47,43 @@ class ServerTest {
         }
         client.get("$path/${Uuid.random()}").checkError(HttpStatusCode.NotFound, "INGREDIENT_NOT_FOUND")
     }
+
+    private fun HttpRequestBuilder.payload(json: String, token: String?) {
+        contentType(ContentType.Application.Json)
+        if (token != null) bearerAuth(token)
+        setBody(json)
+    }
+
+    private fun createBody(id: Uuid) =
+        """{"id":"$id","name":"Тест","categoryCode":"FRUIT","allowedActions":["ADD","SLICE"],"assetKey":"lime"}"""
+
+    @Test
+    fun protectedCreate() = withCatalog {
+        val id = Uuid.random()
+        val body = createBody(id)
+        for (token in listOf(null, "wrong")) {
+            val response = client.post(path) { payload(body, token) }
+            response.checkError(HttpStatusCode.Unauthorized, "UNAUTHORIZED")
+            assertEquals("Bearer realm=\"admin\"", response.headers[HttpHeaders.WWWAuthenticate])
+        }
+        for (bad in listOf(body.replace("Тест", " "), body.replace("FRUIT", "???"),
+            body.replace("SLICE", "UNKNOWN"), body.replace("ADD", "SQUEEZE"))) {
+            client.post(path) { payload(bad, "test-token") }
+                .checkError(HttpStatusCode.UnprocessableEntity, "INVALID_INGREDIENT_DATA")
+        }
+        try {
+            val result = client.post(path) { payload(body, "test-token") }
+            assertEquals(HttpStatusCode.Created, result.status)
+            assertEquals("$path/$id", result.headers[HttpHeaders.Location])
+            client.post(path) { payload(body, "test-token") }.checkError(HttpStatusCode.Conflict, "INGREDIENT_ID_CONFLICT")
+        } finally {
+            java.sql.DriverManager.getConnection(System.getenv("TEST_DB_URL"), System.getenv("TEST_DB_USER"),
+                System.getenv("TEST_DB_PASSWORD")).use { connection ->
+                connection.prepareStatement("DELETE FROM ingredients WHERE id = ?").use {
+                    it.setObject(1, java.util.UUID.fromString(id.toString()))
+                    it.executeUpdate()
+                }
+            }
+        }
+    }
 }

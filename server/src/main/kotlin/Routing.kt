@@ -1,5 +1,9 @@
 package com.cocktailmaster
 
+import api.dto.CreateIngredientRequest
+import io.ktor.http.*
+import io.ktor.server.auth.authenticate
+import io.ktor.server.request.receive
 import api.dto.IngredientPageResponse
 import api.mapper.toResponse
 import io.ktor.server.application.*
@@ -19,6 +23,14 @@ fun Application.configureRouting(service: IngredientService) {
         get("/json/kotlinx-serialization") { call.respond(mapOf("hello" to "world")) }
 
         route("/api/v1/ingredients") {
+            authenticate("admin") {
+                post {
+                    val request = call.receive<CreateIngredientRequest>()
+                    val ingredient = service.create(parseId(request.id), request.fields())
+                    call.response.headers.append(HttpHeaders.Location, "/api/v1/ingredients/${ingredient.id}")
+                    call.respond(HttpStatusCode.Created, ingredient.toResponse())
+                }
+            }
             get {
                 val query = call.request.queryParameters
                 val limit = (query["limit"] ?: "50").toIntOrNull()?.takeIf { it in 1..100 } ?: invalidRequest()

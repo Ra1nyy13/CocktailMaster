@@ -3,8 +3,15 @@ package database.repository
 import database.table.IngredientAllowedActionsTable
 import database.table.IngredientCategoriesTable
 import database.table.IngredientsTable
+import database.table.IngredientActionsTable
+import domain.model.InvalidIngredientData
+import domain.model.IngredientIdConflict
+import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.jdbc.insertIgnore
+import org.jetbrains.exposed.v1.jdbc.insert
 import domain.model.CatalogIngredient
 import domain.model.CatalogPage
+import domain.model.IngredientFields
 import domain.repository.IngredientRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -28,6 +35,38 @@ class ExposedIngredientRepository(private val database: Database) : IngredientRe
 
     override suspend fun getById(id: Uuid): CatalogIngredient? = withContext(Dispatchers.IO) {
         transaction(db = database) { load(listOf(id)).singleOrNull() }
+    }
+
+    override suspend fun create(id: Uuid, fields: IngredientFields): CatalogIngredient = withContext(Dispatchers.IO) {
+        transaction(db = database) {
+            validateReferences(fields)
+            val inserted = IngredientsTable.insertIgnore {
+                it[IngredientsTable.id] = id
+                it[name] = fields.name
+                it[categoryCode] = fields.categoryCode
+                it[assetKey] = fields.assetKey
+            }
+            if (inserted.insertedCount == 0) throw IngredientIdConflict()
+            insertActions(id, fields.allowedActions)
+            load(listOf(id)).single()
+        }
+    }
+
+    private fun validateReferences(fields: IngredientFields) {
+        val categoryExists = !IngredientCategoriesTable.selectAll()
+            .where { IngredientCategoriesTable.code eq fields.categoryCode }.empty()
+        val actionCount = IngredientActionsTable.selectAll()
+            .where { IngredientActionsTable.code inList fields.allowedActions }.count()
+        if (!categoryExists || actionCount != fields.allowedActions.size.toLong()) throw InvalidIngredientData()
+    }
+
+    private fun insertActions(id: Uuid, actions: List<String>) {
+        for (action in actions) {
+            IngredientAllowedActionsTable.insert {
+                it[ingredientId] = id
+                it[actionCode] = action
+            }
+        }
     }
 
     private fun load(ids: List<Uuid>): List<CatalogIngredient> {

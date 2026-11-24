@@ -24,6 +24,15 @@ private suspend fun ApplicationCall.error(status: HttpStatusCode, code: String, 
 
 fun Application.configureStatusPages() {
     install(StatusPages) {
+        status(HttpStatusCode.Unauthorized) { call, status ->
+            call.error(status, "UNAUTHORIZED", "Требуется административный токен")
+        }
+        exception<domain.model.InvalidIngredientData> { call, _ ->
+            call.error(HttpStatusCode.UnprocessableEntity, "INVALID_INGREDIENT_DATA", "Некорректные сведения об ингредиенте")
+        }
+        exception<domain.model.IngredientIdConflict> { call, _ ->
+            call.error(HttpStatusCode.Conflict, "INGREDIENT_ID_CONFLICT", "UUID ингредиента уже занят")
+        }
         exception<ApiException> { call, cause -> call.error(cause.status, cause.code, cause.message) }
         exception<BadRequestException> { call, _ -> call.error(HttpStatusCode.BadRequest, "INVALID_REQUEST", "Некорректный запрос") }
         exception<Exception> { call, cause ->

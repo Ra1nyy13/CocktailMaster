@@ -2,6 +2,7 @@ package service
 
 import domain.model.CatalogIngredient
 import domain.model.CatalogPage
+import domain.model.IngredientFields
 import domain.repository.IngredientRepository
 import kotlin.uuid.Uuid
 
@@ -11,6 +12,19 @@ import kotlin.uuid.Uuid
 class IngredientService(
     private val repository: IngredientRepository
 ) {
+
+    suspend fun create(id: Uuid, fields: IngredientFields): CatalogIngredient {
+        validate(fields)
+        return repository.create(id, fields)
+    }
+
+    private fun validate(fields: IngredientFields) {
+        val actions = fields.allowedActions
+        if (fields.name.isBlank() || fields.categoryCode.isBlank() || fields.assetKey?.isBlank() == true ||
+            "ADD" !in actions || actions.distinct().size != actions.size) {
+            throw domain.model.InvalidIngredientData()
+        }
+    }
 
     /**
      * Возвращает страницу ингредиентов каталога.
