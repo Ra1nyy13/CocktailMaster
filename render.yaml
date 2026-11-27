@@ -21,11 +21,13 @@ services:
       - key: ADMIN_TOKEN
         generateValue: true
       - key: GENERATION_ENABLED
-        value: "false"
+        sync: false
       - key: GEMINI_API_KEY
         sync: false
       - key: GEMINI_MODEL
         sync: false
+      - key: JAVA_TOOL_OPTIONS
+        value: "-Xms64m -Xmx256m -XX:ActiveProcessorCount=2"
 databases:
   - name: cocktailmaster-db
     plan: free
