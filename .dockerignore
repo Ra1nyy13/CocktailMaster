@@ -1,0 +1,11 @@
+**
+!gradlew
+!gradle/
+!gradle/**
+!*.gradle.kts
+!gradle.properties
+!server/
+!server/build.gradle.kts
+!server/src/
+!server/src/main/
+!server/src/main/**
