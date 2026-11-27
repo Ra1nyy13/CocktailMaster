@@ -1,5 +1,5 @@
 
-package com.cocktailmaster.config
+package config
 
 /**
  * Хранит проверенную конфигурацию серверного приложения.
@@ -11,8 +11,12 @@ class ServerConfig private constructor(
     val dbUser: String,
     val dbPassword: String,
     val adminToken: String,
+    val renderProxy: Boolean,
+    val geminiKey: String?,
+    val geminiModel: String?,
     val generationEnabled: Boolean
 ) {
+    /** Читает и проверяет параметры запуска сервера. */
     companion object {
 
         /**
@@ -29,7 +33,9 @@ class ServerConfig private constructor(
 
             // Получаем обязательные параметры.
             // Метод requireEnv проверяет их самостоятельно.
-            val url = requireEnv(environment, "DB_URL")
+            val url = environment["DB_URL"]?.takeIf { it.isNotBlank() } ?: if ("DB_HOST" in environment) {
+                "jdbc:postgresql://${requireEnv(environment, "DB_HOST")}:${requireEnv(environment, "DB_PORT")}/${requireEnv(environment, "DB_NAME")}"
+            } else requireEnv(environment, "DB_URL")
             val user = requireEnv(environment, "DB_USER")
             val password = requireEnv(environment, "DB_PASSWORD")
             val token = requireEnv(environment, "ADMIN_TOKEN")
@@ -50,6 +56,9 @@ class ServerConfig private constructor(
                 dbUser = user,
                 dbPassword = password,
                 adminToken = token,
+                renderProxy = environment["RENDER"] == "true",
+                geminiKey = if (generation) requireEnv(environment, "GEMINI_API_KEY") else null,
+                geminiModel = if (generation) requireEnv(environment, "GEMINI_MODEL") else null,
                 generationEnabled = generation
             )
         }

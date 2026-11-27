@@ -1,4 +1,4 @@
-package com.cocktailmaster.config
+package config
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -6,8 +6,10 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
+/** Проверяет чтение и валидацию переменных окружения. */
 class ServerConfigTest {
 
+    /** Проверяет успешное чтение обязательных настроек. */
     @Test
     fun `valid environment creates server config`() {
         // Arrange
@@ -30,6 +32,7 @@ class ServerConfigTest {
         assertFalse(serverConfig.generationEnabled)
     }
 
+    /** Проверяет диагностику отсутствующего пароля. */
     @Test
     fun `missing DB_PASSWORD throws exception`() {
         // Arrange
@@ -48,6 +51,7 @@ class ServerConfigTest {
         assertEquals("DB_PASSWORD is missing", exception.message)
     }
 
+    /** Проверяет отказ при некорректном логическом значении. */
     @Test
     fun `invalid GENERATION_ENABLED throws exception`() {
         // Arrange
@@ -68,6 +72,7 @@ class ServerConfigTest {
         assertEquals("GENERATION_ENABLED must be true or false", exception.message)
     }
 
+    /** Проверяет отказ при пустом обязательном значении. */
     @Test
     fun `blank required parameters throw exception`() {
         // Arrange
@@ -89,6 +94,7 @@ class ServerConfigTest {
 
     }
 
+    /** Проверяет включение провайдера с заданными параметрами. */
     @Test
     fun `generation is enabled when configured true`() {
         // Arrange
@@ -97,6 +103,8 @@ class ServerConfigTest {
             "DB_USER" to "cocktailmaster_app",
             "DB_PASSWORD" to "1234",
             "ADMIN_TOKEN" to "token1234",
+            "GEMINI_API_KEY" to "test",
+            "GEMINI_MODEL" to "test",
             "GENERATION_ENABLED" to "true"
         )
 
