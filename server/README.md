@@ -12,7 +12,7 @@
 | `DB_USER`, `DB_PASSWORD` | Имя и пароль пользователя PostgreSQL |
 | `ADMIN_TOKEN` | Секрет для административных запросов |
 | `HOST`, `PORT` | Адрес и порт HTTP, по умолчанию `127.0.0.1:8080` |
-| `GENERATION_ENABLED` | По умолчанию `false`. В практике № 9 провайдер генерации ещё не подключён |
+| `GENERATION_ENABLED` | По умолчанию `false`. При true требуются GEMINI_API_KEY и GEMINI_MODEL |
 | `JAVA_HOME` | Путь к JDK 21 для запуска Wrapper |
 
 ```bash
@@ -40,3 +40,19 @@ POST на `/api/v1/ingredients` возвращает 201 и Location. PUT на �
 ```
 
 Для ручной проверки запустите сервер, создайте ингредиент через POST, прочитайте его по Location и измените через PUT. Перезапустите сервер с той же базой, повторите GET и проверьте поля и действия. Удалите ингредиент через DELETE и сверьте total и исходные UUID каталога со значениями до создания.
+
+## Генерация и Render
+
+Укажите GEMINI_API_KEY и GEMINI_MODEL (имя доступной модели Gemini с поддержкой
+структурированного JSON), затем установите GENERATION_ENABLED=true. Запрос
+POST /api/v1/generate принимает X-Installation-ID и массив ingredientIds.
+Суточные пределы UTC — 50 вызовов на сервер и 5 на установку.
+
+В корне проекта находятся Dockerfile и render.yaml для одного веб-сервиса и
+внутренней базы Render Postgres. При первом запуске Flyway применяет миграции.
+Blueprint передаёт DB_HOST, DB_PORT и DB_NAME вместо локального DB_URL.
+GET /health проверяет процесс Ktor. Бесплатная база Render действует 30 дней.
+
+Откройте каталог bruno в Bruno. Для окружения render заполните baseUrl
+публичным HTTPS-адресом без завершающего слеша. Задайте installationId своим
+UUID. Выполните Catalog перед Generate, чтобы получить ID двух ингредиентов.

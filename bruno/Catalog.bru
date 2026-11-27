@@ -1,0 +1,17 @@
+meta {
+  name: Catalog
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/api/v1/ingredients
+  body: none
+  auth: none
+}
+
+script:post-response {
+  const items = res.getBody().items;
+  bru.setVar("firstId", items[0].id);
+  bru.setVar("secondId", items[1].id);
+}
