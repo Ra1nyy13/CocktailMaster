@@ -1,5 +1,6 @@
-package com.cocktailmaster
+package application
 
+import api.dto.GenerateRequest
 import api.dto.UpdateIngredientRequest
 import api.dto.CreateIngredientRequest
 import io.ktor.http.*
@@ -13,19 +14,28 @@ import io.ktor.server.routing.*
 import service.IngredientService
 import kotlin.uuid.Uuid
 
+/** Разбирает канонический UUID, при ошибке формирует ответ 400. */
 private fun parseId(value: String?): Uuid {
     if (value == null || value.length != 36) invalidRequest()
     return Uuid.parseOrNull(value) ?: invalidRequest()
 }
 
-fun Application.configureRouting(service: IngredientService, generationEnabled: Boolean) {
+/** Регистрирует маршруты здоровья, каталога и генерации. */
+fun Application.configureRouting(service: IngredientService, generation: service.GenerationService?, renderProxy: Boolean) {
     routing {
-        get("/") { call.respondText("Hello, World!") }
-        get("/json/kotlinx-serialization") { call.respond(mapOf("hello" to "world")) }
+        get("/health") { call.respond(mapOf("status" to "ok")) }
 
         post("/api/v1/generate") {
-            val message = if (generationEnabled) "Провайдер генерации не настроен" else "Генерация отключена"
-            throw ApiException(HttpStatusCode.ServiceUnavailable, "GENERATION_UNAVAILABLE", message)
+            val generator = generation ?: unavailable()
+            val ip = if (renderProxy) call.request.headers["CF-Connecting-IP"] ?: call.request.local.remoteHost
+                else call.request.local.remoteHost
+            generator.countRequest(ip)
+            val recipe = kotlinx.coroutines.withTimeoutOrNull(60_000) {
+                val installation = parseId(call.request.headers["X-Installation-ID"])
+                val ids = call.receive<GenerateRequest>().ingredientIds.map(::parseId)
+                generator.generate(ip, installation, ids)
+            } ?: generationTimeout()
+            call.respond(recipe)
         }
 
         route("/api/v1/ingredients") {

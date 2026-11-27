@@ -16,4 +16,5 @@ data class CatalogIngredient (
     val allowedActions: Set<String>
 )
 
+/** Содержит страницу ингредиентов и общее число записей. */
 data class CatalogPage(val items: List<CatalogIngredient>, val total: Long)

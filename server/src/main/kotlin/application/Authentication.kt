@@ -1,9 +1,10 @@
-package com.cocktailmaster
+package application
 
 import io.ktor.server.application.*
 import io.ktor.server.auth.*
 import java.security.MessageDigest
 
+/** Настраивает проверку административного Bearer-токена. */
 fun Application.configureAuthentication(adminToken: String) {
     install(Authentication) {
         bearer("admin") {

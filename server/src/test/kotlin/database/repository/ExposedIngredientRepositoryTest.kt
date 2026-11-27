@@ -1,6 +1,6 @@
 package database.repository
 
-import com.cocktailmaster.database.DatabaseMigrator
+import database.DatabaseMigrator
 import com.zaxxer.hikari.HikariConfig
 import com.zaxxer.hikari.HikariDataSource
 import kotlinx.coroutines.runBlocking
