@@ -15,6 +15,26 @@ tags:
   description: Публичная ограниченная генерация через Gemini.
 security: []
 paths:
+  /health:
+    servers:
+    - url: /
+    get:
+      operationId: health
+      summary: Проверить работу процесса Ktor
+      responses:
+        '200':
+          description: Сервер принимает запросы
+          headers:
+            X-Request-ID:
+              required: true
+              schema: {type: string, format: uuid}
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status: {const: ok}
   /ingredients:
     get:
       operationId: listIngredients
