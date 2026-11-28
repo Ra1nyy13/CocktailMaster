@@ -1,11 +1,27 @@
+# Exclude everything by default
 **
+
+# Gradle configuration
 !gradlew
 !gradle/
 !gradle/**
-!*.gradle.kts
+!build.gradle.kts
+!settings.gradle.kts
 !gradle.properties
+
+# Server module
 !server/
+server/*
 !server/build.gradle.kts
 !server/src/
+
+# Production sources and resources
+server/src/*
 !server/src/main/
 !server/src/main/**
+
+# Explicitly exclude generated files
+server/build/
+server/.gradle/
+server/.kotlin/
+server/src/test/
