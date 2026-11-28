@@ -1,0 +1,67 @@
+name: Server CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Test and build server
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_DB: cocktailmaster_test
+          POSTGRES_USER: cocktailmaster_app
+          POSTGRES_PASSWORD: ci_test_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U cocktailmaster_app -d cocktailmaster_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Run server tests
+        env:
+          TEST_DB_URL: jdbc:postgresql://127.0.0.1:5432/cocktailmaster_test
+          TEST_DB_USER: cocktailmaster_app
+          TEST_DB_PASSWORD: ci_test_password
+        run: ./gradlew --no-daemon :server:test --rerun-tasks
+
+      - name: Upload test reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: server-test-reports
+          path: |
+            server/build/reports/tests/test/
+            server/build/test-results/test/
+          retention-days: 7
+
+      - name: Build Docker image
+        run: docker build -t cocktailmaster-server:ci .
