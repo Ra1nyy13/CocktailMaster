@@ -4,6 +4,7 @@ services:
     runtime: docker
     plan: free
     region: frankfurt
+    autoDeployTrigger: checksPass
     healthCheckPath: /health
     envVars:
       - key: HOST
