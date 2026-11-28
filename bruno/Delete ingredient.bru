@@ -1,0 +1,15 @@
+meta {
+  name: Delete ingredient
+  type: http
+  seq: 8
+}
+
+delete {
+  url: {{baseUrl}}/api/v1/ingredients/{{testIngredientId}}
+  body: none
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{process.env.ADMIN_TOKEN}}
+}

@@ -1,0 +1,26 @@
+meta {
+  name: Create ingredient
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/api/v1/ingredients
+  body: json
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{process.env.ADMIN_TOKEN}}
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "id": "{{testIngredientId}}",
+    "name": "Лимон",
+    "categoryCode": "FRUIT",
+    "allowedActions": ["ADD", "SLICE", "SQUEEZE"],
+    "assetKey": null
+  }
+}
