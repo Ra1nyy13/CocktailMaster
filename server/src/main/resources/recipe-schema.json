@@ -1,0 +1,91 @@
+{
+  "type": "OBJECT",
+  "properties": {
+    "name": {
+      "type": "STRING"
+    },
+    "instructions": {
+      "type": "STRING"
+    },
+    "method": {
+      "type": "STRING",
+      "enum": [
+        "BUILD",
+        "SHAKE",
+        "STIR"
+      ]
+    },
+    "ingredients": {
+      "type": "ARRAY",
+      "items": {
+        "type": "OBJECT",
+        "properties": {
+          "catalogId": {
+            "type": "STRING"
+          },
+          "amount": {
+            "type": "NUMBER"
+          },
+          "unit": {
+            "type": "STRING",
+            "enum": [
+              "ML",
+              "L",
+              "G",
+              "PCS"
+            ]
+          }
+        },
+        "required": [
+          "catalogId",
+          "amount",
+          "unit"
+        ]
+      }
+    },
+    "steps": {
+      "type": "ARRAY",
+      "items": {
+        "type": "OBJECT",
+        "properties": {
+          "type": {
+            "type": "STRING",
+            "enum": [
+              "INGREDIENT",
+              "MIXING"
+            ]
+          },
+          "catalogId": {
+            "type": "STRING"
+          },
+          "action": {
+            "type": "STRING",
+            "enum": [
+              "ADD",
+              "SQUEEZE",
+              "MUDDLE",
+              "SLICE"
+            ]
+          },
+          "method": {
+            "type": "STRING",
+            "enum": [
+              "SHAKE",
+              "STIR"
+            ]
+          }
+        },
+        "required": [
+          "type"
+        ]
+      }
+    }
+  },
+  "required": [
+    "name",
+    "instructions",
+    "method",
+    "ingredients",
+    "steps"
+  ]
+}

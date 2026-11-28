@@ -1,0 +1,35 @@
+services:
+  - type: web
+    name: cocktailmaster
+    runtime: docker
+    plan: free
+    region: frankfurt
+    healthCheckPath: /health
+    envVars:
+      - key: HOST
+        value: 0.0.0.0
+      - key: DB_HOST
+        fromDatabase: {name: cocktailmaster-db, property: host}
+      - key: DB_PORT
+        fromDatabase: {name: cocktailmaster-db, property: port}
+      - key: DB_NAME
+        fromDatabase: {name: cocktailmaster-db, property: database}
+      - key: DB_USER
+        fromDatabase: {name: cocktailmaster-db, property: user}
+      - key: DB_PASSWORD
+        fromDatabase: {name: cocktailmaster-db, property: password}
+      - key: ADMIN_TOKEN
+        generateValue: true
+      - key: GENERATION_ENABLED
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        sync: false
+      - key: JAVA_TOOL_OPTIONS
+        value: "-Xms64m -Xmx256m -XX:ActiveProcessorCount=2"
+databases:
+  - name: cocktailmaster-db
+    plan: free
+    region: frankfurt
+    ipAllowList: []

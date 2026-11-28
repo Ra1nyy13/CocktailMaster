@@ -1,0 +1,25 @@
+meta {
+  name: Update ingredient
+  type: http
+  seq: 7
+}
+
+put {
+  url: {{baseUrl}}/api/v1/ingredients/{{testIngredientId}}
+  body: json
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{process.env.ADMIN_TOKEN}}
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "name": "Лимон жёлтый",
+    "categoryCode": "FRUIT",
+    "allowedActions": ["ADD", "SQUEEZE"],
+    "assetKey": null
+  }
+}

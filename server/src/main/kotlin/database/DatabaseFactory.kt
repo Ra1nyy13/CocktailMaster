@@ -1,10 +1,12 @@
-package com.cocktailmaster.database
+package database
 
-import com.cocktailmaster.config.ServerConfig
+import config.ServerConfig
 import com.zaxxer.hikari.HikariConfig
 import com.zaxxer.hikari.HikariDataSource
 
+/** Создаёт пул JDBC для миграций и обработки запросов. */
 class DatabaseFactory {
+    /** Открывает пул с параметрами подключения приложения. */
     fun createDataSource(
         config: ServerConfig
     ): HikariDataSource{

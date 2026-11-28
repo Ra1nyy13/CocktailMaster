@@ -1,0 +1,20 @@
+meta {
+  name: Generate
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/api/v1/generate
+  body: json
+  auth: none
+}
+
+headers {
+  X-Installation-ID: {{installationId}}
+  Content-Type: application/json
+}
+
+body:json {
+  {"ingredientIds":["{{firstId}}","{{secondId}}"]}
+}

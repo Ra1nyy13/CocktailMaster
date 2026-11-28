@@ -10,6 +10,7 @@ import kotlin.uuid.Uuid
  * Проверяет преобразование ингредиента в DTO серверного API.
  */
 class IngredientMapperTest {
+    /** Сверяет вложенную категорию и порядок разрешённых действий. */
     @Test
     fun mapsCatalogIngredientToResponse(){
         val testIngredient = CatalogIngredient(

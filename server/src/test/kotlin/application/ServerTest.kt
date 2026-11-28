@@ -1,6 +1,6 @@
-package com.cocktailmaster
+package application
 
-import com.cocktailmaster.config.ServerConfig
+import config.ServerConfig
 import io.ktor.client.request.*
 import io.ktor.client.statement.*
 import io.ktor.http.*
@@ -10,34 +10,73 @@ import kotlinx.serialization.json.*
 import kotlin.test.*
 import kotlin.uuid.Uuid
 
+/** Проверяет HTTP-контракт на отдельной PostgreSQL. */
 class ServerTest {
-    private fun withCatalog(test: suspend ApplicationTestBuilder.() -> Unit) = testApplication {
+    /** Запускает тестовое приложение с миграциями и тестовым административным токеном. */
+    private fun withCatalog(enabled: Boolean = false, test: suspend ApplicationTestBuilder.() -> Unit) = testApplication {
         environment { config = MapApplicationConfig() }
         val config = ServerConfig.fromEnvironment(mapOf(
             "DB_URL" to System.getenv("TEST_DB_URL"),
             "DB_USER" to System.getenv("TEST_DB_USER"),
             "DB_PASSWORD" to System.getenv("TEST_DB_PASSWORD"),
-            "ADMIN_TOKEN" to "test-token"
+            "ADMIN_TOKEN" to "test-token",
+            "GENERATION_ENABLED" to enabled.toString(),
+            "GEMINI_MODEL" to "local-test",
+            "GEMINI_API_KEY" to "unused"
         ))
-        application { configureServer(config) }
+        application { configureServer(config, service.RecipeProvider { error("Запрос должен быть отклонён до генерации") }) }
         test()
     }
 
     private val path = "/api/v1/ingredients"
 
+    /** Сверяет статус, код, подробности ошибки и идентификатор запроса. */
     private suspend fun HttpResponse.checkError(statusCode: HttpStatusCode, code: String) {
         assertEquals(statusCode, status)
         assertNotNull(Uuid.parseOrNull(headers["X-Request-ID"].orEmpty()))
         val error = Json.parseToJsonElement(bodyAsText()).jsonObject.getValue("error").jsonObject
         assertEquals(code, error.getValue("code").jsonPrimitive.content)
-        assertNotNull(error.getValue("details").jsonArray)
+        val details = error.getValue("details").jsonArray
+        if (code == "INVALID_INGREDIENT_DATA") {
+            assertTrue(details.single().jsonObject.getValue("reason").jsonPrimitive.content.isNotBlank())
+            assertTrue(details.single().jsonObject.getValue("message").jsonPrimitive.content.isNotBlank())
+        }
     }
 
+    /** Проверяет корневой health-маршрут и отсутствие примеров из шаблона Ktor. */
+    @Test
+    fun health() = withCatalog {
+        val health = client.get("/health")
+        assertEquals(HttpStatusCode.OK, health.status)
+        assertEquals(JsonPrimitive("ok"), Json.parseToJsonElement(health.bodyAsText()).jsonObject["status"])
+        assertNotNull(Uuid.parseOrNull(health.headers["X-Request-ID"].orEmpty()))
+        for (path in listOf("/", "/json/kotlinx-serialization")) assertEquals(HttpStatusCode.NotFound, client.get(path).status)
+    }
+
+    /** Проверяет отказ до чтения тела при выключенной генерации. */
     @Test
     fun disabledGeneration() = withCatalog {
         client.post("/api/v1/generate").checkError(HttpStatusCode.ServiceUnavailable, "GENERATION_UNAVAILABLE")
     }
 
+    /** Проверяет входной контроль и ограничение частоты до обращения к провайдеру. */
+    @Test
+    fun generationErrors() = withCatalog(enabled = true) {
+        val url = "/api/v1/generate"
+        val id = Uuid.random().toString()
+        client.post(url).checkError(HttpStatusCode.BadRequest, "INVALID_REQUEST")
+        repeat(2) {
+            client.post(url) {
+                header("X-Installation-ID", id)
+                payload("""{"ingredientIds":[]}""", null)
+            }.checkError(HttpStatusCode.UnprocessableEntity, "INVALID_INGREDIENT_SELECTION")
+        }
+        val blocked = client.post(url)
+        blocked.checkError(HttpStatusCode.TooManyRequests, "GENERATION_RATE_LIMITED")
+        assertTrue(blocked.headers["Retry-After"]!!.toInt() in 1..60)
+    }
+
+    /** Проверяет публичную пагинацию и ответы при ошибочных параметрах. */
     @Test
     fun publicReads() = withCatalog {
         val result = client.get(path) { header("X-Request-ID", "client-value") }
@@ -53,15 +92,18 @@ class ServerTest {
         client.get("$path/${Uuid.random()}").checkError(HttpStatusCode.NotFound, "INGREDIENT_NOT_FOUND")
     }
 
+    /** Добавляет JSON и при необходимости Bearer-токен. */
     private fun HttpRequestBuilder.payload(json: String, token: String?) {
         contentType(ContentType.Application.Json)
         if (token != null) bearerAuth(token)
         setBody(json)
     }
 
+    /** Возвращает корректное тело создания с указанным UUID. */
     private fun createBody(id: Uuid) =
         """{"id":"$id","name":"Тест","categoryCode":"FRUIT","allowedActions":["ADD","SLICE"],"assetKey":"lime"}"""
 
+    /** Проверяет авторизацию, валидацию, создание и конфликт UUID. */
     @Test
     fun protectedCreate() = withCatalog {
         val id = Uuid.random()
@@ -86,11 +128,13 @@ class ServerTest {
         }
     }
 
+    /** Проверяет полную замену, атомарность отказа и повторное удаление. */
     @Test
     fun updateAndDelete() = withCatalog {
         val id = Uuid.random()
         val url = "$path/$id"
         val update = """{"name":"Изменён","categoryCode":"HERB","allowedActions":["ADD"],"assetKey":null}"""
+        /** Отправляет защищённый запрос полной замены тестовой записи. */
         suspend fun replace(body: String) = client.put(url) { payload(body, "test-token") }
         client.put(url) { payload(update, null) }.checkError(HttpStatusCode.Unauthorized, "UNAUTHORIZED")
         client.delete(url).checkError(HttpStatusCode.Unauthorized, "UNAUTHORIZED")
