@@ -4,7 +4,6 @@ import application.ApiException
 import com.sun.net.httpserver.HttpServer
 import database.DatabaseMigrator
 import database.repository.ExposedIngredientRepository
-import com.zaxxer.hikari.HikariConfig
 import com.zaxxer.hikari.HikariDataSource
 import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.*
@@ -13,7 +12,7 @@ import org.jetbrains.exposed.v1.jdbc.Database
 import java.net.InetSocketAddress
 import java.net.URI
 import java.time.Duration
-import java.sql.DriverManager
+import support.TestDatabaseConfig
 import kotlin.test.*
 import kotlin.uuid.Uuid
 
@@ -21,24 +20,11 @@ import kotlin.uuid.Uuid
 class GenerationTest {
     /** Создаёт уникальную схему и удаляет только данные этого запуска. */
     private fun isolatedDb(test: (Database) -> Unit) {
-        val schema = "test_" + Uuid.random().toString().replace("-", "")
-        val config = HikariConfig().apply {
-            jdbcUrl = System.getenv("TEST_DB_URL")
-            username = System.getenv("TEST_DB_USER")
-            password = System.getenv("TEST_DB_PASSWORD")
-            this.schema = schema
-        }
-        DriverManager.getConnection(config.jdbcUrl, config.username, config.password).use { admin ->
-            admin.createStatement().use { statement ->
-                statement.execute("CREATE SCHEMA $schema")
-                try {
-                    HikariDataSource(config).use { pool ->
-                        DatabaseMigrator().migrate(pool)
-                        test(Database.connect(pool))
-                    }
-                } finally {
-                    statement.execute("DROP SCHEMA $schema CASCADE")
-                }
+        val config = TestDatabaseConfig.fromEnvironment()
+        config.isolatedSchema { schema ->
+            HikariDataSource(config.poolConfig(schema)).use { pool ->
+                DatabaseMigrator().migrate(pool)
+                test(Database.connect(pool))
             }
         }
     }

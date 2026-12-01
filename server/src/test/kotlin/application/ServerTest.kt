@@ -1,6 +1,7 @@
 package application
 
 import config.ServerConfig
+import support.TestDatabaseConfig
 import io.ktor.client.request.*
 import io.ktor.client.statement.*
 import io.ktor.http.*
@@ -13,19 +14,24 @@ import kotlin.uuid.Uuid
 /** Проверяет HTTP-контракт на отдельной PostgreSQL. */
 class ServerTest {
     /** Запускает тестовое приложение с миграциями и тестовым административным токеном. */
-    private fun withCatalog(enabled: Boolean = false, test: suspend ApplicationTestBuilder.() -> Unit) = testApplication {
-        environment { config = MapApplicationConfig() }
-        val config = ServerConfig.fromEnvironment(mapOf(
-            "DB_URL" to System.getenv("TEST_DB_URL"),
-            "DB_USER" to System.getenv("TEST_DB_USER"),
-            "DB_PASSWORD" to System.getenv("TEST_DB_PASSWORD"),
-            "ADMIN_TOKEN" to "test-token",
-            "GENERATION_ENABLED" to enabled.toString(),
-            "GEMINI_MODEL" to "local-test",
-            "GEMINI_API_KEY" to "unused"
-        ))
-        application { configureServer(config, service.RecipeProvider { error("Запрос должен быть отклонён до генерации") }) }
-        test()
+    private fun withCatalog(enabled: Boolean = false, test: suspend ApplicationTestBuilder.() -> Unit) {
+        val database = TestDatabaseConfig.fromEnvironment()
+        database.isolatedSchema { schema ->
+            testApplication {
+                environment { config = MapApplicationConfig() }
+                val config = ServerConfig.fromEnvironment(mapOf(
+                    "DB_URL" to "${database.url}?currentSchema=$schema",
+                    "DB_USER" to database.user,
+                    "DB_PASSWORD" to database.password,
+                    "ADMIN_TOKEN" to "test-token",
+                    "GENERATION_ENABLED" to enabled.toString(),
+                    "GEMINI_MODEL" to "local-test",
+                    "GEMINI_API_KEY" to "unused"
+                ))
+                application { configureServer(config, service.RecipeProvider { error("Запрос должен быть отклонён до генерации") }) }
+                test()
+            }
+        }
     }
 
     private val path = "/api/v1/ingredients"
