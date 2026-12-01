@@ -8,4 +8,10 @@
     <string name="clear_search">Очистить запрос</string>
     <string name="loading">Загрузка</string>
     <string name="selected_label">Выбрано</string>
+    <string name="ingredient_add">Добавить ингредиент</string>
+    <string name="unknown_measure">Не указано</string>
+    <string name="saved">Сохранено</string>
+    <string name="constructor_label">Конструктор</string>
+    <string name="catalog">Каталог</string>
+    <string name="favorites">Избранное</string>
 </resources>
