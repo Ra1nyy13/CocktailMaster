@@ -18,6 +18,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import io.github.ra1nyy13.cocktailmaster.R
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.theme.Layout
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.theme.LocalPalette
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.theme.disabledLabel
@@ -58,9 +62,13 @@ fun CocktailButton(
             kind == ButtonKind.Outline -> BorderStroke(Layout.border, if (enabled) colors.outline else palette.disabled)
             else -> null
         }
+    val loadingLabel = stringResource(R.string.loading)
     Button(
         onClick = onClick,
-        modifier = modifier.sizeIn(minWidth = Layout.touch, minHeight = Layout.button),
+        modifier =
+            modifier.sizeIn(minWidth = Layout.touch, minHeight = Layout.button).semantics {
+                if (isLoading) stateDescription = loadingLabel
+            },
         enabled =
             enabled && !isLoading,
         shape = Layout.capsule,

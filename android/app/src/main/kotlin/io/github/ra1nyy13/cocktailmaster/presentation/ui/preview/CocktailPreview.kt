@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -23,6 +24,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
@@ -389,6 +391,20 @@ private fun ScaledExample(
                 CocktailButton(stringResource(R.string.preview_long), {})
                 IngredientRow(stringResource(R.string.preview_lime), null)
                 CocktailBottomNavigation(MainDestination.Favorites, {})
+            }
+        }
+    }
+}
+
+@Preview(widthDp = 360)
+@Composable
+private fun ActionIconsPreview(
+    @PreviewParameter(PreviewThemes::class) dark: Boolean,
+) {
+    CocktailPreview(dark) {
+        Row(horizontalArrangement = Arrangement.spacedBy(Layout.space12)) {
+            listOf(R.drawable.ic_add, R.drawable.ic_edit, R.drawable.ic_delete, R.drawable.ic_back, R.drawable.ic_close).forEach {
+                Icon(painterResource(it), null)
             }
         }
     }
