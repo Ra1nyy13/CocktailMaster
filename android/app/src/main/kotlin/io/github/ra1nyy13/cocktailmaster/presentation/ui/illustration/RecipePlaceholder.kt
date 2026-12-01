@@ -12,13 +12,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import io.github.ra1nyy13.cocktailmaster.R
-import io.github.ra1nyy13.cocktailmaster.presentation.ui.theme.LocalDarkTheme
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.theme.LocalPalette
 
 /** Локальная иллюстрация стакана для карточки без фотографии. */
 @Composable
 fun RecipePlaceholder(modifier: Modifier = Modifier) {
     Box(modifier.fillMaxWidth().height(100.dp).background(LocalPalette.current.stage), contentAlignment = Alignment.Center) {
-        Image(painterResource(if (LocalDarkTheme.current) R.drawable.recipe else R.drawable.recipe_light), null, Modifier.size(80.dp))
+        Image(painterResource(R.drawable.recipe), null, Modifier.size(80.dp))
     }
 }

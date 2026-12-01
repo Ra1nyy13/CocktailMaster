@@ -71,7 +71,19 @@ fun CocktailMasterTheme(
             Build.VERSION.SDK_INT >= 31
         ) {
             brand.copy(
+                bg = scheme.background,
+                surface = scheme.surface,
+                surfaceRaised = scheme.surfaceContainerHigh,
+                text = scheme.onSurface,
+                textSecondary = scheme.onSurfaceVariant,
+                primary = scheme.primary,
+                onPrimary = scheme.onPrimary,
                 primaryPressed = scheme.primaryContainer,
+                secondary = scheme.secondary,
+                outline = scheme.outline,
+                divider = scheme.outlineVariant,
+                error = scheme.error,
+                errorContainer = scheme.errorContainer,
                 selected = scheme.secondaryContainer,
                 onSelected = scheme.onSecondaryContainer,
                 disabled = scheme.surfaceContainerHighest,
