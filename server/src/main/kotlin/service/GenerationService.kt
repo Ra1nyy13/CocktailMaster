@@ -6,7 +6,7 @@ import domain.model.CatalogIngredient
 import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.json.JsonObject
+import domain.model.GeneratedRecipe
 import org.jetbrains.exposed.v1.jdbc.Database
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import java.sql.SQLException
@@ -24,6 +24,7 @@ class GenerationService(
     private val serverLimit: Int = 50,
     private val installationLimit: Int = 5
 ) {
+    private val validator = RecipeValidator()
     private val recent = mutableListOf<Pair<String, Long>>()
     private val active = mutableSetOf<String>()
 
@@ -42,7 +43,7 @@ class GenerationService(
     }
 
     /** Проверяет снимок каталога и освобождает слот при любом исходе запроса. */
-    suspend fun generate(ip: String, installation: Uuid, ids: List<Uuid>): JsonObject {
+    suspend fun generate(ip: String, installation: Uuid, ids: List<Uuid>): GeneratedRecipe {
         if (ids.size !in 2..8 || ids.distinct().size != ids.size) invalidSelection("INVALID_COUNT", "Выберите 2–8 разных ингредиентов")
         try {
             val selected = repository.selection(ids)
@@ -54,7 +55,16 @@ class GenerationService(
             }
             try {
                 reserve(installation)
-                return provider.recipe(selected)
+                val draft = provider.generate(selected)
+                return try {
+                    validator.validate(draft, selected)
+                } catch (_: IllegalArgumentException) {
+                    invalidResult()
+                } catch (_: NoSuchElementException) {
+                    invalidResult()
+                } catch (_: IllegalStateException) {
+                    invalidResult()
+                }
             } finally {
                 synchronized(active) { active.remove(ip) }
             }
@@ -88,10 +98,4 @@ class GenerationService(
         HttpStatusCode.UnprocessableEntity, "INVALID_INGREDIENT_SELECTION", message,
         details = listOf(ErrorDetail(reason, message, "ingredientIds"))
     )
-}
-
-/** Источник проверенного рецепта по снимку каталога. */
-fun interface RecipeProvider {
-    /** Возвращает рецепт или ошибку провайдера. */
-    suspend fun recipe(selected: List<CatalogIngredient>): JsonObject
 }

@@ -3,7 +3,7 @@ package application
 import config.ServerConfig
 import database.repository.ExposedIngredientRepository
 import io.ktor.server.application.Application
-import service.GeminiClient
+import integration.gemini.GeminiClient
 import service.GenerationService
 import service.RecipeProvider
 import service.IngredientService

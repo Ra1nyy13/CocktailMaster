@@ -35,7 +35,7 @@ fun Application.configureRouting(service: IngredientService, generation: service
                 val ids = call.receive<GenerateRequest>().ingredientIds.map(::parseId)
                 generator.generate(ip, installation, ids)
             } ?: generationTimeout()
-            call.respond(recipe)
+            call.respond(recipe.toResponse())
         }
 
         route("/api/v1/ingredients") {

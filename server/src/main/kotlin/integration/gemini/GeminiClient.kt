@@ -1,12 +1,11 @@
-package service
+package integration.gemini
 
-import api.mapper.toResponse
 import application.generationTimeout
-import application.invalidResult
 import application.unavailable
 import domain.model.CatalogIngredient
 import kotlinx.coroutines.future.await
-import service.model.RecipeDraft
+import domain.model.RecipeDraft
+import service.RecipeProvider
 import kotlinx.serialization.json.*
 import java.net.URI
 import java.net.http.*
@@ -19,12 +18,11 @@ class GeminiClient(
     private val endpoint: URI = URI.create("https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent"),
     private val timeout: Duration = Duration.ofSeconds(45)
 ) : RecipeProvider {
-    private val validator = RecipeValidator()
     private val http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build()
     private val schema = Json.parseToJsonElement(requireNotNull(javaClass.getResource("/recipe-schema.json")).readText())
 
     /** Отправляет один запрос и классифицирует ошибки транспорта отдельно от ошибок содержимого. */
-    override suspend fun recipe(selected: List<CatalogIngredient>): JsonObject {
+    override suspend fun generate(selected: List<CatalogIngredient>): RecipeDraft {
         val catalog = selected.map { item -> buildJsonObject {
             put("id", item.id.toString())
             put("name", item.name)
@@ -51,15 +49,6 @@ class GeminiClient(
         org.slf4j.LoggerFactory.getLogger(GeminiClient::class.java)
             .info("Gemini HTTP status={}", response.statusCode())
         if (response.statusCode() !in 200..299) unavailable()
-        try {
-            val candidate = Json.parseToJsonElement(response.body()).jsonObject["candidates"]!!.jsonArray.first().jsonObject
-            require(candidate["finishReason"]?.jsonPrimitive?.content == "STOP")
-            val parts = candidate["content"]!!.jsonObject["parts"]!!.jsonArray
-            val raw = parts.filter { it.jsonObject["thought"]?.jsonPrimitive?.booleanOrNull != true }
-                .joinToString("") { it.jsonObject.getValue("text").jsonPrimitive.content }
-            return Json.encodeToJsonElement(validator.validate(Json.decodeFromString<RecipeDraft>(raw), selected).toResponse()).jsonObject
-        } catch (e: RuntimeException) {
-            invalidResult()
-        }
+        return decodeGeminiRecipe(response.body())
     }
 }

@@ -1,7 +1,7 @@
 package service
 
 import domain.model.*
-import service.model.RecipeDraft
+import domain.model.RecipeDraft
 import kotlin.uuid.Uuid
 
 /** Проверяет рецепт по снимку каталога и назначает UUID рецепту и его строкам. */

@@ -1,6 +1,8 @@
 package service
 
 import application.ApiException
+import integration.gemini.GeminiClient
+import support.recipeDraft
 import com.sun.net.httpserver.HttpServer
 import database.DatabaseMigrator
 import database.repository.ExposedIngredientRepository
@@ -34,7 +36,7 @@ class GenerationTest {
     fun atomicQuota() = isolatedDb { db ->
         runBlocking {
             val repository = ExposedIngredientRepository(db)
-            val provider = RecipeProvider { JsonObject(emptyMap()) }
+            val provider = RecipeProvider { recipeDraft(it) }
             val ids = repository.getPage(2, 0).items.map { it.id }
             val installation = Uuid.random()
             val service = GenerationService(repository, db, provider, serverLimit = 2, installationLimit = 1)
@@ -82,12 +84,11 @@ class GenerationTest {
                 /** Создаёт клиент с тестовым адресом и управляемым тайм-аутом. */
                 fun client(path: String, ms: Long = 5000) = GeminiClient("test","test",
                     URI.create("http://127.0.0.1:${stub.address.port}/$path"), Duration.ofMillis(ms))
-                val result = client("ok").recipe(items)
-                assertEquals("GEMINI", result.getValue("source").jsonPrimitive.content)
-                assertEquals(2, result.getValue("ingredients").jsonArray.size)
-                assertEquals(502, assertFailsWith<ApiException> { client("bad").recipe(items) }.status.value)
-                assertEquals(503, assertFailsWith<ApiException> { client("down").recipe(items) }.status.value)
-                assertEquals(504, assertFailsWith<ApiException> { client("slow",50).recipe(items) }.status.value)
+                val result = client("ok").generate(items)
+                assertEquals(2, result.ingredients.size)
+                assertEquals(502, assertFailsWith<ApiException> { client("bad").generate(items) }.status.value)
+                assertEquals(503, assertFailsWith<ApiException> { client("down").generate(items) }.status.value)
+                assertEquals(504, assertFailsWith<ApiException> { client("slow",50).generate(items) }.status.value)
             } finally { stub.stop(0) }
         }
     }

@@ -2,8 +2,8 @@ package service
 
 import domain.model.IngredientStep
 import domain.model.MixingStep
-import service.model.DraftStep
-import service.model.RecipeDraft
+import domain.model.DraftStep
+import domain.model.RecipeDraft
 import support.catalog
 import support.recipeDraft
 import kotlin.test.*

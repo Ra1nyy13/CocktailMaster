@@ -1,9 +1,9 @@
 package support
 
 import domain.model.CatalogIngredient
-import service.model.DraftIngredient
-import service.model.DraftStep
-import service.model.RecipeDraft
+import domain.model.DraftIngredient
+import domain.model.DraftStep
+import domain.model.RecipeDraft
 import kotlin.uuid.Uuid
 
 /** Создаёт каталог с известными действиями для тестов генерации. */
