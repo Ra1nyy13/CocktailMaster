@@ -18,9 +18,9 @@
     <string name="success_label">Успех</string>
     <string name="error_label">Ошибка</string>
     <string name="offline">Нет сети</string>
-    <string name="empty_title">Здесь будут любимые рецепты</string>
-    <string name="empty_hint">Сохраните рецепт, чтобы вернуться к нему позже.</string>
-    <string name="loading_recipes">Загрузка рецептов…</string>
+    <string name="loading_ingredients">Загрузка ингредиентов…</string>
+    <string name="search_empty">Ничего не найдено</string>
+    <string name="search_empty_hint">Попробуйте изменить запрос.</string>
     <string name="error_recipes">Не удалось загрузить рецепты.</string>
     <string name="offline_hint">Проверьте подключение. Сохранённые рецепты доступны офлайн.</string>
     <string name="cancel_label">Отмена</string>

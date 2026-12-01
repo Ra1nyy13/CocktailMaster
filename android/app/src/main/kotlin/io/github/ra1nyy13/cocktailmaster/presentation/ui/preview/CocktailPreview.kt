@@ -291,7 +291,25 @@ private fun ContentPreview(
     @PreviewParameter(PreviewThemes::class) dark: Boolean,
 ) {
     CocktailPreview(dark) {
-        ContentStatus.entries.forEach { ContentState(it, {}) }
+        ContentState(ContentStatus.Loading, stringResource(R.string.loading_ingredients))
+        ContentState(
+            ContentStatus.Empty,
+            stringResource(R.string.search_empty),
+            description = stringResource(R.string.search_empty_hint),
+        )
+        ContentState(
+            ContentStatus.Error,
+            stringResource(R.string.error_recipes),
+            actionLabel = stringResource(R.string.retry),
+            onAction = {},
+        )
+        ContentState(
+            ContentStatus.Offline,
+            stringResource(R.string.offline),
+            description = stringResource(R.string.offline_hint),
+            actionLabel = stringResource(R.string.retry),
+            onAction = {},
+        )
     }
 }
 
