@@ -19,6 +19,9 @@ internal object Layout {
     val space64 = 64.dp
     val touch = space48
     val button = 56.dp
+
+    // Радиус капсулы обычной высоты сохраняет место для многострочной надписи.
+    val buttonShape = RoundedCornerShape(button / 2)
     val border = 1.dp
     val focus = 2.dp
     val capsule = CircleShape

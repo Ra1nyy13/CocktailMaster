@@ -71,7 +71,7 @@ fun CocktailButton(
             },
         enabled =
             enabled && !isLoading,
-        shape = Layout.capsule,
+        shape = Layout.buttonShape,
         interactionSource = interactionSource,
         border = border,
         colors =
