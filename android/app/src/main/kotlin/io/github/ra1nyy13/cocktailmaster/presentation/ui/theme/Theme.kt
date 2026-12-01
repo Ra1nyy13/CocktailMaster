@@ -85,6 +85,6 @@ fun CocktailMasterTheme(
             brand
         }
     CompositionLocalProvider(LocalPalette provides colors, LocalDarkTheme provides darkTheme) {
-        MaterialTheme(colorScheme = scheme, content = content)
+        MaterialTheme(colorScheme = scheme, typography = CocktailTypography, shapes = CocktailShapes, content = content)
     }
 }
