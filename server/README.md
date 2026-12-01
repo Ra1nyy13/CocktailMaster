@@ -56,3 +56,22 @@ GET /health проверяет процесс Ktor. Бесплатная баз�
 Откройте каталог bruno в Bruno. Для окружения render заполните baseUrl
 публичным HTTPS-адресом без завершающего слеша. Задайте installationId своим
 UUID. Выполните Catalog перед Generate, чтобы получить ID двух ингредиентов.
+
+## Автоматизированная проверка API
+
+Для интеграционных тестов задайте переменные `TEST_DB_URL`, `TEST_DB_USER`
+и `TEST_DB_PASSWORD`. Используется локальная БД `cocktailmaster_test`.
+Пример URL — `jdbc:postgresql://127.0.0.1:5432/cocktailmaster_test`.
+Пользователю БД нужны права на создание временной схемы.
+
+Для прогона коллекции нужен Bruno CLI 4.4.0 (`npm install --global @usebruno/cli@4.4.0`).
+Если `bru` установлен вне PATH, задайте `BRUNO_EXECUTABLE`.
+
+```bash
+./gradlew :server:test --rerun-tasks
+./gradlew :server:brunoTest
+```
+
+Задача `brunoTest` поднимает локальный сервер, подключает временную схему
+и проверяет коллекцию с подставным провайдером рецептов. После прогона
+схема удаляется. JUnit-отчёт сохраняется в `server/build/reports/bruno/junit.xml`.

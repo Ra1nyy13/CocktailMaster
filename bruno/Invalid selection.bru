@@ -18,3 +18,16 @@ headers {
 body:json {
   {"ingredientIds":[]}
 }
+
+assert {
+  res.status: eq 422
+}
+
+tests {
+  test("HTTP 422 и контракт ответа", function () {
+    expect(res.getHeader("x-request-id")).to.match(/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i);
+    const body = res.getBody();
+    expect(body.error.code).to.equal("INVALID_INGREDIENT_SELECTION");
+    expect(body.error.details[0].reason).to.equal("INVALID_COUNT");
+  });
+}

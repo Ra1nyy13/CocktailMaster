@@ -1,0 +1,25 @@
+meta {
+  name: Invalid pagination
+  type: http
+  seq: 11
+}
+
+get {
+  url: {{baseUrl}}/api/v1/ingredients?limit=101
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 400
+}
+
+tests {
+  test("HTTP 400 и контракт ответа", function () {
+    expect(res.getHeader("x-request-id")).to.match(/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i);
+    const body = res.getBody();
+    expect(body.error.code).to.equal("INVALID_REQUEST");
+    expect(body.error.message).to.be.a("string");
+    expect(body.error.details).to.be.an("array");
+  });
+}

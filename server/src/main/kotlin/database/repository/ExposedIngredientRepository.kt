@@ -11,10 +11,12 @@ import org.jetbrains.exposed.v1.jdbc.update
 import org.jetbrains.exposed.v1.jdbc.deleteWhere
 import org.jetbrains.exposed.v1.jdbc.insertIgnore
 import org.jetbrains.exposed.v1.jdbc.insert
+import domain.error.GenerationUnavailable
 import domain.model.CatalogIngredient
 import domain.model.CatalogPage
 import domain.model.IngredientFields
 import domain.repository.IngredientRepository
+import domain.repository.CatalogSelectionRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.jetbrains.exposed.v1.core.inList
@@ -23,10 +25,11 @@ import org.jetbrains.exposed.v1.jdbc.select
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import java.sql.Connection
+import java.sql.SQLException
 import kotlin.uuid.Uuid
 
 /** Выполняет транзакционные операции каталога через Exposed. */
-class ExposedIngredientRepository(private val database: Database) : IngredientRepository {
+class ExposedIngredientRepository(private val database: Database) : IngredientRepository, CatalogSelectionRepository {
     /** Возвращает страницу и размер каталога в одном снимке PostgreSQL. */
     override suspend fun getPage(limit: Int, offset: Long): CatalogPage = withContext(Dispatchers.IO) {
         transaction(transactionIsolation = Connection.TRANSACTION_REPEATABLE_READ, db = database) {
@@ -102,8 +105,12 @@ class ExposedIngredientRepository(private val database: Database) : IngredientRe
     }
 
     /** Загружает снимок выбранных ингредиентов одним SQL-запросом. */
-    suspend fun selection(ids: List<Uuid>) = withContext(Dispatchers.IO) {
-        transaction(db = database) { load(ids) }
+    override suspend fun selection(ids: List<Uuid>) = withContext(Dispatchers.IO) {
+        try {
+            transaction(db = database) { load(ids) }
+        } catch (failure: SQLException) {
+            throw GenerationUnavailable(cause = failure)
+        }
     }
 
     /** Собирает строки соединённых таблиц в доменные объекты. */

@@ -1,7 +1,7 @@
 meta {
   name: Delete ingredient
   type: http
-  seq: 8
+  seq: 9
 }
 
 delete {
@@ -12,4 +12,16 @@ delete {
 
 headers {
   Authorization: Bearer {{process.env.ADMIN_TOKEN}}
+}
+
+assert {
+  res.status: eq 204
+}
+
+tests {
+  test("HTTP 204 и контракт ответа", function () {
+    expect(res.getHeader("x-request-id")).to.match(/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i);
+    const body = res.getBody();
+    expect(body == null || body === "").to.equal(true);
+  });
 }

@@ -40,3 +40,15 @@ dependencies {
     implementation(libs.flyway.postgresql)
 
 }
+
+// Bruno выполняется отдельной задачей с временным сервером и тестовой схемой.
+tasks.register<JavaExec>("brunoTest") {
+    group = "verification"
+    description = "Run the Bruno collection against an isolated test server"
+    classpath = sourceSets.test.get().runtimeClasspath
+    mainClass = "support.BrunoTestServerKt"
+    javaLauncher = javaToolchains.launcherFor {
+        languageVersion.set(JavaLanguageVersion.of(21))
+    }
+    args(rootProject.file("bruno"), layout.buildDirectory.file("reports/bruno/junit.xml").get().asFile)
+}

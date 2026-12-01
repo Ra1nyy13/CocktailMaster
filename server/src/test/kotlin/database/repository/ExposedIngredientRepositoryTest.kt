@@ -1,26 +1,27 @@
 package database.repository
 
 import database.DatabaseMigrator
-import com.zaxxer.hikari.HikariConfig
+import database.table.IngredientAllowedActionsTable
+import domain.model.IngredientFields
+import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.jdbc.selectAll
+import org.jetbrains.exposed.v1.jdbc.transactions.transaction
+import kotlin.test.assertTrue
 import com.zaxxer.hikari.HikariDataSource
 import kotlinx.coroutines.runBlocking
 import org.jetbrains.exposed.v1.jdbc.Database
-import kotlin.test.AfterTest
-import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.uuid.Uuid
+import support.TestDatabaseConfig
 
 /**
  * Интеграционные тесты чтения ингредиентов из PostgreSQL
  * через ExposedIngredientRepository.
  */
 class ExposedIngredientRepositoryTest {
-
-    private lateinit var dataSource: HikariDataSource
-    private lateinit var repository: ExposedIngredientRepository
 
     private val limeId = Uuid.parse(
         "c456647a-1398-4236-97a8-57729a3ea065"
@@ -30,44 +31,15 @@ class ExposedIngredientRepositoryTest {
         "c456647a-1398-4236-97a8-57729a3ea000"
     )
 
-    /**
-     * Подготавливает подключение и репозиторий перед тестом.
-     */
-    @BeforeTest
-    fun setUp() {
-        val testDbUrl = requireNotNull(
-            System.getenv("TEST_DB_URL")
-        ) { "Не задана переменная TEST_DB_URL" }
-
-        val config = HikariConfig().apply {
-            jdbcUrl = testDbUrl
-            username = requireNotNull(System.getenv("TEST_DB_USER"))
-            password = requireNotNull(System.getenv("TEST_DB_PASSWORD"))
-            maximumPoolSize = 2
-        }
-
-        val pool = HikariDataSource(config)
-
-        try {
-            DatabaseMigrator().migrate(pool)
-
-            val database = Database.connect(pool)
-
-            repository = ExposedIngredientRepository(database)
-            dataSource = pool
-        } catch (exception: Exception) {
-            pool.close()
-            throw exception
-        }
-    }
-
-    /**
-     * Освобождает соединения после теста.
-     */
-    @AfterTest
-    fun tearDown() {
-        if (::dataSource.isInitialized) {
-            dataSource.close()
+    /** Запускает тест на новой схеме с исходными данными. */
+    private fun withRepository(test: suspend (ExposedIngredientRepository, Database) -> Unit) {
+        val config = TestDatabaseConfig.fromEnvironment()
+        config.isolatedSchema { schema ->
+            HikariDataSource(config.poolConfig(schema)).use { pool ->
+                DatabaseMigrator().migrate(pool)
+                val db = Database.connect(pool)
+                runBlocking { test(ExposedIngredientRepository(db), db) }
+            }
         }
     }
 
@@ -75,7 +47,7 @@ class ExposedIngredientRepositoryTest {
      * Проверяет получение всех начальных ингредиентов.
      */
     @Test
-    fun getAllReturnsIngredients() = runBlocking {
+    fun getAllReturnsIngredients() = withRepository { repository, _ ->
         val page = repository.getPage(1, 2)
         val ingredients = page.items
         assertEquals(3L, page.total)
@@ -97,7 +69,7 @@ class ExposedIngredientRepositoryTest {
      * Проверяет получение ингредиента по существующему UUID.
      */
     @Test
-    fun getByIdReturnsExistingIngredient() = runBlocking {
+    fun getByIdReturnsExistingIngredient() = withRepository { repository, _ ->
         val ingredient = assertNotNull(
             repository.getById(limeId)
         )
@@ -114,9 +86,24 @@ class ExposedIngredientRepositoryTest {
      * Проверяет отсутствие ингредиента по неизвестному UUID.
      */
     @Test
-    fun getByIdReturnsNullForUnknownIngredient() = runBlocking {
+    fun getByIdReturnsNullForUnknownIngredient() = withRepository { repository, _ ->
         val ingredient = repository.getById(unknownId)
 
         assertNull(ingredient)
+    }
+
+    /** Проверяет каскадное удаление разрешений через настоящий внешний ключ. */
+    @Test
+    fun removesAllowedActions() = withRepository { repository, db ->
+        val id = Uuid.random()
+        repository.create(id, IngredientFields("Тест", "FRUIT", null, listOf("ADD", "SLICE")))
+        /** Подсчитывает связи создаваемого ингредиента в PostgreSQL. */
+        fun actions() = transaction(db) {
+            IngredientAllowedActionsTable.selectAll().where { IngredientAllowedActionsTable.ingredientId eq id }.count()
+        }
+        assertEquals(2L, actions())
+        assertTrue(repository.delete(id))
+        assertEquals(0L, actions())
+        assertNull(repository.getById(id))
     }
 }

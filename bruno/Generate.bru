@@ -18,3 +18,22 @@ headers {
 body:json {
   {"ingredientIds":["{{firstId}}","{{secondId}}"]}
 }
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("HTTP 200 и контракт ответа", function () {
+    expect(res.getHeader("x-request-id")).to.match(/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i);
+    const body = res.getBody();
+    expect(body.source).to.equal("GEMINI");
+    expect(body.plan.type).to.equal("STRUCTURED");
+    expect(body.ingredients.length).to.be.at.least(2);
+    const selected = [bru.getVar("firstId"), bru.getVar("secondId")];
+    expect(body.ingredients.map(item => item.catalogId)).to.have.members(selected);
+    const lines = body.ingredients.map(item => item.id);
+    const additions = body.plan.steps.filter(step => step.type === "INGREDIENT" && step.action === "ADD");
+    expect(additions.map(step => step.recipeIngredientId)).to.have.members(lines);
+  });
+}
