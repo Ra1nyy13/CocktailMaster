@@ -9,6 +9,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.semantics
 
@@ -31,7 +32,7 @@ fun CocktailTextField(
         OutlinedTextField(
             value,
             onValueChange,
-            modifier = Modifier.fillMaxWidth().then(semantics),
+            modifier = Modifier.fillMaxWidth().semantics { contentDescription = label }.then(semantics),
             enabled = enabled,
             singleLine = singleLine,
             isError =

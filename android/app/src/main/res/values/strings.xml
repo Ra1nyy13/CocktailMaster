@@ -24,4 +24,23 @@
     <string name="error_recipes">Не удалось загрузить рецепты.</string>
     <string name="offline_hint">Проверьте подключение. Сохранённые рецепты доступны офлайн.</string>
     <string name="cancel_label">Отмена</string>
+    <string name="preview_recipe">Вечерний цитрус</string>
+    <string name="preview_description">Освежающий коктейль с лаймом и мятой.</string>
+    <string name="preview_lime">Свежий лайм</string>
+    <string name="preview_measure">20 мл</string>
+    <string name="preview_field">Название рецепта</string>
+    <string name="preview_placeholder">Введите название</string>
+    <string name="preview_required">Укажите название</string>
+    <string name="preview_filter">Без алкоголя</string>
+    <string name="preview_save">Сохранить</string>
+    <string name="preview_delete">Удалить рецепт</string>
+    <string name="preview_exit">Выйти без сохранения?</string>
+    <string name="preview_delete_title">Удалить рецепт?</string>
+    <string name="preview_delete_body">Рецепт будет удалён из избранного.</string>
+    <string name="preview_exit_body">Изменения рецепта будут потеряны.</string>
+    <string name="preview_discard">Не сохранять</string>
+    <string name="preview_success">Данные сохранены</string>
+    <string name="preview_long">Добавить выбранные ингредиенты и продолжить приготовление коктейля</string>
+    <string name="preview_outline">Добавить ингредиенты</string>
+    <string name="preview_text">Отмена</string>
 </resources>

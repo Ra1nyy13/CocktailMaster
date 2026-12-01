@@ -46,14 +46,14 @@ fun CocktailButton(
     val background =
         when (kind) {
             ButtonKind.Primary -> if (pressed) palette.primaryPressed else colors.primary
-            ButtonKind.Destructive -> colors.error
-            else -> Color.Transparent
+            ButtonKind.Destructive -> if (pressed) colors.errorContainer else colors.error
+            else -> if (pressed) colors.secondaryContainer else Color.Transparent
         }
     val foreground =
         when (kind) {
             ButtonKind.Primary -> if (pressed && background == colors.primaryContainer) colors.onPrimaryContainer else colors.onPrimary
-            ButtonKind.Destructive -> colors.onError
-            else -> colors.primary
+            ButtonKind.Destructive -> if (pressed) colors.onErrorContainer else colors.onError
+            else -> if (pressed) colors.onSecondaryContainer else colors.primary
         }
     val border =
         when {
