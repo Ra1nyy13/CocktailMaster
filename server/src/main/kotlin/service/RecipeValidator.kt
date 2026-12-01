@@ -1,56 +1,45 @@
 package service
 
-import domain.model.CatalogIngredient
-import kotlinx.serialization.json.*
+import domain.model.*
 import service.model.RecipeDraft
 import kotlin.uuid.Uuid
 
-/** Проверяет черновик рецепта по снимку каталога. */
+/** Проверяет рецепт по снимку каталога и назначает UUID рецепту и его строкам. */
 class RecipeValidator {
-    /** Проверяет ссылки и действия, подставляет имена из БД и создаёт UUID строк. */
-    fun validate(draft: RecipeDraft, selected: List<CatalogIngredient>): JsonObject = with(draft) {
-        require(name.isNotBlank() && instructions.isNotBlank() && method in setOf("BUILD","STIR","SHAKE"))
+    /** Строит готовый рецепт, если все поля, действия и ссылки прошли проверку. */
+    fun validate(draft: RecipeDraft, selected: List<CatalogIngredient>): GeneratedRecipe {
+        require(draft.name.isNotBlank() && draft.instructions.isNotBlank())
+        val method = PreparationMethod.valueOf(draft.method)
         val catalog = selected.associateBy { it.id.toString() }
-        val rows = ingredients.associate { it.catalogId to Uuid.random().toString() }
-        require(rows.size in 2..8 && rows.size == ingredients.size)
-        val portions = ingredients.map { item ->
-            require(item.amount.isFinite() && item.amount > 0 && item.unit in setOf("ML","L","G","PCS"))
-            buildJsonObject {
-                put("id", rows.getValue(item.catalogId))
-                put("catalogId", item.catalogId)
-                put("name", catalog.getValue(item.catalogId).name)
-                putJsonObject("quantity") { put("amount", item.amount); put("unit", item.unit) }
-            }
+        require(draft.ingredients.size in 2..8)
+        val ingredients = draft.ingredients.map { portion ->
+            require(portion.amount.isFinite() && portion.amount > 0)
+            val item = catalog.getValue(portion.catalogId)
+            val quantity = IngredientQuantity(portion.amount, MeasurementUnit.valueOf(portion.unit))
+            RecipeIngredient(Uuid.random(), item.id, item.name, quantity)
         }
+        val rows = ingredients.associateBy { it.catalogId.toString() }
+        require(rows.size == ingredients.size)
+
         val added = mutableSetOf<String>()
-        var mixed = false
-        val plan = steps.map { step -> buildJsonObject {
-            put("type", step.type)
+        val steps = draft.steps.map { step ->
             when (step.type) {
                 "MIXING" -> {
-                    require(method != "BUILD" && step.method == method && step.action == null && step.catalogId == null)
-                    mixed = true
-                    put("method", method)
+                    require(method != PreparationMethod.BUILD && step.method == method.name)
+                    require(step.action == null && step.catalogId == null)
+                    MixingStep(method)
                 }
                 "INGREDIENT" -> {
                     val id = requireNotNull(step.catalogId)
-                    require(step.method == null && step.action in catalog.getValue(id).allowedActions)
-                    if (step.action == "ADD") require(added.add(id))
-                    put("recipeIngredientId", rows.getValue(id))
-                    put("action", step.action)
+                    val action = requireNotNull(step.action)
+                    require(step.method == null && action in catalog.getValue(id).allowedActions)
+                    if (action == "ADD") require(added.add(id))
+                    IngredientStep(rows.getValue(id).id, action)
                 }
                 else -> error("Неизвестный тип шага")
             }
-        } }
-        require(added == rows.keys && (method == "BUILD" || mixed))
-        buildJsonObject {
-            put("id", Uuid.random().toString())
-            put("source","GEMINI")
-            put("name",name)
-            put("instructions",instructions)
-            put("method",method)
-            put("ingredients", JsonArray(portions))
-            putJsonObject("plan") { put("type","STRUCTURED"); put("steps",JsonArray(plan)) }
         }
+        require(added == rows.keys && (method == PreparationMethod.BUILD || steps.any { it is MixingStep }))
+        return GeneratedRecipe(Uuid.random(), draft.name, draft.instructions, method, ingredients, PreparationPlan(steps))
     }
 }

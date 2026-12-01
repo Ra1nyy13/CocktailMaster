@@ -1,5 +1,6 @@
 package service
 
+import api.mapper.toResponse
 import application.generationTimeout
 import application.invalidResult
 import application.unavailable
@@ -56,7 +57,7 @@ class GeminiClient(
             val parts = candidate["content"]!!.jsonObject["parts"]!!.jsonArray
             val raw = parts.filter { it.jsonObject["thought"]?.jsonPrimitive?.booleanOrNull != true }
                 .joinToString("") { it.jsonObject.getValue("text").jsonPrimitive.content }
-            return validator.validate(Json.decodeFromString<RecipeDraft>(raw), selected)
+            return Json.encodeToJsonElement(validator.validate(Json.decodeFromString<RecipeDraft>(raw), selected).toResponse()).jsonObject
         } catch (e: RuntimeException) {
             invalidResult()
         }

@@ -1,12 +1,12 @@
 package service
 
-import kotlinx.serialization.json.*
+import domain.model.IngredientStep
+import domain.model.MixingStep
 import service.model.DraftStep
 import service.model.RecipeDraft
 import support.catalog
 import support.recipeDraft
 import kotlin.test.*
-import kotlin.uuid.Uuid
 
 /** Фиксирует правила проверки черновика без сети и БД. */
 class RecipeValidatorTest {
@@ -23,15 +23,15 @@ class RecipeValidatorTest {
     @Test fun acceptsPreparationMethods() {
         for (method in listOf("BUILD", "STIR", "SHAKE")) {
             val result = validator.validate(recipeDraft(selected, method), selected)
-            assertEquals(method, result.getValue("method").jsonPrimitive.content)
+            assertEquals(method, result.method.name)
         }
     }
 
     /** Допускает подмножество и верхнюю границу, отклоняет размер вне диапазона. */
     @Test fun checksIngredientCount() {
-        assertEquals(2, validator.validate(draft, selected).getValue("ingredients").jsonArray.size)
+        assertEquals(2, validator.validate(draft, selected).ingredients.size)
         val large = catalog(9)
-        assertEquals(8, validator.validate(recipeDraft(large.take(8)), large).getValue("ingredients").jsonArray.size)
+        assertEquals(8, validator.validate(recipeDraft(large.take(8)), large).ingredients.size)
         reject(recipeDraft(selected.take(1)))
         assertFailsWith<RuntimeException> { validator.validate(recipeDraft(large), large) }
     }
@@ -81,19 +81,17 @@ class RecipeValidatorTest {
         val mixing = stirred.steps.last()
         val repeated = stirred.copy(steps = listOf(mixing) + stirred.steps)
         val output = validator.validate(repeated, selected)
-        val steps = output.getValue("plan").jsonObject.getValue("steps").jsonArray
-        assertEquals(listOf("MIXING", "INGREDIENT", "INGREDIENT", "MIXING"),
-            steps.map { it.jsonObject.getValue("type").jsonPrimitive.content })
+        assertEquals(listOf(MixingStep::class, IngredientStep::class, IngredientStep::class, MixingStep::class),
+            output.plan.steps.map { it::class })
     }
 
     /** Сверяет имена каталога и UUID строк, на которые указывают шаги. */
     @Test fun linksStepsToGeneratedRows() {
         val output = validator.validate(draft, selected)
-        val portions = output.getValue("ingredients").jsonArray.map { it.jsonObject }
-        assertEquals(selected.take(2).map { it.name }, portions.map { it.getValue("name").jsonPrimitive.content })
-        val ids = portions.map { Uuid.parse(it.getValue("id").jsonPrimitive.content) }
+        val portions = output.ingredients
+        assertEquals(selected.take(2).map { it.name }, portions.map { it.name })
+        val ids = portions.map { it.id }
         assertEquals(2, ids.distinct().size)
-        val steps = output.getValue("plan").jsonObject.getValue("steps").jsonArray
-        assertEquals(ids, steps.map { Uuid.parse(it.jsonObject.getValue("recipeIngredientId").jsonPrimitive.content) })
+        assertEquals(ids, output.plan.steps.filterIsInstance<IngredientStep>().map { it.recipeIngredientId })
     }
 }
