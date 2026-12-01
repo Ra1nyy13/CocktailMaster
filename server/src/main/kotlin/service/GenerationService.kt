@@ -1,7 +1,7 @@
 package service
 
 import application.*
-import database.repository.ExposedIngredientRepository
+import domain.repository.CatalogSelectionRepository
 import domain.model.CatalogIngredient
 import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.Dispatchers
@@ -17,7 +17,7 @@ import kotlin.uuid.Uuid
 
 /** Проверяет выбор, ограничивает нагрузку и резервирует попытку перед обращением к провайдеру. */
 class GenerationService(
-    private val repository: ExposedIngredientRepository,
+    private val repository: CatalogSelectionRepository,
     private val db: Database,
     private val provider: RecipeProvider,
     private val clock: Clock = Clock.systemUTC(),
