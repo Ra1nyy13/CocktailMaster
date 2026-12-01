@@ -2,6 +2,10 @@ package application
 
 import config.ServerConfig
 import support.TestDatabaseConfig
+import support.recipeDraft
+import service.RecipeProvider
+import domain.error.GenerationTimeout
+import domain.error.GenerationUnavailable
 import io.ktor.client.request.*
 import io.ktor.client.statement.*
 import io.ktor.http.*
@@ -14,7 +18,11 @@ import kotlin.uuid.Uuid
 /** Проверяет HTTP-контракт на отдельной PostgreSQL. */
 class ServerTest {
     /** Запускает тестовое приложение с миграциями и тестовым административным токеном. */
-    private fun withCatalog(enabled: Boolean = false, test: suspend ApplicationTestBuilder.() -> Unit) {
+    private fun withCatalog(
+        enabled: Boolean = false,
+        provider: RecipeProvider = RecipeProvider { error("Запрос должен быть отклонён до генерации") },
+        test: suspend ApplicationTestBuilder.() -> Unit
+    ) {
         val database = TestDatabaseConfig.fromEnvironment()
         database.isolatedSchema { schema ->
             testApplication {
@@ -28,7 +36,7 @@ class ServerTest {
                     "GEMINI_MODEL" to "local-test",
                     "GEMINI_API_KEY" to "unused"
                 ))
-                application { configureServer(config, service.RecipeProvider { error("Запрос должен быть отклонён до генерации") }) }
+                application { configureServer(config, provider) }
                 test()
             }
         }
@@ -37,13 +45,15 @@ class ServerTest {
     private val path = "/api/v1/ingredients"
 
     /** Сверяет статус, код, подробности ошибки и идентификатор запроса. */
-    private suspend fun HttpResponse.checkError(statusCode: HttpStatusCode, code: String) {
+    private suspend fun HttpResponse.checkError(statusCode: HttpStatusCode, code: String, reason: String? = null) {
         assertEquals(statusCode, status)
         assertNotNull(Uuid.parseOrNull(headers["X-Request-ID"].orEmpty()))
         val error = Json.parseToJsonElement(bodyAsText()).jsonObject.getValue("error").jsonObject
         assertEquals(code, error.getValue("code").jsonPrimitive.content)
         val details = error.getValue("details").jsonArray
-        if (code == "INVALID_INGREDIENT_DATA") {
+        assertTrue(error.getValue("message").jsonPrimitive.content.isNotBlank())
+        reason?.let { assertEquals(it, details.single().jsonObject.getValue("reason").jsonPrimitive.content) }
+        if (code in setOf("INVALID_INGREDIENT_DATA", "INVALID_INGREDIENT_SELECTION")) {
             assertTrue(details.single().jsonObject.getValue("reason").jsonPrimitive.content.isNotBlank())
             assertTrue(details.single().jsonObject.getValue("message").jsonPrimitive.content.isNotBlank())
         }
@@ -56,6 +66,7 @@ class ServerTest {
         assertEquals(HttpStatusCode.OK, health.status)
         assertEquals(JsonPrimitive("ok"), Json.parseToJsonElement(health.bodyAsText()).jsonObject["status"])
         assertNotNull(Uuid.parseOrNull(health.headers["X-Request-ID"].orEmpty()))
+        assertEquals(HttpStatusCode.MethodNotAllowed, client.post("/health").status)
         for (path in listOf("/", "/json/kotlinx-serialization")) assertEquals(HttpStatusCode.NotFound, client.get(path).status)
     }
 
@@ -92,6 +103,18 @@ class ServerTest {
         assertEquals(50, page.getValue("limit").jsonPrimitive.int)
         val id = page.getValue("items").jsonArray.first().jsonObject.getValue("id").jsonPrimitive.content
         assertEquals(HttpStatusCode.OK, client.get("$path/$id").status)
+        val selected = client.get("$path/$id")
+        val item = Json.parseToJsonElement(selected.bodyAsText()).jsonObject
+        assertEquals(id, item.getValue("id").jsonPrimitive.content)
+        assertTrue(item.getValue("name").jsonPrimitive.content.isNotBlank())
+        assertContains(item.getValue("allowedActions").jsonArray, JsonPrimitive("ADD"))
+        assertEquals(setOf("code", "displayName"), item.getValue("category").jsonObject.keys)
+        for ((limit, offset) in listOf(1 to 0, 100 to 3)) {
+            val resultPage = Json.parseToJsonElement(client.get("$path?limit=$limit&offset=$offset").bodyAsText()).jsonObject
+            assertEquals(limit, resultPage.getValue("limit").jsonPrimitive.int)
+            assertEquals(offset, resultPage.getValue("offset").jsonPrimitive.int)
+            assertEquals(if (offset == 0) 1 else 0, resultPage.getValue("items").jsonArray.size)
+        }
         for (suffix in listOf("/invalid", "?limit=0", "?limit=101", "?offset=-1", "?offset=x")) {
             client.get(path + suffix).checkError(HttpStatusCode.BadRequest, "INVALID_REQUEST")
         }
@@ -124,6 +147,11 @@ class ServerTest {
             client.post(path) { payload(bad, "test-token") }
                 .checkError(HttpStatusCode.UnprocessableEntity, "INVALID_INGREDIENT_DATA")
         }
+        for (invalid in listOf("{", body.replace(id.toString(), "bad-uuid"))) {
+            client.post(path) { payload(invalid, "test-token") }.checkError(HttpStatusCode.BadRequest, "INVALID_REQUEST")
+        }
+        client.post(path) { payload(body.replace("SLICE", "ADD"), "test-token") }
+            .checkError(HttpStatusCode.UnprocessableEntity, "INVALID_INGREDIENT_DATA", "DUPLICATE_ACTION")
         try {
             val result = client.post(path) { payload(body, "test-token") }
             assertEquals(HttpStatusCode.Created, result.status)
@@ -144,6 +172,13 @@ class ServerTest {
         suspend fun replace(body: String) = client.put(url) { payload(body, "test-token") }
         client.put(url) { payload(update, null) }.checkError(HttpStatusCode.Unauthorized, "UNAUTHORIZED")
         client.delete(url).checkError(HttpStatusCode.Unauthorized, "UNAUTHORIZED")
+        for (method in listOf(HttpMethod.Put, HttpMethod.Delete)) {
+            client.request("$path/not-a-uuid") { this.method = method; payload(update, "test-token") }
+                .checkError(HttpStatusCode.BadRequest, "INVALID_REQUEST")
+            val denied = client.request(url) { this.method = method; payload(update, "wrong") }
+            denied.checkError(HttpStatusCode.Unauthorized, "UNAUTHORIZED")
+            assertEquals("Bearer realm=\"admin\"", denied.headers[HttpHeaders.WWWAuthenticate])
+        }
         replace(update).checkError(HttpStatusCode.NotFound, "INGREDIENT_NOT_FOUND")
         assertEquals(HttpStatusCode.Created, client.post(path) { payload(createBody(id), "test-token") }.status)
         try {
@@ -164,5 +199,62 @@ class ServerTest {
             assertNotNull(Uuid.parseOrNull(result.headers["X-Request-ID"].orEmpty()))
         }
         client.delete(url) { bearerAuth("test-token") }.checkError(HttpStatusCode.NotFound, "INGREDIENT_NOT_FOUND")
+    }
+
+    /** Выполняет генерацию с подменённым провайдером и проверяет ссылки на строки рецепта. */
+    @Test
+    fun generationSuccess() = withCatalog(enabled = true, provider = RecipeProvider { recipeDraft(it, "SHAKE") }) {
+        val ids = catalogIds()
+        val response = generate("""{"ingredientIds":$ids}""")
+        assertEquals(HttpStatusCode.OK, response.status)
+        assertNotNull(Uuid.parseOrNull(response.headers["X-Request-ID"].orEmpty()))
+        val recipe = Json.parseToJsonElement(response.bodyAsText()).jsonObject
+        val ingredients = recipe.getValue("ingredients").jsonArray.map { it.jsonObject }
+        assertEquals(ids.toSet(), ingredients.map { it.getValue("catalogId") }.toSet())
+        assertEquals(JsonPrimitive("GEMINI"), recipe["source"])
+        val plan = recipe.getValue("plan").jsonObject
+        assertEquals(JsonPrimitive("STRUCTURED"), plan["type"])
+        val steps = plan.getValue("steps").jsonArray.map { it.jsonObject }
+        assertEquals(ingredients.map { it.getValue("id") }.toSet(), steps.mapNotNull { it["recipeIngredientId"] }.toSet())
+    }
+
+    /** Проверяет разделение синтаксической ошибки, повторяющихся и неизвестных ID. */
+    @Test
+    fun generationSelectionErrors() = withCatalog(enabled = true) {
+        val first = catalogIds().first()
+        generate("""{"ingredientIds":["invalid",$first]}""").checkError(HttpStatusCode.BadRequest, "INVALID_REQUEST")
+        generate("""{"ingredientIds":[$first,$first]}""").checkError(
+            HttpStatusCode.UnprocessableEntity, "INVALID_INGREDIENT_SELECTION", "INVALID_COUNT")
+        generate("""{"ingredientIds":[$first,"${Uuid.random()}"]}""").checkError(
+            HttpStatusCode.UnprocessableEntity, "INVALID_INGREDIENT_SELECTION", "UNKNOWN_INGREDIENT")
+    }
+
+    /** Сопоставляет невалидный результат, отказ провайдера и тайм-аут с контрактом API. */
+    @Test
+    fun generationProviderErrors() {
+        val cases = listOf(
+            Triple(HttpStatusCode.BadGateway, "INVALID_GENERATION_RESULT", RecipeProvider { recipeDraft(it).copy(steps = emptyList()) }),
+            Triple(HttpStatusCode.ServiceUnavailable, "GENERATION_UNAVAILABLE", RecipeProvider { throw GenerationUnavailable() }),
+            Triple(HttpStatusCode.GatewayTimeout, "GENERATION_TIMEOUT", RecipeProvider { throw GenerationTimeout() })
+        )
+        for ((status, code, provider) in cases) {
+            withCatalog(enabled = true, provider = provider) {
+                val response = generate("""{"ingredientIds":${catalogIds()}}""")
+                response.checkError(status, code)
+                assertNull(response.headers["Retry-After"])
+            }
+        }
+    }
+
+    /** Читает два действительных UUID из тестового каталога. */
+    private suspend fun ApplicationTestBuilder.catalogIds() = JsonArray(
+        Json.parseToJsonElement(client.get(path).bodyAsText()).jsonObject.getValue("items").jsonArray
+            .take(2).map { it.jsonObject.getValue("id") }
+    )
+
+    /** Отправляет запрос с отдельным идентификатором установки. */
+    private suspend fun ApplicationTestBuilder.generate(body: String) = client.post("/api/v1/generate") {
+        header("X-Installation-ID", Uuid.random().toString())
+        payload(body, null)
     }
 }
