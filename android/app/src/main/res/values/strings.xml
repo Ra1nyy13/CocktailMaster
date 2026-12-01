@@ -4,4 +4,8 @@
     <string name="use_dark">Тёмная тема</string>
     <string name="dynamic_on">Включить системные цвета</string>
     <string name="dynamic_off">Отключить системные цвета</string>
+    <string name="search_label">Поиск</string>
+    <string name="clear_search">Очистить запрос</string>
+    <string name="loading">Загрузка</string>
+    <string name="selected_label">Выбрано</string>
 </resources>
