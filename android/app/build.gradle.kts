@@ -31,6 +31,11 @@ dependencies {
     implementation(project(":data"))
     implementation(libs.activity.compose)
     implementation(libs.compose.foundation)
+    implementation(platform(libs.compose.bom))
+    implementation(libs.material3)
+    implementation(libs.ui)
+    implementation(libs.tooling.preview)
+    debugImplementation(libs.tooling.debug)
 }
 
 kotlin {
