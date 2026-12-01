@@ -1,3 +1,7 @@
 <resources>
     <string name="app_name">CocktailMaster</string>
+    <string name="use_light">Светлая тема</string>
+    <string name="use_dark">Тёмная тема</string>
+    <string name="dynamic_on">Включить системные цвета</string>
+    <string name="dynamic_off">Отключить системные цвета</string>
 </resources>

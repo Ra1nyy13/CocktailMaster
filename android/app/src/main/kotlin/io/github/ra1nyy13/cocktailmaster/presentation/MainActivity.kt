@@ -1,15 +1,22 @@
 package io.github.ra1nyy13.cocktailmaster.presentation
 
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
@@ -24,15 +31,38 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        setContent { Start() }
+        setContent {
+            val dark = rememberSaveable { mutableStateOf(true) }
+            val dynamic = rememberSaveable { mutableStateOf(false) }
+            SideEffect {
+                val style = SystemBarStyle.auto(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT) { dark.value }
+                enableEdgeToEdge(style, style)
+            }
+            Start(dark.value, dynamic.value, { dark.value = !dark.value }, { dynamic.value = !dynamic.value })
+        }
     }
 }
 
 @Composable
-private fun Start(dark: Boolean = true) {
-    CocktailMasterTheme(dark) {
-        Surface(modifier = Modifier.fillMaxSize()) {
-            Column(Modifier.safeDrawingPadding()) { Text(stringResource(R.string.app_name)) }
+private fun Start(
+    dark: Boolean = true,
+    dynamic: Boolean = false,
+    toggleTheme: () -> Unit = {},
+    toggleDynamic: () -> Unit = {},
+) {
+    CocktailMasterTheme(dark, dynamic) {
+        Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
+            Column(Modifier.safeDrawingPadding()) {
+                Text(stringResource(R.string.app_name))
+                TextButton(onClick = toggleTheme) { Text(stringResource(if (dark) R.string.use_light else R.string.use_dark)) }
+                if (Build.VERSION.SDK_INT >=
+                    31
+                ) {
+                    TextButton(
+                        onClick = toggleDynamic,
+                    ) { Text(stringResource(if (dynamic) R.string.dynamic_off else R.string.dynamic_on)) }
+                }
+            }
         }
     }
 }
