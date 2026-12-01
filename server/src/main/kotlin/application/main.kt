@@ -2,6 +2,7 @@ package application
 
 import config.ServerConfig
 import database.repository.ExposedIngredientRepository
+import database.repository.ExposedGenerationQuotaRepository
 import io.ktor.server.application.Application
 import integration.gemini.GeminiClient
 import service.GenerationService
@@ -25,7 +26,7 @@ fun Application.configureServer(config: ServerConfig, provider: RecipeProvider? 
     configureStatusPages()
     configureAuthentication(config.adminToken)
     val generator = if (config.generationEnabled) {
-        GenerationService(repository, db, provider ?: GeminiClient(config.geminiKey!!, config.geminiModel!!))
+        GenerationService(repository, ExposedGenerationQuotaRepository(db), provider ?: GeminiClient(config.geminiKey!!, config.geminiModel!!))
     } else null
     configureRouting(IngredientService(repository), generator, config.renderProxy)
 }

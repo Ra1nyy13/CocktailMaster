@@ -2,13 +2,10 @@ package service
 
 import application.*
 import domain.repository.CatalogSelectionRepository
+import domain.repository.GenerationQuotaRepository
 import domain.model.CatalogIngredient
 import io.ktor.http.HttpStatusCode
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import domain.model.GeneratedRecipe
-import org.jetbrains.exposed.v1.jdbc.Database
-import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import java.sql.SQLException
 import java.time.Clock
 import java.time.LocalDate
@@ -18,7 +15,7 @@ import kotlin.uuid.Uuid
 /** Проверяет выбор, ограничивает нагрузку и резервирует попытку перед обращением к провайдеру. */
 class GenerationService(
     private val repository: CatalogSelectionRepository,
-    private val db: Database,
+    private val quotas: GenerationQuotaRepository,
     private val provider: RecipeProvider,
     private val clock: Clock = Clock.systemUTC(),
     private val serverLimit: Int = 50,
@@ -73,23 +70,11 @@ class GenerationService(
         }
     }
 
-    /** Откатывает обе записи при исчерпании любой квоты. UUID и дата формируются типизированными значениями. */
-    private suspend fun reserve(installation: Uuid) = withContext(Dispatchers.IO) {
+    /** Резервирует попытку за текущие сутки UTC или рассчитывает Retry-After. */
+    private suspend fun reserve(installation: Uuid) {
         val today = LocalDate.now(clock.withZone(ZoneOffset.UTC))
-        transaction(db = db) {
-            maxAttempts = 1
-            for ((key, limit) in listOf("global" to serverLimit, installation.toString() to installationLimit)) {
-                val sql = """
-                    INSERT INTO generation_daily_usage (client_key, usage_date, request_count)
-                    VALUES ('$key', '$today', 1)
-                    ON CONFLICT (client_key, usage_date) DO UPDATE
-                    SET request_count = generation_daily_usage.request_count + 1
-                    WHERE generation_daily_usage.request_count < $limit
-                    RETURNING request_count
-                """.trimIndent()
-                val accepted = exec(sql, explicitStatementType = org.jetbrains.exposed.v1.core.statements.StatementType.SELECT) { it.next() }
-                if (accepted != true) rateLimited(today.plusDays(1).atStartOfDay().toEpochSecond(ZoneOffset.UTC) - clock.instant().epochSecond)
-            }
+        if (!quotas.tryReserve(installation, today, serverLimit, installationLimit)) {
+            rateLimited(today.plusDays(1).atStartOfDay().toEpochSecond(ZoneOffset.UTC) - clock.instant().epochSecond)
         }
     }
 

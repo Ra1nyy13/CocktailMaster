@@ -1,6 +1,7 @@
 package service
 
 import application.ApiException
+import database.repository.ExposedGenerationQuotaRepository
 import integration.gemini.GeminiClient
 import support.recipeDraft
 import com.sun.net.httpserver.HttpServer
@@ -39,9 +40,9 @@ class GenerationTest {
             val provider = RecipeProvider { recipeDraft(it) }
             val ids = repository.getPage(2, 0).items.map { it.id }
             val installation = Uuid.random()
-            val service = GenerationService(repository, db, provider, serverLimit = 2, installationLimit = 1)
+            val service = GenerationService(repository, ExposedGenerationQuotaRepository(db), provider, serverLimit = 2, installationLimit = 1)
             service.generate("first", installation, ids)
-            val restarted = GenerationService(repository, db, provider, serverLimit = 2, installationLimit = 1)
+            val restarted = GenerationService(repository, ExposedGenerationQuotaRepository(db), provider, serverLimit = 2, installationLimit = 1)
             val personal = assertFailsWith<ApiException> { restarted.generate("second", installation, ids) }
             assertEquals(HttpStatusCode.TooManyRequests, personal.status)
             assertTrue(personal.retry!! > 0)
