@@ -15,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import io.github.ra1nyy13.cocktailmaster.R
+import io.github.ra1nyy13.cocktailmaster.presentation.ui.illustration.RecipePlaceholder
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.theme.Layout
 
 /** Карточка рецепта с изображением и доступной текстовой отметкой сохранения. */
@@ -25,7 +26,7 @@ fun RecipeCard(
     saved: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    image: @Composable () -> Unit,
+    image: @Composable () -> Unit = { RecipePlaceholder() },
 ) {
     Card(
         onClick = onClick,
