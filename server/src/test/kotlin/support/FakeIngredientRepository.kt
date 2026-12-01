@@ -3,6 +3,7 @@ package support
 import domain.model.CatalogIngredient
 import domain.model.CatalogPage
 import domain.model.IngredientFields
+import domain.model.IngredientIdConflict
 import domain.repository.IngredientRepository
 import kotlin.uuid.Uuid
 
@@ -14,6 +15,7 @@ class FakeIngredientRepository : IngredientRepository {
     /** Записывает команду и добавляет ингредиент. */
     override suspend fun create(id: Uuid, fields: IngredientFields): CatalogIngredient {
         calls += listOf("create", id, fields)
+        if (id in items) throw IngredientIdConflict()
         return save(id, fields)
     }
 

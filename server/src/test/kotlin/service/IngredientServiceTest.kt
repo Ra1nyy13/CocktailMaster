@@ -16,9 +16,12 @@ class IngredientServiceTest {
 
     /** Проверяет причину отказа и отсутствие записи в репозиторий. */
     private fun rejected(input: IngredientFields, reason: String, field: String) = runBlocking {
-        val error = assertFailsWith<InvalidIngredientData> { service.create(id, input) }
-        assertEquals(reason, error.reason)
-        assertEquals(field, error.field)
+        val creation = assertFailsWith<InvalidIngredientData> { service.create(id, input) }
+        val update = assertFailsWith<InvalidIngredientData> { service.update(id, input) }
+        for (error in listOf(creation, update)) {
+            assertEquals(reason, error.reason)
+            assertEquals(field, error.field)
+        }
         assertTrue(repository.calls.isEmpty())
     }
 

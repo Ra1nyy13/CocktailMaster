@@ -190,6 +190,9 @@ class ServerTest {
             val result = replace(update)
             assertEquals(HttpStatusCode.OK, result.status)
             val ingredient = Json.parseToJsonElement(result.bodyAsText()).jsonObject
+            assertEquals(JsonPrimitive(id.toString()), ingredient.getValue("id"))
+            assertEquals(JsonPrimitive("Изменён"), ingredient.getValue("name"))
+            assertEquals(ingredient, Json.parseToJsonElement(client.get(url).bodyAsText()).jsonObject)
             assertEquals(JsonNull, ingredient.getValue("assetKey"))
             assertEquals(JsonArray(listOf(JsonPrimitive("ADD"))), ingredient.getValue("allowedActions").jsonArray)
         } finally {
@@ -229,6 +232,18 @@ class ServerTest {
             HttpStatusCode.UnprocessableEntity, "INVALID_INGREDIENT_SELECTION", "UNKNOWN_INGREDIENT")
     }
 
+    /** Проверяет некорректный заголовок установки и границы количества выбранных UUID. */
+    @Test
+    fun generationInvalidInstallationAndBounds() = withCatalog(enabled = true) {
+        generate("""{"ingredientIds":${catalogIds()}}""", installation = "invalid")
+            .checkError(HttpStatusCode.BadRequest, "INVALID_REQUEST")
+        for (count in listOf(1, 9)) {
+            val ids = JsonArray(List(count) { JsonPrimitive(Uuid.random().toString()) })
+            generate("""{"ingredientIds":$ids}""")
+                .checkError(HttpStatusCode.UnprocessableEntity, "INVALID_INGREDIENT_SELECTION", "INVALID_COUNT")
+        }
+    }
+
     /** Сопоставляет невалидный результат, отказ провайдера и тайм-аут с контрактом API. */
     @Test
     fun generationProviderErrors() {
@@ -253,8 +268,9 @@ class ServerTest {
     )
 
     /** Отправляет запрос с отдельным идентификатором установки. */
-    private suspend fun ApplicationTestBuilder.generate(body: String) = client.post("/api/v1/generate") {
-        header("X-Installation-ID", Uuid.random().toString())
-        payload(body, null)
-    }
+    private suspend fun ApplicationTestBuilder.generate(body: String, installation: String = Uuid.random().toString()) =
+        client.post("/api/v1/generate") {
+            header("X-Installation-ID", installation)
+            payload(body, null)
+        }
 }
