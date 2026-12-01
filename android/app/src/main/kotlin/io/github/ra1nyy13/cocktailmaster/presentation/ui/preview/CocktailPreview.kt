@@ -405,10 +405,14 @@ private fun ScaledExample(
 ) {
     CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, scale)) {
         Box(Modifier.widthIn(max = 320.dp)) {
-            CocktailPreview(dark) {
-                CocktailButton(stringResource(R.string.preview_long), {})
-                IngredientRow(stringResource(R.string.preview_lime), null)
-                CocktailBottomNavigation(MainDestination.Favorites, {})
+            Column {
+                CocktailPreview(dark) {
+                    CocktailButton(stringResource(R.string.preview_long), {})
+                    IngredientRow(stringResource(R.string.preview_lime), null)
+                }
+                CocktailMasterTheme(darkTheme = dark) {
+                    CocktailBottomNavigation(MainDestination.Favorites, {})
+                }
             }
         }
     }
