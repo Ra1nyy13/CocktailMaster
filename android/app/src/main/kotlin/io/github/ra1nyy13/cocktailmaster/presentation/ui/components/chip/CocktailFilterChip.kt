@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -31,10 +32,12 @@ fun CocktailFilterChip(
         modifier = modifier.sizeIn(minWidth = Layout.touch, minHeight = Layout.touch),
         enabled = enabled,
         shape = Layout.capsule,
+        border = FilterChipDefaults.filterChipBorder(enabled, selected, borderColor = MaterialTheme.colorScheme.outline),
         colors =
             FilterChipDefaults.filterChipColors(
                 disabledContainerColor = LocalPalette.current.disabled,
                 disabledLabelColor = disabledLabel,
+                disabledLeadingIconColor = disabledLabel,
             ),
         leadingIcon =
             if (selected) {

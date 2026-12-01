@@ -32,7 +32,7 @@ fun CocktailMasterTheme(
                 onPrimary = brand.onPrimary,
                 primaryContainer = brand.selected,
                 onPrimaryContainer = brand.onSelected,
-                inversePrimary = brand.primary,
+                inversePrimary = if (darkTheme) LightPalette.primary else DarkPalette.primary,
                 secondary = brand.secondary,
                 onSecondary = brand.bg,
                 secondaryContainer = brand.selected,

@@ -54,12 +54,16 @@ fun CocktailButton(
         when (kind) {
             ButtonKind.Primary -> if (pressed && background == colors.primaryContainer) colors.onPrimaryContainer else colors.onPrimary
             ButtonKind.Destructive -> if (pressed) colors.onErrorContainer else colors.onError
-            else -> if (pressed) colors.onSecondaryContainer else colors.primary
+            ButtonKind.Outline -> if (pressed) colors.onSecondaryContainer else colors.secondary
+            ButtonKind.Text -> if (pressed) colors.onSecondaryContainer else colors.primary
         }
     val border =
         when {
-            focused -> BorderStroke(Layout.focus, colors.outline)
-            kind == ButtonKind.Outline -> BorderStroke(Layout.border, if (enabled) colors.outline else palette.disabled)
+            focused && enabled && !isLoading -> {
+                val focusColor = if (background == Color.Transparent) colors.primary else foreground
+                BorderStroke(Layout.focus, focusColor)
+            }
+            kind == ButtonKind.Outline -> BorderStroke(Layout.border, colors.outline)
             else -> null
         }
     val loadingLabel = stringResource(R.string.loading)

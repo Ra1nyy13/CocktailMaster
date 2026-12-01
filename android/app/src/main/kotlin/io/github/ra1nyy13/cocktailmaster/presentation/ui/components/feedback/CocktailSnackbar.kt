@@ -27,6 +27,8 @@ fun CocktailSnackbar(
     action: @Composable (() -> Unit)? = null,
 ) {
     val palette = LocalPalette.current
+    val scheme = MaterialTheme.colorScheme
+    val foreground = if (isError) scheme.onErrorContainer else palette.success
     Snackbar(
         modifier =
             modifier.semantics {
@@ -34,8 +36,9 @@ fun CocktailSnackbar(
             },
         action = action,
         shape = MaterialTheme.shapes.small,
-        containerColor = if (isError) MaterialTheme.colorScheme.errorContainer else palette.successContainer,
-        contentColor = if (isError) MaterialTheme.colorScheme.onErrorContainer else palette.success,
+        containerColor = if (isError) scheme.errorContainer else palette.successContainer,
+        contentColor = foreground,
+        actionContentColor = foreground,
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(Layout.space8), verticalAlignment = Alignment.CenterVertically) {
             Icon(
