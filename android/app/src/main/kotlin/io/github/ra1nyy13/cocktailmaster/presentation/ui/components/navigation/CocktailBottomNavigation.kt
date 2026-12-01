@@ -42,7 +42,14 @@ enum class MainDestination(
     Favorites(R.string.favorites, R.drawable.ic_favorites),
 }
 
-/** Рисует один раздел с индикатором выбора и передаёт действие родителю. */
+/**
+ * Рисует один раздел в горизонтальном ряду нижней панели.
+ *
+ * @param destination Раздел, определяющий подпись и иконку.
+ * @param selected Признак текущего раздела.
+ * @param onClick Обработчик выбора раздела.
+ * @param modifier Модификатор элемента.
+ */
 @Composable
 fun RowScope.CocktailNavigationItem(
     destination: MainDestination,

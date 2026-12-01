@@ -14,7 +14,13 @@ import androidx.compose.ui.text.style.TextAlign
 import io.github.ra1nyy13.cocktailmaster.R
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.theme.Layout
 
-/** Показывает подготовленную меру ингредиента, включая неизвестное количество. */
+/**
+ * Показывает ингредиент с мерой или подписью об её отсутствии.
+ *
+ * @param name Название ингредиента.
+ * @param measure Готовая строка с количеством и единицей измерения.
+ * @param modifier Модификатор строки.
+ */
 @Composable
 fun IngredientRow(
     name: String,

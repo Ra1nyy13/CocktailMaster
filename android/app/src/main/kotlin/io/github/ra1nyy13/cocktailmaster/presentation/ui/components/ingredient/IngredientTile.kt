@@ -18,7 +18,15 @@ import androidx.compose.ui.semantics.Role
 import io.github.ra1nyy13.cocktailmaster.R
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.theme.Layout
 
-/** Выбираемый ингредиент с графикой вызывающей стороны. */
+/**
+ * Показывает ингредиент и передаёт нажатие владельцу списка.
+ *
+ * @param name Название ингредиента.
+ * @param selected Признак выбора.
+ * @param onClick Обработчик нажатия плитки.
+ * @param modifier Модификатор плитки.
+ * @param graphic Слот графики ингредиента.
+ */
 @Composable
 fun IngredientTile(
     name: String,

@@ -14,7 +14,15 @@ import io.github.ra1nyy13.cocktailmaster.presentation.ui.theme.Layout
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.theme.LocalPalette
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.theme.disabledLabel
 
-/** Капсульный фильтр с отметкой активного выбора. */
+/**
+ * Рисует фильтр и отмечает активный выбор галочкой.
+ *
+ * @param label Видимая подпись фильтра.
+ * @param selected Признак активного фильтра.
+ * @param onClick Обработчик нажатия.
+ * @param modifier Модификатор чипа.
+ * @param enabled Доступность фильтра.
+ */
 @Composable
 fun CocktailFilterChip(
     label: String,

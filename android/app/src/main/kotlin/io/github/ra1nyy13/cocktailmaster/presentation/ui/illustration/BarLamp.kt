@@ -15,7 +15,11 @@ import io.github.ra1nyy13.cocktailmaster.R
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.theme.LocalDarkTheme
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.theme.LocalPalette
 
-/** Подвесной светильник: световой поток виден только в тёмной теме. */
+/**
+ * Рисует декоративную лампу со световым потоком в тёмной теме.
+ *
+ * @param modifier Модификатор иллюстрации.
+ */
 @Composable
 fun BarLamp(modifier: Modifier = Modifier) {
     val palette = LocalPalette.current

@@ -19,7 +19,15 @@ import androidx.compose.ui.text.input.ImeAction
 import io.github.ra1nyy13.cocktailmaster.R
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.theme.Layout
 
-/** Поиск с явной отправкой текущего запроса через клавиатуру. */
+/**
+ * Редактирует и отправляет поисковый запрос с клавиатуры.
+ *
+ * @param query Текущий запрос.
+ * @param onQueryChange Обработчик изменения или очистки запроса.
+ * @param onSearch Обработчик отправки текущего запроса.
+ * @param modifier Модификатор поля.
+ * @param loading Управляет видимостью индикатора поиска.
+ */
 @Composable
 fun CocktailSearchField(
     query: String,

@@ -14,7 +14,11 @@ import androidx.compose.ui.unit.dp
 import io.github.ra1nyy13.cocktailmaster.R
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.theme.LocalPalette
 
-/** Локальная иллюстрация стакана для карточки без фотографии. */
+/**
+ * Показывает декоративную иллюстрацию для рецепта без фотографии.
+ *
+ * @param modifier Модификатор иллюстрации.
+ */
 @Composable
 fun RecipePlaceholder(modifier: Modifier = Modifier) {
     Box(modifier.fillMaxWidth().height(100.dp).background(LocalPalette.current.stage), contentAlignment = Alignment.Center) {

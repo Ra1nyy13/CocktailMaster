@@ -16,7 +16,19 @@ import androidx.compose.ui.semantics.semantics
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.theme.LocalPalette
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.theme.disabledLabel
 
-/** Поле с постоянной подписью и ошибкой, переданной владельцем формы. */
+/**
+ * Редактирует текст и показывает постоянную подпись и ошибку формы.
+ *
+ * @param value Текущее значение.
+ * @param onValueChange Обработчик изменения текста.
+ * @param label Видимая и доступная подпись поля.
+ * @param modifier Модификатор блока поля.
+ * @param placeholder Подсказка для пустого поля.
+ * @param errorMessage Текст ошибки, если она есть.
+ * @param enabled Доступность редактирования.
+ * @param singleLine Ограничивает ввод одной строкой.
+ * @param interactionSource Источник состояний взаимодействия с полем.
+ */
 @Composable
 fun CocktailTextField(
     value: String,

@@ -14,7 +14,13 @@ import androidx.compose.ui.platform.LocalContext
 internal val LocalPalette = staticCompositionLocalOf { DarkPalette }
 internal val LocalDarkTheme = staticCompositionLocalOf { true }
 
-/** Применяет фирменные цвета или системную палитру Android 12 и новее. */
+/**
+ * Применяет цвета, типографику и формы CocktailMaster к содержимому.
+ *
+ * @param darkTheme Выбирает тёмный или светлый режим.
+ * @param dynamicColor Разрешает системную палитру на Android 12 и новее.
+ * @param content Содержимое темы.
+ */
 @Composable
 fun CocktailMasterTheme(
     darkTheme: Boolean = true,

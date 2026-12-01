@@ -29,7 +29,17 @@ import io.github.ra1nyy13.cocktailmaster.presentation.ui.theme.disabledLabel
 /** Назначение действия и степень визуального акцента. */
 enum class ButtonKind { Primary, Outline, Text, Destructive }
 
-/** Кнопка действия. Ожидание результата блокирует повторную отправку. */
+/**
+ * Показывает действие с фирменным оформлением и блокирует повторное нажатие во время загрузки.
+ *
+ * @param text Подпись действия.
+ * @param onClick Обработчик нажатия.
+ * @param modifier Модификатор кнопки.
+ * @param kind Визуальный приоритет действия.
+ * @param enabled Доступность нажатия.
+ * @param isLoading Признак выполняемой операции.
+ * @param interactionSource Источник состояний нажатия и фокуса.
+ */
 @Composable
 fun CocktailButton(
     text: String,
