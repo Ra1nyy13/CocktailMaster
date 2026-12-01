@@ -1,5 +1,6 @@
 package application
 
+import domain.error.*
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.*
 import io.ktor.server.plugins.BadRequestException
@@ -20,8 +21,8 @@ data class ErrorDetail(val reason: String, val message: String, val field: Strin
 @Serializable
 private data class ErrorBody(val code: String, val message: String, val details: List<ErrorDetail>)
 
-/** Передаёт в обработчик HTTP-статус, код и параметры повтора. */
-class ApiException(val status: HttpStatusCode, val code: String, override val message: String, val retry: Long? = null, val details: List<ErrorDetail> = emptyList()) : RuntimeException(message)
+/** Передаёт в обработчик HTTP-статус и код. */
+class ApiException(val status: HttpStatusCode, val code: String, override val message: String) : RuntimeException(message)
 
 /** Отклоняет синтаксически некорректный запрос. */
 fun invalidRequest(): Nothing = throw ApiException(HttpStatusCode.BadRequest, "INVALID_REQUEST", "Некорректный запрос")
@@ -44,9 +45,21 @@ fun Application.configureStatusPages() {
         exception<domain.model.IngredientIdConflict> { call, _ ->
             call.error(HttpStatusCode.Conflict, "INGREDIENT_ID_CONFLICT", "UUID ингредиента уже занят")
         }
+        exception<GenerationError> { call, error ->
+            error.retryAfter?.let { call.response.headers.append("Retry-After", it.toString()) }
+            when (error) {
+                is InvalidIngredientSelection -> call.error(
+                    HttpStatusCode.UnprocessableEntity, "INVALID_INGREDIENT_SELECTION", error.message.orEmpty(),
+                    listOf(ErrorDetail(error.reason, error.message.orEmpty(), "ingredientIds"))
+                )
+                is GenerationRateLimited -> call.error(HttpStatusCode.TooManyRequests, "GENERATION_RATE_LIMITED", error.message.orEmpty())
+                is InvalidGenerationResult -> call.error(HttpStatusCode.BadGateway, "INVALID_GENERATION_RESULT", error.message.orEmpty())
+                is GenerationUnavailable -> call.error(HttpStatusCode.ServiceUnavailable, "GENERATION_UNAVAILABLE", error.message.orEmpty())
+                is GenerationTimeout -> call.error(HttpStatusCode.GatewayTimeout, "GENERATION_TIMEOUT", error.message.orEmpty())
+            }
+        }
         exception<ApiException> { call, cause ->
-            cause.retry?.let { call.response.headers.append("Retry-After", it.toString()) }
-            call.error(cause.status, cause.code, cause.message, cause.details)
+            call.error(cause.status, cause.code, cause.message)
         }
         exception<BadRequestException> { call, _ -> call.error(HttpStatusCode.BadRequest, "INVALID_REQUEST", "Некорректный запрос") }
         exception<Exception> { call, cause ->
@@ -61,19 +74,3 @@ fun Application.configureStatusPages() {
         }
     }
 }
-
-/** Сигнализирует о временной недоступности генерации. */
-fun unavailable(retry: Long? = null): Nothing = throw ApiException(
-    HttpStatusCode.ServiceUnavailable, "GENERATION_UNAVAILABLE", "Генерация недоступна", retry
-)
-
-/** Завершает запрос ошибкой превышения времени генерации. */
-fun generationTimeout(): Nothing = throw ApiException(HttpStatusCode.GatewayTimeout, "GENERATION_TIMEOUT", "Истекло время ожидания рецепта")
-
-/** Отклоняет попытку и указывает интервал до следующего запроса. */
-fun rateLimited(seconds: Long): Nothing = throw ApiException(
-    HttpStatusCode.TooManyRequests, "GENERATION_RATE_LIMITED", "Достигнут лимит генерации", seconds.coerceAtLeast(1)
-)
-
-/** Отклоняет непригодный ответ внешней модели. */
-fun invalidResult(): Nothing = throw ApiException(HttpStatusCode.BadGateway, "INVALID_GENERATION_RESULT", "Некорректный рецепт провайдера")

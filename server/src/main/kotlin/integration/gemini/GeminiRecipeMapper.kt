@@ -1,6 +1,7 @@
 package integration.gemini
 
-import application.invalidResult
+import domain.error.InvalidGenerationResult
+import kotlinx.coroutines.CancellationException
 import domain.model.DraftIngredient
 import domain.model.DraftStep
 import domain.model.RecipeDraft
@@ -21,10 +22,12 @@ internal fun decodeGeminiRecipe(body: String): RecipeDraft {
             recipe.steps.map { DraftStep(it.type, it.catalogId, it.action, it.method) }
         )
     } catch (_: IllegalArgumentException) {
-        invalidResult()
+        throw InvalidGenerationResult()
+    } catch (cancelled: CancellationException) {
+        throw cancelled
     } catch (_: IllegalStateException) {
-        invalidResult()
+        throw InvalidGenerationResult()
     } catch (_: NoSuchElementException) {
-        invalidResult()
+        throw InvalidGenerationResult()
     }
 }

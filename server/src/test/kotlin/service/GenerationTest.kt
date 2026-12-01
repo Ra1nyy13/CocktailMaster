@@ -1,6 +1,9 @@
 package service
 
-import application.ApiException
+import domain.error.GenerationRateLimited
+import domain.error.GenerationUnavailable
+import domain.error.GenerationTimeout
+import domain.error.InvalidGenerationResult
 import database.repository.ExposedGenerationQuotaRepository
 import integration.gemini.GeminiClient
 import support.recipeDraft
@@ -8,7 +11,6 @@ import com.sun.net.httpserver.HttpServer
 import database.DatabaseMigrator
 import database.repository.ExposedIngredientRepository
 import com.zaxxer.hikari.HikariDataSource
-import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.*
 import kotlinx.serialization.json.*
 import org.jetbrains.exposed.v1.jdbc.Database
@@ -43,14 +45,13 @@ class GenerationTest {
             val service = GenerationService(repository, ExposedGenerationQuotaRepository(db), provider, serverLimit = 2, installationLimit = 1)
             service.generate("first", installation, ids)
             val restarted = GenerationService(repository, ExposedGenerationQuotaRepository(db), provider, serverLimit = 2, installationLimit = 1)
-            val personal = assertFailsWith<ApiException> { restarted.generate("second", installation, ids) }
-            assertEquals(HttpStatusCode.TooManyRequests, personal.status)
-            assertTrue(personal.retry!! > 0)
+            val personal = assertFailsWith<GenerationRateLimited> { restarted.generate("second", installation, ids) }
+            assertTrue(personal.retryAfter!! > 0)
             val attempts = (1..2).map { async {
                 try {
                     restarted.generate(it.toString(), Uuid.random(), ids)
                     200
-                } catch (failure: ApiException) { failure.status.value }
+                } catch (_: GenerationRateLimited) { 429 }
             } }.awaitAll()
             assertEquals(listOf(200, 429), attempts.sorted())
         }
@@ -87,9 +88,10 @@ class GenerationTest {
                     URI.create("http://127.0.0.1:${stub.address.port}/$path"), Duration.ofMillis(ms))
                 val result = client("ok").generate(items)
                 assertEquals(2, result.ingredients.size)
-                assertEquals(502, assertFailsWith<ApiException> { client("bad").generate(items) }.status.value)
-                assertEquals(503, assertFailsWith<ApiException> { client("down").generate(items) }.status.value)
-                assertEquals(504, assertFailsWith<ApiException> { client("slow",50).generate(items) }.status.value)
+                assertFailsWith<InvalidGenerationResult> { client("bad").generate(items) }
+                assertFailsWith<GenerationUnavailable> { client("down").generate(items) }
+                assertFailsWith<GenerationTimeout> { client("slow",50).generate(items) }
+                Unit
             } finally { stub.stop(0) }
         }
     }

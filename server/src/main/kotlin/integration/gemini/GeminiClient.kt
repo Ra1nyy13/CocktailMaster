@@ -1,7 +1,7 @@
 package integration.gemini
 
-import application.generationTimeout
-import application.unavailable
+import domain.error.GenerationTimeout
+import domain.error.GenerationUnavailable
 import domain.model.CatalogIngredient
 import kotlinx.coroutines.future.await
 import domain.model.RecipeDraft
@@ -44,11 +44,11 @@ class GeminiClient(
             .POST(HttpRequest.BodyPublishers.ofString(body.toString())).build()
         val response = try {
             http.sendAsync(request, HttpResponse.BodyHandlers.ofString()).await()
-        } catch (e: HttpTimeoutException) { generationTimeout() }
-          catch (e: java.io.IOException) { unavailable() }
+        } catch (e: HttpTimeoutException) { throw GenerationTimeout() }
+          catch (e: java.io.IOException) { throw GenerationUnavailable() }
         org.slf4j.LoggerFactory.getLogger(GeminiClient::class.java)
             .info("Gemini HTTP status={}", response.statusCode())
-        if (response.statusCode() !in 200..299) unavailable()
+        if (response.statusCode() !in 200..299) throw GenerationUnavailable()
         return decodeGeminiRecipe(response.body())
     }
 }

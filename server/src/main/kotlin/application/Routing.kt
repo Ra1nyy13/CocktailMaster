@@ -1,5 +1,7 @@
 package application
 
+import domain.error.GenerationTimeout
+import domain.error.GenerationUnavailable
 import api.dto.GenerateRequest
 import api.dto.UpdateIngredientRequest
 import api.dto.CreateIngredientRequest
@@ -26,7 +28,7 @@ fun Application.configureRouting(service: IngredientService, generation: service
         get("/health") { call.respond(mapOf("status" to "ok")) }
 
         post("/api/v1/generate") {
-            val generator = generation ?: unavailable()
+            val generator = generation ?: throw GenerationUnavailable()
             val ip = if (renderProxy) call.request.headers["CF-Connecting-IP"] ?: call.request.local.remoteHost
                 else call.request.local.remoteHost
             generator.countRequest(ip)
@@ -34,7 +36,7 @@ fun Application.configureRouting(service: IngredientService, generation: service
                 val installation = parseId(call.request.headers["X-Installation-ID"])
                 val ids = call.receive<GenerateRequest>().ingredientIds.map(::parseId)
                 generator.generate(ip, installation, ids)
-            } ?: generationTimeout()
+            } ?: throw GenerationTimeout()
             call.respond(recipe.toResponse())
         }
 

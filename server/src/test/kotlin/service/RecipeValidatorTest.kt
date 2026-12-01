@@ -1,5 +1,6 @@
 package service
 
+import domain.error.InvalidGenerationResult
 import domain.model.IngredientStep
 import domain.model.MixingStep
 import domain.model.DraftStep
@@ -16,7 +17,7 @@ class RecipeValidatorTest {
 
     /** Проверяет отказ по правилам рецепта. */
     private fun reject(input: RecipeDraft) {
-        assertFailsWith<RuntimeException> { validator.validate(input, selected) }
+        assertFailsWith<InvalidGenerationResult> { validator.validate(input, selected) }
     }
 
     /** Каждый метод сохраняется в проверенном результате. */
@@ -33,7 +34,7 @@ class RecipeValidatorTest {
         val large = catalog(9)
         assertEquals(8, validator.validate(recipeDraft(large.take(8)), large).ingredients.size)
         reject(recipeDraft(selected.take(1)))
-        assertFailsWith<RuntimeException> { validator.validate(recipeDraft(large), large) }
+        assertFailsWith<InvalidGenerationResult> { validator.validate(recipeDraft(large), large) }
     }
 
     /** Запрещает повторяющиеся и неизвестные UUID. */

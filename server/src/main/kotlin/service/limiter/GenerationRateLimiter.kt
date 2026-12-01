@@ -1,6 +1,6 @@
 package service.limiter
 
-import application.rateLimited
+import domain.error.GenerationRateLimited
 import java.time.Clock
 
 /** Ограничивает частоту запросов в скользящем окне на IP и на сервер. */
@@ -17,7 +17,7 @@ class GenerationRateLimiter(private val clock: Clock = Clock.systemUTC()) {
             personal.firstOrNull()?.second?.takeIf { personal.size >= 3 },
             recent.firstOrNull()?.second?.takeIf { recent.size >= 5 }
         ).maxOrNull()
-        if (blockedUntil != null) rateLimited((blockedUntil + 60_000 - now + 999) / 1000)
+        if (blockedUntil != null) throw GenerationRateLimited((blockedUntil + 60_000 - now + 999) / 1000)
         recent.add(ip to now)
     }
 }

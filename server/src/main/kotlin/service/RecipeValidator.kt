@@ -1,5 +1,6 @@
 package service
 
+import domain.error.InvalidGenerationResult
 import domain.model.*
 import domain.model.RecipeDraft
 import kotlin.uuid.Uuid
@@ -8,38 +9,45 @@ import kotlin.uuid.Uuid
 class RecipeValidator {
     /** Строит готовый рецепт, если все поля, действия и ссылки прошли проверку. */
     fun validate(draft: RecipeDraft, selected: List<CatalogIngredient>): GeneratedRecipe {
-        require(draft.name.isNotBlank() && draft.instructions.isNotBlank())
-        val method = PreparationMethod.valueOf(draft.method)
+        checkRule(draft.name.isNotBlank() && draft.instructions.isNotBlank())
+        val method = PreparationMethod.entries.firstOrNull { it.name == draft.method } ?: throw InvalidGenerationResult()
         val catalog = selected.associateBy { it.id.toString() }
-        require(draft.ingredients.size in 2..8)
+        checkRule(draft.ingredients.size in 2..8)
         val ingredients = draft.ingredients.map { portion ->
-            require(portion.amount.isFinite() && portion.amount > 0)
-            val item = catalog.getValue(portion.catalogId)
-            val quantity = IngredientQuantity(portion.amount, MeasurementUnit.valueOf(portion.unit))
+            checkRule(portion.amount.isFinite() && portion.amount > 0)
+            val item = catalog[portion.catalogId] ?: throw InvalidGenerationResult()
+            val unit = MeasurementUnit.entries.firstOrNull { it.name == portion.unit } ?: throw InvalidGenerationResult()
+            val quantity = IngredientQuantity(portion.amount, unit)
             RecipeIngredient(Uuid.random(), item.id, item.name, quantity)
         }
         val rows = ingredients.associateBy { it.catalogId.toString() }
-        require(rows.size == ingredients.size)
+        checkRule(rows.size == ingredients.size)
 
         val added = mutableSetOf<String>()
         val steps = draft.steps.map { step ->
             when (step.type) {
                 "MIXING" -> {
-                    require(method != PreparationMethod.BUILD && step.method == method.name)
-                    require(step.action == null && step.catalogId == null)
+                    checkRule(method != PreparationMethod.BUILD && step.method == method.name)
+                    checkRule(step.action == null && step.catalogId == null)
                     MixingStep(method)
                 }
                 "INGREDIENT" -> {
-                    val id = requireNotNull(step.catalogId)
-                    val action = requireNotNull(step.action)
-                    require(step.method == null && action in catalog.getValue(id).allowedActions)
-                    if (action == "ADD") require(added.add(id))
-                    IngredientStep(rows.getValue(id).id, action)
+                    val id = step.catalogId ?: throw InvalidGenerationResult()
+                    val action = step.action ?: throw InvalidGenerationResult()
+                    val row = rows[id] ?: throw InvalidGenerationResult()
+                    checkRule(step.method == null && action in catalog.getValue(id).allowedActions)
+                    if (action == "ADD") checkRule(added.add(id))
+                    IngredientStep(row.id, action)
                 }
-                else -> error("Неизвестный тип шага")
+                else -> throw InvalidGenerationResult()
             }
         }
-        require(added == rows.keys && (method == PreparationMethod.BUILD || steps.any { it is MixingStep }))
+        checkRule(added == rows.keys && (method == PreparationMethod.BUILD || steps.any { it is MixingStep }))
         return GeneratedRecipe(Uuid.random(), draft.name, draft.instructions, method, ingredients, PreparationPlan(steps))
+    }
+
+    /** Отклоняет рецепт при нарушении обязательного правила. */
+    private fun checkRule(condition: Boolean) {
+        if (!condition) throw InvalidGenerationResult()
     }
 }
