@@ -24,3 +24,18 @@ body:json {
     "assetKey": null
   }
 }
+
+assert {
+  res.status: eq 201
+}
+
+tests {
+  test("HTTP 201 и контракт ответа", function () {
+    expect(res.getHeader("x-request-id")).to.match(/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i);
+    const body = res.getBody();
+    expect(body.id).to.equal(bru.getEnvVar("testIngredientId"));
+    expect(body.category.code).to.equal("FRUIT");
+    expect(body.allowedActions).to.have.members(["ADD", "SLICE", "SQUEEZE"]);
+    expect(res.getHeader("location")).to.equal("/api/v1/ingredients/" + body.id);
+  });
+}

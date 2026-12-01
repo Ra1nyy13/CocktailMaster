@@ -15,3 +15,19 @@ script:post-response {
   bru.setVar("firstId", items[0].id);
   bru.setVar("secondId", items[1].id);
 }
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("HTTP 200 и контракт ответа", function () {
+    expect(res.getHeader("x-request-id")).to.match(/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i);
+    const body = res.getBody();
+    expect(body.limit).to.equal(50);
+    expect(body.offset).to.equal(0);
+    expect(body.items.length).to.be.at.least(2);
+    expect(body.total).to.be.at.least(body.items.length);
+    expect(body.items[0].category.code).to.be.a("string");
+  });
+}

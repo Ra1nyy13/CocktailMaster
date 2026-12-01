@@ -23,3 +23,17 @@ body:json {
     "assetKey": null
   }
 }
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("HTTP 200 и контракт ответа", function () {
+    expect(res.getHeader("x-request-id")).to.match(/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i);
+    const body = res.getBody();
+    expect(body.id).to.equal(bru.getEnvVar("testIngredientId"));
+    expect(body.name).to.equal("Лимон жёлтый");
+    expect(body.allowedActions).to.have.members(["ADD", "SQUEEZE"]);
+  });
+}
