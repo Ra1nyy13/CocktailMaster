@@ -8,6 +8,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -23,6 +24,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import dagger.hilt.android.AndroidEntryPoint
 import io.github.ra1nyy13.cocktailmaster.R
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.theme.CocktailMasterTheme
+import io.github.ra1nyy13.cocktailmaster.presentation.ui.theme.Layout
 
 /** Точка входа в интерфейс CocktailMaster. */
 @AndroidEntryPoint
@@ -52,7 +54,7 @@ private fun Start(
 ) {
     CocktailMasterTheme(dark, dynamic) {
         Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
-            Column(Modifier.safeDrawingPadding()) {
+            Column(Modifier.safeDrawingPadding().padding(horizontal = Layout.space16)) {
                 Text(stringResource(R.string.app_name))
                 TextButton(onClick = toggleTheme) { Text(stringResource(if (dark) R.string.use_light else R.string.use_dark)) }
                 if (Build.VERSION.SDK_INT >=

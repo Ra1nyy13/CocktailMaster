@@ -1,8 +1,6 @@
 package io.github.ra1nyy13.cocktailmaster.presentation.ui.components.button
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -20,10 +18,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.error
-import io.github.ra1nyy13.cocktailmaster.R
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.theme.Layout
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.theme.LocalPalette
+import io.github.ra1nyy13.cocktailmaster.presentation.ui.theme.disabledLabel
 
 /** Назначение действия и степень визуального акцента. */
 enum class ButtonKind { Primary, Outline, Text, Destructive }
@@ -74,7 +71,7 @@ fun CocktailButton(
                 containerColor = background,
                 contentColor = foreground,
                 disabledContainerColor = if (isLoading) background else palette.disabled,
-                disabledContentColor = if (isLoading) foreground else palette.onDisabled,
+                disabledContentColor = if (isLoading) foreground else disabledLabel,
             ),
     ) {
         if (isLoading) {

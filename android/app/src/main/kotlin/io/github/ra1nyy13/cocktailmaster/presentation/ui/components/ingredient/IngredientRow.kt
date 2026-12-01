@@ -10,6 +10,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import io.github.ra1nyy13.cocktailmaster.R
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.theme.Layout
 
@@ -31,6 +32,7 @@ fun IngredientRow(
                 ),
                 Modifier.weight(1f),
                 style = MaterialTheme.typography.bodyMedium,
+                textAlign = TextAlign.End,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }

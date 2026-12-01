@@ -1,7 +1,6 @@
 package io.github.ra1nyy13.cocktailmaster.presentation.ui.theme
 
 import android.os.Build
-import androidx.compose.foundation.background
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
@@ -11,7 +10,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.semantics.error
 
 internal val LocalPalette = staticCompositionLocalOf { DarkPalette }
 internal val LocalDarkTheme = staticCompositionLocalOf { true }
@@ -88,3 +86,7 @@ fun CocktailMasterTheme(
         MaterialTheme(colorScheme = scheme, typography = CocktailTypography, shapes = CocktailShapes, content = content)
     }
 }
+
+/** Цвет подписи отключённого действия на соответствующем контейнере. */
+internal val disabledLabel
+    @Composable get() = if (LocalPalette.current === LightPalette) LightPalette.textSecondary else LocalPalette.current.onDisabled

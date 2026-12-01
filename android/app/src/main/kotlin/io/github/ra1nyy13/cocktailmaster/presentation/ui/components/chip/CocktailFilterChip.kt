@@ -2,6 +2,7 @@ package io.github.ra1nyy13.cocktailmaster.presentation.ui.components.chip
 
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -9,6 +10,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import io.github.ra1nyy13.cocktailmaster.R
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.theme.Layout
+import io.github.ra1nyy13.cocktailmaster.presentation.ui.theme.LocalPalette
+import io.github.ra1nyy13.cocktailmaster.presentation.ui.theme.disabledLabel
 
 /** Капсульный фильтр с отметкой активного выбора. */
 @Composable
@@ -28,6 +31,11 @@ fun CocktailFilterChip(
         modifier = modifier.sizeIn(minWidth = Layout.touch, minHeight = Layout.touch),
         enabled = enabled,
         shape = Layout.capsule,
+        colors =
+            FilterChipDefaults.filterChipColors(
+                disabledContainerColor = LocalPalette.current.disabled,
+                disabledLabelColor = disabledLabel,
+            ),
         leadingIcon =
             if (selected) {
                 { Icon(painterResource(R.drawable.ic_check), null) }

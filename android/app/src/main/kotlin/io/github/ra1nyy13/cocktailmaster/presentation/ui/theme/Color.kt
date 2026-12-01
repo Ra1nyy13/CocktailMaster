@@ -1,7 +1,6 @@
 package io.github.ra1nyy13.cocktailmaster.presentation.ui.theme
 
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.error
 
 /** Семантические роли палитры «Полночь и медь». */
 internal data class Palette(

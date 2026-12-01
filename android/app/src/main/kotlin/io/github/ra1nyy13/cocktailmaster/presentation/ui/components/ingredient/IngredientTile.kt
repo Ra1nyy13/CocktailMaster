@@ -1,7 +1,6 @@
 package io.github.ra1nyy13.cocktailmaster.presentation.ui.components.ingredient
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
