@@ -6,7 +6,7 @@ import io.github.ra1nyy13.cocktailmaster.domain.error.invalidInput
 import io.github.ra1nyy13.cocktailmaster.domain.model.catalog.CocktailPreview
 import io.github.ra1nyy13.cocktailmaster.domain.model.catalog.SearchMode
 import io.github.ra1nyy13.cocktailmaster.domain.model.ingredient.IngredientOrigin
-import io.github.ra1nyy13.cocktailmaster.domain.model.recipe.CocktailRecipe
+import io.github.ra1nyy13.cocktailmaster.domain.model.recipe.ImportedRecipe
 import io.github.ra1nyy13.cocktailmaster.domain.model.recipe.RecipeSource
 import io.github.ra1nyy13.cocktailmaster.domain.repository.CocktailCatalogRepository
 import io.github.ra1nyy13.cocktailmaster.domain.validation.InputValidationError
@@ -35,8 +35,8 @@ class GetExternalRecipeUseCase(
     private val repository: CocktailCatalogRepository,
     private val validator: RecipeValidator = RecipeValidator(),
 ) {
-    /** Читает рецепт по непустому внешнему ID и сохраняет исходные сведения в результате. */
-    suspend operator fun invoke(sourceRecipeId: String): DomainResult<CocktailRecipe> {
+    /** Читает и проверяет исходный снимок рецепта по непустому внешнему ID. */
+    suspend operator fun invoke(sourceRecipeId: String): DomainResult<ImportedRecipe> {
         val id = sourceRecipeId.trim()
         if (id.isEmpty()) return invalidInput(InputValidationError.BlankExternalId)
         return when (val result = repository.getDetails(id)) {
@@ -48,7 +48,7 @@ class GetExternalRecipeUseCase(
                 ) {
                     DomainResult.Failure(DomainError.InvalidResponse)
                 } else {
-                    DomainResult.Success(recipe)
+                    DomainResult.Success(ImportedRecipe(recipe))
                 }
             }
         }

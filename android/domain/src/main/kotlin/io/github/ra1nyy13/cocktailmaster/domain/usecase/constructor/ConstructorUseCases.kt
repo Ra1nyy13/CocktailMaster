@@ -4,7 +4,7 @@ import io.github.ra1nyy13.cocktailmaster.domain.error.DomainError
 import io.github.ra1nyy13.cocktailmaster.domain.error.DomainResult
 import io.github.ra1nyy13.cocktailmaster.domain.model.catalog.CatalogIngredient
 import io.github.ra1nyy13.cocktailmaster.domain.model.identity.InternalId
-import io.github.ra1nyy13.cocktailmaster.domain.model.recipe.CocktailRecipe
+import io.github.ra1nyy13.cocktailmaster.domain.model.recipe.ImportedRecipe
 import io.github.ra1nyy13.cocktailmaster.domain.repository.IngredientCatalogRepository
 import io.github.ra1nyy13.cocktailmaster.domain.repository.RecipeGenerationRepository
 import io.github.ra1nyy13.cocktailmaster.domain.validation.InputValidationError
@@ -23,8 +23,8 @@ class GenerateRecipeUseCase(
     private val repository: RecipeGenerationRepository,
     private val validator: RecipeValidator = RecipeValidator(),
 ) {
-    /** Генерирует несохранённый рецепт из двух–восьми уникальных внутренних UUID. */
-    suspend operator fun invoke(ingredientIds: List<String>): DomainResult<CocktailRecipe> {
+    /** Возвращает исходный снимок генерации по двум–восьми уникальным внутренним UUID. */
+    suspend operator fun invoke(ingredientIds: List<String>): DomainResult<ImportedRecipe> {
         val ids = linkedSetOf<String>()
         val issues =
             buildList {
@@ -40,8 +40,13 @@ class GenerateRecipeUseCase(
         if (issues.isNotEmpty()) return DomainResult.Failure(DomainError.Validation(issues))
         return when (val result = repository.generate(ids.toList())) {
             is DomainResult.Failure -> result
-            is DomainResult.Success ->
-                if (validator.validateGenerated(result.data, ids).isEmpty()) result else DomainResult.Failure(DomainError.InvalidResponse)
+            is DomainResult.Success -> {
+                if (validator.validateGenerated(result.data, ids).isNotEmpty()) {
+                    DomainResult.Failure(DomainError.InvalidResponse)
+                } else {
+                    DomainResult.Success(ImportedRecipe(result.data))
+                }
+            }
         }
     }
 }

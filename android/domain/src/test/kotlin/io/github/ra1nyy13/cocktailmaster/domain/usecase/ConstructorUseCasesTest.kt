@@ -14,6 +14,7 @@ import io.github.ra1nyy13.cocktailmaster.domain.model.preparation.MixingMethod
 import io.github.ra1nyy13.cocktailmaster.domain.model.preparation.PreparationPlan
 import io.github.ra1nyy13.cocktailmaster.domain.model.preparation.PreparationStep
 import io.github.ra1nyy13.cocktailmaster.domain.model.recipe.CocktailRecipe
+import io.github.ra1nyy13.cocktailmaster.domain.model.recipe.ImportedRecipe
 import io.github.ra1nyy13.cocktailmaster.domain.usecase.constructor.GenerateRecipeUseCase
 import io.github.ra1nyy13.cocktailmaster.domain.usecase.constructor.GetIngredientsUseCase
 import io.github.ra1nyy13.cocktailmaster.domain.validation.InputValidationError
@@ -22,6 +23,7 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertIs
 import kotlin.test.assertSame
 
 /** Проверяет границы выбора и проверку ответа без сетевых вызовов. */
@@ -59,7 +61,7 @@ class ConstructorUseCasesTest {
     @Test
     internal fun generatesWithTwoIds() =
         runTest {
-            assertEquals(DomainResult.Success(generated()), generate(selected))
+            assertEquals(generated(), assertIs<DomainResult.Success<ImportedRecipe>>(generate(selected)).data.recipe)
             assertEquals(listOf(selected), generation.requests)
         }
 
@@ -68,7 +70,7 @@ class ConstructorUseCasesTest {
         runTest {
             val recipe = generated(size = 8)
             respond(recipe)
-            assertEquals(DomainResult.Success(recipe), generate((100..107).map(::id)))
+            assertEquals(recipe, assertIs<DomainResult.Success<ImportedRecipe>>(generate((100..107).map(::id))).data.recipe)
         }
 
     @Test
@@ -116,7 +118,10 @@ class ConstructorUseCasesTest {
         runTest {
             val recipe = generated()
             respond(recipe)
-            assertEquals(DomainResult.Success(recipe), generate(selected.map { it.uppercase() } + id(102)))
+            assertEquals(
+                recipe,
+                assertIs<DomainResult.Success<ImportedRecipe>>(generate(selected.map { it.uppercase() } + id(102))).data.recipe,
+            )
             assertEquals(listOf(selected + id(102)), generation.requests)
         }
 
@@ -181,9 +186,9 @@ class ConstructorUseCasesTest {
             val first = generated(n = 3)
             val second = generated(n = 4)
             respond(first)
-            assertEquals(DomainResult.Success(first), generate(selected))
+            assertEquals(first, assertIs<DomainResult.Success<ImportedRecipe>>(generate(selected)).data.recipe)
             respond(second)
-            assertEquals(DomainResult.Success(second), generate(selected))
+            assertEquals(second, assertIs<DomainResult.Success<ImportedRecipe>>(generate(selected)).data.recipe)
             assertEquals(listOf(selected, selected), generation.requests)
         }
 

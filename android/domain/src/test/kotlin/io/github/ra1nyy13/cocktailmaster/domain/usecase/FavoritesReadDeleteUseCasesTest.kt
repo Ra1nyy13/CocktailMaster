@@ -6,6 +6,7 @@ import io.github.ra1nyy13.cocktailmaster.domain.error.DomainResult
 import io.github.ra1nyy13.cocktailmaster.domain.fake.FakeSavedRecipeRepository
 import io.github.ra1nyy13.cocktailmaster.domain.fixture.external
 import io.github.ra1nyy13.cocktailmaster.domain.fixture.id
+import io.github.ra1nyy13.cocktailmaster.domain.fixture.loadImport
 import io.github.ra1nyy13.cocktailmaster.domain.fixture.manual
 import io.github.ra1nyy13.cocktailmaster.domain.model.recipe.CocktailRecipe
 import io.github.ra1nyy13.cocktailmaster.domain.model.recipe.CreateRecipeResult
@@ -42,7 +43,7 @@ class FavoritesReadDeleteUseCasesTest {
 
     private suspend fun persist(recipe: CocktailRecipe): CocktailRecipe {
         val result =
-            if (recipe.source == RecipeSource.MANUAL) create(recipe.id, RecipeEdits.from(recipe)) else add(recipe)
+            if (recipe.source == RecipeSource.MANUAL) create(recipe.id, RecipeEdits.from(recipe)) else add(loadImport(recipe))
         return assertIs<CreateRecipeResult.Created>(assertIs<DomainResult.Success<CreateRecipeResult>>(result).data).recipe
     }
 

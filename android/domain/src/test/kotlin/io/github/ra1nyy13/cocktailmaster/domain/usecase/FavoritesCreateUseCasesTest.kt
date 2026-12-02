@@ -2,21 +2,23 @@ package io.github.ra1nyy13.cocktailmaster.domain.usecase
 
 import io.github.ra1nyy13.cocktailmaster.domain.error.DomainError
 import io.github.ra1nyy13.cocktailmaster.domain.error.DomainResult
+import io.github.ra1nyy13.cocktailmaster.domain.fake.FakeCocktailCatalog
 import io.github.ra1nyy13.cocktailmaster.domain.fake.FakeSavedRecipeRepository
 import io.github.ra1nyy13.cocktailmaster.domain.fixture.external
 import io.github.ra1nyy13.cocktailmaster.domain.fixture.generated
 import io.github.ra1nyy13.cocktailmaster.domain.fixture.id
+import io.github.ra1nyy13.cocktailmaster.domain.fixture.loadImport
 import io.github.ra1nyy13.cocktailmaster.domain.fixture.manual
 import io.github.ra1nyy13.cocktailmaster.domain.fixture.row
+import io.github.ra1nyy13.cocktailmaster.domain.model.ingredient.IngredientOrigin
 import io.github.ra1nyy13.cocktailmaster.domain.model.ingredient.IngredientQuantity
 import io.github.ra1nyy13.cocktailmaster.domain.model.preparation.PreparationMethod
 import io.github.ra1nyy13.cocktailmaster.domain.model.preparation.PreparationPlan
 import io.github.ra1nyy13.cocktailmaster.domain.model.recipe.CocktailRecipe
 import io.github.ra1nyy13.cocktailmaster.domain.model.recipe.CreateRecipeResult
-import io.github.ra1nyy13.cocktailmaster.domain.model.recipe.RecipeEditResult
 import io.github.ra1nyy13.cocktailmaster.domain.model.recipe.RecipeEdits
 import io.github.ra1nyy13.cocktailmaster.domain.model.recipe.RecipeSource
-import io.github.ra1nyy13.cocktailmaster.domain.model.recipe.editRecipe
+import io.github.ra1nyy13.cocktailmaster.domain.usecase.catalog.GetExternalRecipeUseCase
 import io.github.ra1nyy13.cocktailmaster.domain.usecase.favorites.AddToFavoritesUseCase
 import io.github.ra1nyy13.cocktailmaster.domain.usecase.favorites.CreateRecipeUseCase
 import io.github.ra1nyy13.cocktailmaster.domain.usecase.favorites.GetSavedRecipeUseCase
@@ -47,7 +49,10 @@ class FavoritesCreateUseCasesTest {
     internal fun savesExternalOriginAndMeasures() =
         runTest {
             val recipe = external()
-            val saved = assertIs<CreateRecipeResult.Created>(assertIs<DomainResult.Success<CreateRecipeResult>>(add(recipe)).data).recipe
+            val saved =
+                assertIs<CreateRecipeResult.Created>(
+                    assertIs<DomainResult.Success<CreateRecipeResult>>(add(loadImport(recipe))).data,
+                ).recipe
             assertEquals(recipe.copy(savedAt = 1000), saved)
             assertEquals(IngredientQuantity.Unknown, saved.ingredients.first().quantity)
             assertEquals(1, repository.writes)
@@ -59,9 +64,9 @@ class FavoritesCreateUseCasesTest {
             val original = external()
             val expected =
                 assertIs<CreateRecipeResult.Created>(
-                    assertIs<DomainResult.Success<CreateRecipeResult>>(add(original)).data,
+                    assertIs<DomainResult.Success<CreateRecipeResult>>(add(loadImport(original))).data,
                 ).recipe
-            assertEquals(DomainResult.Success(CreateRecipeResult.AlreadyExists(expected)), add(external(n = 123)))
+            assertEquals(DomainResult.Success(CreateRecipeResult.AlreadyExists(expected)), add(loadImport(external(n = 123))))
             assertEquals(1, repository.writes)
         }
 
@@ -69,7 +74,7 @@ class FavoritesCreateUseCasesTest {
     internal fun preservesLocalEditsAndFirstSaveTime() =
         runTest {
             val original = external()
-            add(original)
+            add(loadImport(original))
             val get = GetSavedRecipeUseCase(repository)
             val update = UpdateRecipeUseCase(repository)
             update(original.id, RecipeEdits.from(original).copy(name = "Локальное имя"))
@@ -77,7 +82,7 @@ class FavoritesCreateUseCasesTest {
             val later = Clock.fixed(Instant.ofEpochMilli(9000), ZoneOffset.UTC)
             assertEquals(
                 DomainResult.Success(CreateRecipeResult.AlreadyExists(stored)),
-                AddToFavoritesUseCase(repository, later)(external(n = 200)),
+                AddToFavoritesUseCase(repository, later)(loadImport(external(n = 200)), RecipeEdits.from(original).copy(name = "Черновик")),
             )
             assertEquals("Локальное имя", stored.name)
             assertEquals(1000L, stored.savedAt)
@@ -88,7 +93,7 @@ class FavoritesCreateUseCasesTest {
     internal fun deduplicatesGeminiByUuidIgnoringCase() =
         runTest {
             val first = generated()
-            add(first)
+            add(loadImport(first))
             val repeated =
                 CocktailRecipe(
                     first.id.uppercase(),
@@ -102,15 +107,15 @@ class FavoritesCreateUseCasesTest {
                     null,
                     null,
                 )
-            assertEquals(DomainResult.Success(CreateRecipeResult.AlreadyExists(first.copy(savedAt = 1000))), add(repeated))
+            assertEquals(DomainResult.Success(CreateRecipeResult.AlreadyExists(first.copy(savedAt = 1000))), add(loadImport(repeated)))
             assertEquals(1, repository.writes)
         }
 
     @Test
     internal fun storesNewGenerationSeparately() =
         runTest {
-            assertIs<CreateRecipeResult.Created>(assertIs<DomainResult.Success<CreateRecipeResult>>(add(generated(n = 3))).data)
-            assertIs<CreateRecipeResult.Created>(assertIs<DomainResult.Success<CreateRecipeResult>>(add(generated(n = 4))).data)
+            assertIs<CreateRecipeResult.Created>(assertIs<DomainResult.Success<CreateRecipeResult>>(add(loadImport(generated(n = 3)))).data)
+            assertIs<CreateRecipeResult.Created>(assertIs<DomainResult.Success<CreateRecipeResult>>(add(loadImport(generated(n = 4)))).data)
             assertEquals(2, repository.writes)
         }
 
@@ -118,27 +123,58 @@ class FavoritesCreateUseCasesTest {
     internal fun savesEditedGeminiWithSequentialPlan() =
         runTest {
             val original = generated()
-            val result = editRecipe(original, RecipeEdits.from(original).copy(method = PreparationMethod.STIR))
-            val edited = assertIs<DomainResult.Success<RecipeEditResult>>(result).data.recipe
-            val stored = assertIs<CreateRecipeResult.Created>(assertIs<DomainResult.Success<CreateRecipeResult>>(add(edited)).data).recipe
+            val result = add(loadImport(original), RecipeEdits.from(original).copy(method = PreparationMethod.STIR))
+            val stored = assertIs<CreateRecipeResult.Created>(assertIs<DomainResult.Success<CreateRecipeResult>>(result).data).recipe
             assertEquals(PreparationPlan.SequentialPlan, stored.plan)
             assertEquals(original.id, stored.id)
             assertEquals(original.ingredients, stored.ingredients)
         }
 
     @Test
-    internal fun checksBeforeWriting() =
+    internal fun rejectsInvalidExternalResponseBeforeSaving() =
         runTest {
-            val result = assertIs<DomainResult.Failure>(add(external(" ")))
-            assertContains(assertIs<DomainError.Validation>(result.error).issues, RecipeValidationError.InvalidSourceRecipeId)
+            val catalog = FakeCocktailCatalog().apply { detailResult = DomainResult.Success(external(" ")) }
+            val result = GetExternalRecipeUseCase(catalog)("10285")
+            assertEquals(DomainResult.Failure(DomainError.InvalidResponse), result)
             assertEquals(0, repository.createCalls)
+        }
+
+    @Test
+    internal fun rejectsNewRowDisguisedAsImportedBeforeFirstSave() =
+        runTest {
+            val original = loadImport(external())
+            val extra = row(12, origin = IngredientOrigin.IMPORTED).copy(quantity = IngredientQuantity.Unknown)
+            val edits = RecipeEdits.from(original.recipe).copy(ingredients = original.recipe.ingredients + extra)
+
+            val result = assertIs<DomainResult.Failure>(add(original, edits))
+            val errors = assertIs<DomainError.Validation>(result.error).issues
+
+            assertContains(errors, RecipeValidationError.InvalidIngredientOrigin(2))
+            assertContains(errors, RecipeValidationError.QuantityRequired(2))
+            assertEquals(0, repository.createCalls)
+        }
+
+    @Test
+    internal fun savesEditedExternalRecipeWithMeasuredNewRowAndOriginalMeasures() =
+        runTest {
+            val original = loadImport(external())
+            val ingredients = original.recipe.ingredients + row(12)
+            val edits = RecipeEdits.from(original.recipe).copy(ingredients = ingredients)
+
+            val result = assertIs<DomainResult.Success<CreateRecipeResult>>(add(original, edits))
+            val stored = assertIs<CreateRecipeResult.Created>(result.data).recipe
+
+            assertEquals(ingredients, stored.ingredients)
+            assertEquals(original.recipe.id, stored.id)
+            assertEquals(original.recipe.sourceRecipeId, stored.sourceRecipeId)
+            assertEquals(1, repository.writes)
         }
 
     @Test
     internal fun propagatesStorageFailureWhenImporting() =
         runTest {
             repository.writeError = DomainError.Storage
-            assertEquals(DomainResult.Failure(DomainError.Storage), add(external()))
+            assertEquals(DomainResult.Failure(DomainError.Storage), add(loadImport(external())))
             assertEquals(0, repository.writes)
         }
 
@@ -153,8 +189,8 @@ class FavoritesCreateUseCasesTest {
             }
             val results =
                 coroutineScope {
-                    val first = async { add(external(n = 5)) }
-                    val second = async { add(external(n = 6)) }
+                    val first = async { add(loadImport(external(n = 5))) }
+                    val second = async { add(loadImport(external(n = 6))) }
                     repeat(2) { arrived.receive() }
                     release.complete(Unit)
                     listOf(first.await(), second.await())

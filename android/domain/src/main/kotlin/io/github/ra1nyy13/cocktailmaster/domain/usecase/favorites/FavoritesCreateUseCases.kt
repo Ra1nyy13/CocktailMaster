@@ -6,8 +6,10 @@ import io.github.ra1nyy13.cocktailmaster.domain.model.identity.InternalId
 import io.github.ra1nyy13.cocktailmaster.domain.model.preparation.PreparationPlan
 import io.github.ra1nyy13.cocktailmaster.domain.model.recipe.CocktailRecipe
 import io.github.ra1nyy13.cocktailmaster.domain.model.recipe.CreateRecipeResult
+import io.github.ra1nyy13.cocktailmaster.domain.model.recipe.ImportedRecipe
 import io.github.ra1nyy13.cocktailmaster.domain.model.recipe.RecipeEdits
 import io.github.ra1nyy13.cocktailmaster.domain.model.recipe.RecipeSource
+import io.github.ra1nyy13.cocktailmaster.domain.model.recipe.editRecipe
 import io.github.ra1nyy13.cocktailmaster.domain.repository.SavedRecipeRepository
 import io.github.ra1nyy13.cocktailmaster.domain.validation.RecipeValidator
 import java.time.Clock
@@ -18,12 +20,26 @@ class AddToFavoritesUseCase(
     private val clock: Clock = Clock.systemUTC(),
     private val validator: RecipeValidator = RecipeValidator(),
 ) {
-    /** Создаёт локальную копию либо возвращает существующую запись со всеми правками. */
-    suspend operator fun invoke(recipe: CocktailRecipe): DomainResult<CreateRecipeResult> {
-        val issues = validator.validateForImport(recipe)
-        if (issues.isNotEmpty()) return DomainResult.Failure(DomainError.Validation(issues))
-        return repository.createIfAbsent(recipe.copy(savedAt = clock.millis()))
-    }
+    /** Сохраняет исходный снимок из каталога или генерации либо возвращает существующую копию. */
+    suspend operator fun invoke(original: ImportedRecipe): DomainResult<CreateRecipeResult> = persist(original.recipe)
+
+    /**
+     * Сохраняет отредактированный рецепт. Происхождение строк проверяется по [original].
+     *
+     * @param original Исходный снимок, полученный при загрузке или генерации рецепта.
+     * @param edits Изменения пользователя, подготовленные редактором.
+     */
+    suspend operator fun invoke(
+        original: ImportedRecipe,
+        edits: RecipeEdits,
+    ): DomainResult<CreateRecipeResult> =
+        when (val result = editRecipe(original.recipe, edits, validator)) {
+            is DomainResult.Failure -> result
+            is DomainResult.Success -> persist(result.data.recipe)
+        }
+
+    private suspend fun persist(recipe: CocktailRecipe): DomainResult<CreateRecipeResult> =
+        repository.createIfAbsent(recipe.copy(savedAt = clock.millis()))
 }
 
 /** Создаёт пользовательский рецепт со стабильным идентификатором формы. */

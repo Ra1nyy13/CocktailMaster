@@ -7,6 +7,7 @@ import io.github.ra1nyy13.cocktailmaster.domain.fixture.external
 import io.github.ra1nyy13.cocktailmaster.domain.fixture.manual
 import io.github.ra1nyy13.cocktailmaster.domain.model.catalog.CocktailPreview
 import io.github.ra1nyy13.cocktailmaster.domain.model.catalog.SearchMode
+import io.github.ra1nyy13.cocktailmaster.domain.model.recipe.ImportedRecipe
 import io.github.ra1nyy13.cocktailmaster.domain.usecase.catalog.GetExternalRecipeUseCase
 import io.github.ra1nyy13.cocktailmaster.domain.usecase.catalog.GetFeaturedCocktailsUseCase
 import io.github.ra1nyy13.cocktailmaster.domain.usecase.catalog.SearchCocktailsUseCase
@@ -14,6 +15,7 @@ import io.github.ra1nyy13.cocktailmaster.domain.validation.InputValidationError
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlin.test.assertSame
 
 /** Проверяет маршрутизацию запросов, исходные данные и ошибки внешнего каталога. */
@@ -63,7 +65,7 @@ class CatalogUseCasesTest {
         runTest {
             val recipe = external("10285")
             repository.detailResult = DomainResult.Success(recipe)
-            assertEquals(DomainResult.Success(recipe), details(" 10285 "))
+            assertEquals(recipe, assertIs<DomainResult.Success<ImportedRecipe>>(details(" 10285 ")).data.recipe)
             assertEquals(listOf("details" to "10285"), repository.requests)
         }
 

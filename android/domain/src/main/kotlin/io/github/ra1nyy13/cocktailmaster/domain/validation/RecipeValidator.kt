@@ -27,7 +27,7 @@ class RecipeValidator {
             }
         }
 
-    /** Проверяет готовый внешний рецепт, включая отредактированный результат Gemini. */
+    /** Проверяет поля импортированного рецепта, включая отредактированный результат Gemini. */
     fun validateForImport(recipe: CocktailRecipe): List<RecipeValidationError> =
         buildList {
             addAll(validateCommon(recipe))
