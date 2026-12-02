@@ -87,6 +87,7 @@ class RecipeValidator {
     /** Проверяет идентичность строк и действительность структурированных шагов. */
     fun validatePreparation(recipe: CocktailRecipe): List<RecipeValidationError> =
         buildList {
+            if (recipe.ingredients.size < 2) add(RecipeValidationError.NotEnoughIngredients)
             addAll(validateRowIds(recipe.ingredients))
             if (recipe.plan is PreparationPlan.StructuredPlan && !validStructuredPlan(recipe, recipe.plan)) {
                 add(RecipeValidationError.InvalidPreparationPlan)
@@ -98,8 +99,11 @@ class RecipeValidator {
             if (InternalId.canonical(recipe.id) == null) add(RecipeValidationError.InvalidId(IdField.RECIPE))
             if (recipe.name.isBlank()) add(RecipeValidationError.EmptyRecipeName)
             if (recipe.instructions.isBlank()) add(RecipeValidationError.EmptyInstructions)
-            if (recipe.ingredients.size < 2) add(RecipeValidationError.NotEnoughIngredients)
-            if (recipe.source != RecipeSource.THECOCKTAILDB && recipe.method == null) add(RecipeValidationError.PreparationMethodRequired)
+            if (recipe.source != RecipeSource.THECOCKTAILDB &&
+                recipe.method == null
+            ) {
+                add(RecipeValidationError.PreparationMethodRequired)
+            }
             if (recipe.source == RecipeSource.THECOCKTAILDB && recipe.sourceRecipeId.isNullOrBlank()) {
                 add(RecipeValidationError.InvalidSourceRecipeId)
             }
