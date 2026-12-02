@@ -26,9 +26,10 @@ internal fun amount(value: String = "30"): IngredientQuantity.Measured = Ingredi
 internal fun manual(
     n: Int = 1,
     sourceRecipeId: String? = null,
+    identifier: String = id(n),
 ): CocktailRecipe =
     CocktailRecipe(
-        id(n),
+        identifier,
         "Рецепт",
         RecipeSource.MANUAL,
         sourceRecipeId,

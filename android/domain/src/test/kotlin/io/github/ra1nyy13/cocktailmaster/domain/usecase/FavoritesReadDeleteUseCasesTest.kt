@@ -82,7 +82,7 @@ class FavoritesReadDeleteUseCasesTest {
                 assertEquals(DomainResult.Success(emptyList()), awaitItem())
                 val recipe = persist(draft)
                 assertEquals(DomainResult.Success(listOf(recipe)), awaitItem())
-                update(recipe.id, RecipeEdits.from(recipe).copy(name = "Локальный рецепт"))
+                update(recipe, RecipeEdits.from(recipe).copy(name = "Локальный рецепт"))
                 assertEquals(DomainResult.Success(listOf(saved(recipe))), awaitItem())
                 assertEquals(DomainResult.Success(DeleteRecipeResult.DELETED), delete(recipe.id))
                 assertEquals(DomainResult.Success(emptyList()), awaitItem())

@@ -74,11 +74,12 @@ class FavoritesCreateUseCasesTest {
     internal fun preservesLocalEditsAndFirstSaveTime() =
         runTest {
             val original = external()
-            add(loadImport(original))
+            val created = assertIs<DomainResult.Success<CreateRecipeResult>>(add(loadImport(original))).data
+            val snapshot = assertIs<CreateRecipeResult.Created>(created).recipe
             val get = GetSavedRecipeUseCase(repository)
             val update = UpdateRecipeUseCase(repository)
-            update(original.id, RecipeEdits.from(original).copy(name = "Локальное имя"))
-            val stored = assertIs<DomainResult.Success<CocktailRecipe>>(get(original.id)).data
+            update(snapshot, RecipeEdits.from(snapshot).copy(name = "Локальное имя"))
+            val stored = assertIs<DomainResult.Success<CocktailRecipe>>(get(snapshot.id)).data
             val later = Clock.fixed(Instant.ofEpochMilli(9000), ZoneOffset.UTC)
             assertEquals(
                 DomainResult.Success(CreateRecipeResult.AlreadyExists(stored)),

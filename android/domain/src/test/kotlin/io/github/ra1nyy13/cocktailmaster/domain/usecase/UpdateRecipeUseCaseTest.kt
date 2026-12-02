@@ -7,7 +7,6 @@ import io.github.ra1nyy13.cocktailmaster.domain.fake.FakeSavedRecipeRepository
 import io.github.ra1nyy13.cocktailmaster.domain.fixture.amount
 import io.github.ra1nyy13.cocktailmaster.domain.fixture.external
 import io.github.ra1nyy13.cocktailmaster.domain.fixture.generated
-import io.github.ra1nyy13.cocktailmaster.domain.fixture.id
 import io.github.ra1nyy13.cocktailmaster.domain.fixture.loadImport
 import io.github.ra1nyy13.cocktailmaster.domain.fixture.manual
 import io.github.ra1nyy13.cocktailmaster.domain.fixture.row
@@ -61,7 +60,7 @@ class UpdateRecipeUseCaseTest {
         recipe: CocktailRecipe,
         edits: RecipeEdits,
     ): RecipeEditResult {
-        val result = assertIs<DomainResult.Success<UpdateRecipeResult>>(update(recipe.id, edits)).data
+        val result = assertIs<DomainResult.Success<UpdateRecipeResult>>(update(recipe, edits)).data
         val edit = assertIs<UpdateRecipeResult.Updated>(result).edit
         assertEquals(edit.recipe, saved(recipe))
         return edit
@@ -189,7 +188,7 @@ class UpdateRecipeUseCaseTest {
                     ingredients =
                         listOf(original.ingredients.first().copy(quantity = amount("30.0"))) + original.ingredients.drop(1),
                 )
-            assertEquals(DomainResult.Success(UpdateRecipeResult.Unchanged(original)), update(original.id, edits))
+            assertEquals(DomainResult.Success(UpdateRecipeResult.Unchanged(original)), update(original, edits))
             assertEquals(0, repository.updateCalls)
             assertEquals(original, saved(original))
         }
@@ -213,7 +212,7 @@ class UpdateRecipeUseCaseTest {
                     .from(
                         original,
                     ).copy(ingredients = original.ingredients + row(40).copy(quantity = IngredientQuantity.Unknown))
-            val error = assertIs<DomainError.Validation>(assertIs<DomainResult.Failure>(update(original.id, edits)).error)
+            val error = assertIs<DomainError.Validation>(assertIs<DomainResult.Failure>(update(original, edits)).error)
             assertContains(error.issues, RecipeValidationError.QuantityRequired(2))
             assertEquals(0, repository.updateCalls)
             assertEquals(original, saved(original))
@@ -222,7 +221,8 @@ class UpdateRecipeUseCaseTest {
     @Test
     internal fun rejectsInvalidIdBeforeRead() =
         runTest {
-            assertIs<DomainError.Validation>(assertIs<DomainResult.Failure>(update("wrong", RecipeEdits.from(manual()))).error)
+            val original = manual(identifier = "wrong")
+            assertIs<DomainError.Validation>(assertIs<DomainResult.Failure>(update(original, RecipeEdits.from(original))).error)
             assertEquals(0, repository.reads)
         }
 
@@ -230,7 +230,7 @@ class UpdateRecipeUseCaseTest {
     internal fun missingRecipeIsNotInserted() =
         runTest {
             val recipe = manual()
-            assertEquals(DomainResult.Failure(DomainError.NotFound), update(recipe.id, RecipeEdits.from(recipe)))
+            assertEquals(DomainResult.Failure(DomainError.NotFound), update(recipe, RecipeEdits.from(recipe)))
             assertEquals(0, repository.writes)
         }
 
@@ -241,7 +241,7 @@ class UpdateRecipeUseCaseTest {
             repository.beforeUpdate = { delete(original.id) }
             assertEquals(
                 DomainResult.Failure(DomainError.NotFound),
-                update(original.id, RecipeEdits.from(original).copy(name = "Изменение")),
+                update(original, RecipeEdits.from(original).copy(name = "Изменение")),
             )
             assertEquals(DomainResult.Failure(DomainError.NotFound), get(original.id))
         }
@@ -257,17 +257,42 @@ class UpdateRecipeUseCaseTest {
             }
             assertEquals(
                 DomainResult.Failure(DomainError.WriteConflict),
-                update(original.id, RecipeEdits.from(original).copy(name = "Старые сведения")),
+                update(original, RecipeEdits.from(original).copy(name = "Старые сведения")),
             )
             assertEquals(PreparationMethod.STIR, saved(original).method)
             assertEquals(PreparationPlan.SequentialPlan, saved(original).plan)
         }
 
     @Test
+    internal fun rejectsEditsFromSecondFormAfterFirstSaves() =
+        runTest {
+            val recipe = persist(manual())
+            val first = saved(recipe)
+            val second = saved(recipe)
+            val updated = applyEdit(first, RecipeEdits.from(first).copy(name = "Название из первой формы"))
+            val staleEdits = RecipeEdits.from(second).copy(instructions = "Инструкция из второй формы")
+
+            assertEquals(DomainResult.Failure(DomainError.WriteConflict), update(second, staleEdits))
+
+            assertEquals(updated.recipe, saved(recipe))
+            assertEquals(1, repository.updateCalls)
+        }
+
+    @Test
+    internal fun reportsConflictForUnchangedStaleForm() =
+        runTest {
+            val original = persist(manual())
+            applyEdit(original, RecipeEdits.from(original).copy(name = "Новое название"))
+
+            assertEquals(DomainResult.Failure(DomainError.WriteConflict), update(original, RecipeEdits.from(original)))
+            assertEquals(1, repository.updateCalls)
+        }
+
+    @Test
     internal fun propagatesStorageFailureFromRead() =
         runTest {
             repository.readError = DomainError.Storage
-            assertEquals(DomainResult.Failure(DomainError.Storage), update(id(1), RecipeEdits.from(manual())))
+            assertEquals(DomainResult.Failure(DomainError.Storage), update(manual(), RecipeEdits.from(manual())))
             assertEquals(0, repository.updateCalls)
         }
 
@@ -278,7 +303,7 @@ class UpdateRecipeUseCaseTest {
             repository.writeError = DomainError.Storage
             assertEquals(
                 DomainResult.Failure(DomainError.Storage),
-                update(original.id, RecipeEdits.from(original).copy(name = "Изменение")),
+                update(original, RecipeEdits.from(original).copy(name = "Изменение")),
             )
             assertEquals(original, saved(original))
         }

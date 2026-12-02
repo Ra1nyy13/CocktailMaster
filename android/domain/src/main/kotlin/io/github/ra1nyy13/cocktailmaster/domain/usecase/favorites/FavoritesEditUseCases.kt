@@ -4,6 +4,7 @@ import io.github.ra1nyy13.cocktailmaster.domain.error.DomainError
 import io.github.ra1nyy13.cocktailmaster.domain.error.DomainResult
 import io.github.ra1nyy13.cocktailmaster.domain.error.invalidInput
 import io.github.ra1nyy13.cocktailmaster.domain.model.identity.InternalId
+import io.github.ra1nyy13.cocktailmaster.domain.model.recipe.CocktailRecipe
 import io.github.ra1nyy13.cocktailmaster.domain.model.recipe.DeleteRecipeResult
 import io.github.ra1nyy13.cocktailmaster.domain.model.recipe.RecipeEdits
 import io.github.ra1nyy13.cocktailmaster.domain.model.recipe.RecipeWriteStatus
@@ -18,17 +19,23 @@ class UpdateRecipeUseCase(
     private val repository: SavedRecipeRepository,
     private val validator: RecipeValidator = RecipeValidator(),
 ) {
-    /** Проверяет правки, определяет изменения плана и сохраняет запись атомарно. */
+    /**
+     * Проверяет правки и атомарно записывает их, пока исходный снимок редактора актуален.
+     *
+     * @param original Сохранённый рецепт, загруженный при открытии или обновлении формы.
+     * @param edits Изменения, сделанные на основе этого снимка.
+     */
     suspend operator fun invoke(
-        id: String,
+        original: CocktailRecipe,
         edits: RecipeEdits,
     ): DomainResult<UpdateRecipeResult> {
-        val key = InternalId.canonical(id) ?: return invalidInput(InputValidationError.InvalidInternalId)
-        val original =
+        val key = InternalId.canonical(original.id) ?: return invalidInput(InputValidationError.InvalidInternalId)
+        val current =
             when (val read = repository.getById(key)) {
                 is DomainResult.Failure -> return read
                 is DomainResult.Success -> read.data ?: return DomainResult.Failure(DomainError.NotFound)
             }
+        if (current != original) return DomainResult.Failure(DomainError.WriteConflict)
         val edit =
             when (val validation = editRecipe(original, edits, validator)) {
                 is DomainResult.Failure -> return validation
