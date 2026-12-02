@@ -5,10 +5,9 @@ import io.github.ra1nyy13.cocktailmaster.domain.device.ShakeEvent
 import io.github.ra1nyy13.cocktailmaster.domain.error.DomainError
 import io.github.ra1nyy13.cocktailmaster.domain.error.DomainResult
 import io.github.ra1nyy13.cocktailmaster.domain.model.ingredient.IngredientAction
-import io.github.ra1nyy13.cocktailmaster.domain.model.preparation.MixingMethod
-import io.github.ra1nyy13.cocktailmaster.domain.model.preparation.PreparationMethod
 import io.github.ra1nyy13.cocktailmaster.domain.model.preparation.PreparationPlan
 import io.github.ra1nyy13.cocktailmaster.domain.model.preparation.PreparationStep
+import io.github.ra1nyy13.cocktailmaster.domain.model.preparation.mixingMethod
 import io.github.ra1nyy13.cocktailmaster.domain.model.recipe.CocktailRecipe
 import io.github.ra1nyy13.cocktailmaster.domain.validation.RecipeValidator
 import kotlinx.coroutines.flow.Flow
@@ -28,11 +27,7 @@ class BuildPreparationSequenceUseCase(
                 PreparationPlan.SequentialPlan ->
                     buildList {
                         recipe.ingredients.forEach { add(PreparationStep.IngredientStep(it.id, IngredientAction.ADD)) }
-                        when (recipe.method) {
-                            PreparationMethod.SHAKE -> add(PreparationStep.MixingStep(MixingMethod.SHAKE))
-                            PreparationMethod.STIR -> add(PreparationStep.MixingStep(MixingMethod.STIR))
-                            PreparationMethod.BUILD, null -> Unit
-                        }
+                        recipe.method.mixingMethod()?.let { add(PreparationStep.MixingStep(it)) }
                     }
             }
         return DomainResult.Success(steps)

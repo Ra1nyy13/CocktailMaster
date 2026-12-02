@@ -5,9 +5,9 @@ import io.github.ra1nyy13.cocktailmaster.domain.model.ingredient.IngredientActio
 import io.github.ra1nyy13.cocktailmaster.domain.model.ingredient.IngredientOrigin
 import io.github.ra1nyy13.cocktailmaster.domain.model.ingredient.IngredientQuantity
 import io.github.ra1nyy13.cocktailmaster.domain.model.ingredient.RecipeIngredient
-import io.github.ra1nyy13.cocktailmaster.domain.model.preparation.PreparationMethod
 import io.github.ra1nyy13.cocktailmaster.domain.model.preparation.PreparationPlan
 import io.github.ra1nyy13.cocktailmaster.domain.model.preparation.PreparationStep
+import io.github.ra1nyy13.cocktailmaster.domain.model.preparation.mixingMethod
 import io.github.ra1nyy13.cocktailmaster.domain.model.recipe.CocktailRecipe
 import io.github.ra1nyy13.cocktailmaster.domain.model.recipe.RecipeSource
 import io.github.ra1nyy13.cocktailmaster.domain.validation.RecipeValidationError.IdField
@@ -20,7 +20,9 @@ class RecipeValidator {
             addAll(validateCommon(recipe))
             if (recipe.source != RecipeSource.MANUAL) add(RecipeValidationError.InvalidSource)
             if (recipe.sourceRecipeId != null) add(RecipeValidationError.InvalidSourceRecipeId)
-            if (recipe.plan != PreparationPlan.SequentialPlan) add(RecipeValidationError.InvalidPreparationPlan)
+            if (recipe.plan != PreparationPlan.SequentialPlan && RecipeValidationError.InvalidPreparationPlan !in this) {
+                add(RecipeValidationError.InvalidPreparationPlan)
+            }
             recipe.ingredients.forEachIndexed { index, row ->
                 if (row.origin != IngredientOrigin.USER_ADDED) add(RecipeValidationError.InvalidIngredientOrigin(index))
             }
@@ -45,10 +47,7 @@ class RecipeValidator {
             addAll(validateCommon(recipe))
             if (recipe.source != RecipeSource.GEMINI) add(RecipeValidationError.InvalidSource)
             if (recipe.plan !is PreparationPlan.StructuredPlan) add(RecipeValidationError.InvalidPreparationPlan)
-            addAll(validateOriginalGeneration(recipe))
-            if (recipe.savedAt != null || recipe.ingredients.any { catalogKey(it) !in selected }) {
-                add(RecipeValidationError.InvalidGeneratedIngredients)
-            }
+            addAll(validateOriginalGeneration(recipe, selected))
         }
 
     /** Проверяет обновление относительно исходного снимка и исключает подмену происхождения. */
@@ -89,7 +88,9 @@ class RecipeValidator {
         buildList {
             if (recipe.ingredients.size < 2) add(RecipeValidationError.NotEnoughIngredients)
             addAll(validateRowIds(recipe.ingredients))
-            if (recipe.plan is PreparationPlan.StructuredPlan && !validStructuredPlan(recipe, recipe.plan)) {
+            if (recipe.plan is PreparationPlan.StructuredPlan &&
+                (recipe.source != RecipeSource.GEMINI || !validStructuredPlan(recipe, recipe.plan))
+            ) {
                 add(RecipeValidationError.InvalidPreparationPlan)
             }
         }
@@ -108,11 +109,6 @@ class RecipeValidator {
                 add(RecipeValidationError.InvalidSourceRecipeId)
             }
             addAll(validatePreparation(recipe))
-            if (recipe.source != RecipeSource.GEMINI && recipe.plan is PreparationPlan.StructuredPlan &&
-                RecipeValidationError.InvalidPreparationPlan !in this
-            ) {
-                add(RecipeValidationError.InvalidPreparationPlan)
-            }
             recipe.ingredients.forEachIndexed { index, row ->
                 if (row.name.isBlank()) add(RecipeValidationError.EmptyIngredientName(index))
                 if (row.catalogId != null && catalogKey(row) == null) add(RecipeValidationError.InvalidId(IdField.CATALOG, index))
@@ -141,10 +137,15 @@ class RecipeValidator {
             }
         }
 
-    private fun validateOriginalGeneration(recipe: CocktailRecipe): List<RecipeValidationError> =
+    private fun validateOriginalGeneration(
+        recipe: CocktailRecipe,
+        selected: Set<String>? = null,
+    ): List<RecipeValidationError> =
         buildList {
             val catalogIds = recipe.ingredients.map(::catalogKey)
-            if (catalogIds.size !in 2..8 || null in catalogIds || catalogIds.toSet().size != catalogIds.size) {
+            val invalidCatalogIds = catalogIds.size !in 2..8 || null in catalogIds || catalogIds.toSet().size != catalogIds.size
+            val invalidResponse = selected != null && (recipe.savedAt != null || catalogIds.any { it !in selected })
+            if (invalidCatalogIds || invalidResponse) {
                 add(RecipeValidationError.InvalidGeneratedIngredients)
             }
             if (recipe.sourceRecipeId != null) add(RecipeValidationError.InvalidSourceRecipeId)
@@ -158,6 +159,7 @@ class RecipeValidator {
         plan: PreparationPlan.StructuredPlan,
     ): Boolean {
         val method = recipe.method ?: return false
+        val mixingMethod = method.mixingMethod()
         if (plan.steps.isEmpty()) return false
         val ids = recipe.ingredients.mapNotNull { InternalId.canonical(it.id) }.toSet()
         val added = mutableSetOf<String>()
@@ -169,12 +171,12 @@ class RecipeValidator {
                     if (id !in ids || (step.action == IngredientAction.ADD && !added.add(id))) return false
                 }
                 is PreparationStep.MixingStep -> {
-                    if (method == PreparationMethod.BUILD || step.method.name != method.name) return false
+                    if (step.method != mixingMethod) return false
                     mixed = true
                 }
             }
         }
-        return added == ids && (method == PreparationMethod.BUILD || mixed)
+        return added == ids && (mixingMethod == null || mixed)
     }
 
     private fun catalogKey(row: RecipeIngredient): String? = row.catalogId?.let(InternalId::canonical)

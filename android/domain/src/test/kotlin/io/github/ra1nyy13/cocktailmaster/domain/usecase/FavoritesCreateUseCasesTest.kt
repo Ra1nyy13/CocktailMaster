@@ -24,6 +24,7 @@ import io.github.ra1nyy13.cocktailmaster.domain.usecase.favorites.UpdateRecipeUs
 import io.github.ra1nyy13.cocktailmaster.domain.validation.RecipeValidationError
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.test.runTest
 import java.time.Clock
@@ -144,20 +145,18 @@ class FavoritesCreateUseCasesTest {
     @Test
     internal fun atomicallySavesConcurrentRequests() =
         runTest {
-            val start = CompletableDeferred<Unit>()
+            val arrived = Channel<Unit>(2)
+            val release = CompletableDeferred<Unit>()
+            repository.beforeCreate = {
+                arrived.send(Unit)
+                release.await()
+            }
             val results =
                 coroutineScope {
-                    val first =
-                        async {
-                            start.await()
-                            add(external(n = 5))
-                        }
-                    val second =
-                        async {
-                            start.await()
-                            add(external(n = 6))
-                        }
-                    start.complete(Unit)
+                    val first = async { add(external(n = 5)) }
+                    val second = async { add(external(n = 6)) }
+                    repeat(2) { arrived.receive() }
+                    release.complete(Unit)
                     listOf(first.await(), second.await())
                 }.map { assertIs<DomainResult.Success<CreateRecipeResult>>(it).data }
             assertEquals(1, results.filterIsInstance<CreateRecipeResult.Created>().size)

@@ -112,6 +112,13 @@ class PreparationSequenceUseCaseTest {
     }
 
     @Test
+    internal fun rejectsStructuredPlanForManualRecipe() {
+        val recipe = manual()
+        val structured = recipe.copy(plan = PreparationPlan.StructuredPlan(addSteps(recipe)))
+        assertInvalidPlan(structured)
+    }
+
+    @Test
     internal fun rejectsPreparationWithoutEnoughIngredients() {
         val recipe = manual().copy(ingredients = emptyList())
         val failure = assertIs<DomainResult.Failure>(build(recipe))

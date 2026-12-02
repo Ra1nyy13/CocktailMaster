@@ -18,6 +18,7 @@ internal class FakeSavedRecipeRepository : SavedRecipeRepository {
     private val updates = MutableStateFlow<DomainResult<List<CocktailRecipe>>>(DomainResult.Success(emptyList()))
     var readError: DomainError? = null
     var writeError: DomainError? = null
+    var beforeCreate: suspend () -> Unit = {}
     var beforeUpdate: suspend () -> Unit = {}
     var reads = 0
         private set
@@ -48,8 +49,9 @@ internal class FakeSavedRecipeRepository : SavedRecipeRepository {
             DomainResult.Success(find(source, sourceRecipeId))
         }
 
-    override suspend fun createIfAbsent(recipe: CocktailRecipe): DomainResult<CreateRecipeResult> =
-        mutex.withLock {
+    override suspend fun createIfAbsent(recipe: CocktailRecipe): DomainResult<CreateRecipeResult> {
+        beforeCreate()
+        return mutex.withLock {
             createCalls++
             writeError?.let { return@withLock DomainResult.Failure(it) }
             val key = key(recipe.id)
@@ -66,6 +68,7 @@ internal class FakeSavedRecipeRepository : SavedRecipeRepository {
             changed()
             DomainResult.Success(CreateRecipeResult.Created(recipe))
         }
+    }
 
     override suspend fun update(
         recipe: CocktailRecipe,

@@ -9,6 +9,13 @@ enum class PreparationMethod { SHAKE, STIR, BUILD }
 /** Операция смешивания, которую можно добавить в последовательность. */
 enum class MixingMethod { SHAKE, STIR }
 
+internal fun PreparationMethod?.mixingMethod(): MixingMethod? =
+    when (this) {
+        PreparationMethod.SHAKE -> MixingMethod.SHAKE
+        PreparationMethod.STIR -> MixingMethod.STIR
+        PreparationMethod.BUILD, null -> null
+    }
+
 /** Назначает действие строке состава либо коктейлю целиком. */
 sealed interface PreparationStep {
     /** Действие с ингредиентом по UUID строки конкретного рецепта. */
