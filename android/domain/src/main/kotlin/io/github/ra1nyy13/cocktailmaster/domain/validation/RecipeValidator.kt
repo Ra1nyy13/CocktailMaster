@@ -19,7 +19,6 @@ class RecipeValidator {
         buildList {
             addAll(validateCommon(recipe))
             if (recipe.source != RecipeSource.MANUAL) add(RecipeValidationError.InvalidSource)
-            if (recipe.sourceRecipeId != null) add(RecipeValidationError.InvalidSourceRecipeId)
             if (recipe.plan != PreparationPlan.SequentialPlan && RecipeValidationError.InvalidPreparationPlan !in this) {
                 add(RecipeValidationError.InvalidPreparationPlan)
             }
@@ -59,7 +58,9 @@ class RecipeValidator {
             addAll(validateCommon(edited))
             if (original.id != edited.id || original.savedAt != edited.savedAt) add(RecipeValidationError.ImmutableMetadata)
             if (original.source != edited.source) add(RecipeValidationError.InvalidSource)
-            if (original.sourceRecipeId != edited.sourceRecipeId) add(RecipeValidationError.InvalidSourceRecipeId)
+            if (original.sourceRecipeId != edited.sourceRecipeId && RecipeValidationError.InvalidSourceRecipeId !in this) {
+                add(RecipeValidationError.InvalidSourceRecipeId)
+            }
             val before = original.ingredients.associateBy { InternalId.canonical(it.id) }
             edited.ingredients.forEachIndexed { index, row ->
                 val previous = before[InternalId.canonical(row.id)]
@@ -105,7 +106,12 @@ class RecipeValidator {
             ) {
                 add(RecipeValidationError.PreparationMethodRequired)
             }
-            if (recipe.source == RecipeSource.THECOCKTAILDB && recipe.sourceRecipeId.isNullOrBlank()) {
+            val validSourceRecipeId =
+                when (recipe.source) {
+                    RecipeSource.MANUAL, RecipeSource.GEMINI -> recipe.sourceRecipeId == null
+                    RecipeSource.THECOCKTAILDB -> !recipe.sourceRecipeId.isNullOrBlank()
+                }
+            if (!validSourceRecipeId) {
                 add(RecipeValidationError.InvalidSourceRecipeId)
             }
             addAll(validatePreparation(recipe))
@@ -148,7 +154,6 @@ class RecipeValidator {
             if (invalidCatalogIds || invalidResponse) {
                 add(RecipeValidationError.InvalidGeneratedIngredients)
             }
-            if (recipe.sourceRecipeId != null) add(RecipeValidationError.InvalidSourceRecipeId)
             recipe.ingredients.forEachIndexed { index, row ->
                 if (row.origin != IngredientOrigin.IMPORTED) add(RecipeValidationError.InvalidIngredientOrigin(index))
             }

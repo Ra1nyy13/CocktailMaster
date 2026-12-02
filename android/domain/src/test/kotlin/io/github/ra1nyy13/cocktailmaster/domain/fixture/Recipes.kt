@@ -23,12 +23,15 @@ internal fun row(
 
 internal fun amount(value: String = "30"): IngredientQuantity.Measured = IngredientQuantity.Measured(BigDecimal(value), MeasurementUnit.ML)
 
-internal fun manual(n: Int = 1): CocktailRecipe =
+internal fun manual(
+    n: Int = 1,
+    sourceRecipeId: String? = null,
+): CocktailRecipe =
     CocktailRecipe(
         id(n),
         "Рецепт",
         RecipeSource.MANUAL,
-        null,
+        sourceRecipeId,
         "Смешать",
         PreparationMethod.BUILD,
         listOf(row(10), row(11)),
@@ -60,6 +63,7 @@ internal fun external(
 internal fun generated(
     n: Int = 3,
     size: Int = 2,
+    sourceRecipeId: String? = null,
 ): CocktailRecipe {
     val rows = List(size) { offset -> row(10 + offset, id(100 + offset), IngredientOrigin.IMPORTED) }
     val steps = rows.map { PreparationStep.IngredientStep(it.id, IngredientAction.ADD) }
@@ -67,7 +71,7 @@ internal fun generated(
         id(n),
         "Рецепт Gemini",
         RecipeSource.GEMINI,
-        null,
+        sourceRecipeId,
         "Встряхнуть",
         PreparationMethod.SHAKE,
         rows,

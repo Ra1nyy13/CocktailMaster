@@ -191,6 +191,31 @@ class RecipeValidatorTest {
         assertTrue(validator.validateForImport(result.recipe).isEmpty())
     }
 
+    @Test
+    internal fun rejectsAnyExternalIdForManualRecipe() {
+        for (externalId in listOf("", " ", "12345")) {
+            val errors = validator.validateForManualCreation(manual(sourceRecipeId = externalId))
+            assertEquals(listOf(RecipeValidationError.InvalidSourceRecipeId), errors)
+        }
+    }
+
+    @Test
+    internal fun rejectsExternalIdForGeminiRegardlessOfPlan() {
+        val generated = generated(sourceRecipeId = "external-id")
+        val edited = generated.copy(plan = PreparationPlan.SequentialPlan)
+        for (recipe in listOf(generated, edited)) {
+            assertEquals(listOf(RecipeValidationError.InvalidSourceRecipeId), validator.validateForImport(recipe))
+            assertEquals(listOf(RecipeValidationError.InvalidSourceRecipeId), validator.validateForUpdate(recipe, recipe))
+        }
+    }
+
+    @Test
+    internal fun rejectsExternalIdInOriginalGeneration() {
+        val recipe = generated(sourceRecipeId = "external-id")
+        val selection = recipe.ingredients.map { requireNotNull(it.catalogId) }.toSet()
+        assertEquals(listOf(RecipeValidationError.InvalidSourceRecipeId), validator.validateGenerated(recipe, selection))
+    }
+
     private fun withMeasure(quantity: IngredientQuantity): CocktailRecipe =
         manual().copy(ingredients = listOf(row(10).copy(quantity = quantity), row(11)))
 }
