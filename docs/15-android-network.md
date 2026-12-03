@@ -52,16 +52,16 @@ Call timeout относится к одному запросу. Генерато
 | Успех без тела, повреждённый JSON, неизвестный enum или нарушение структуры | `InvalidResponse` |
 | 400 с `INVALID_REQUEST` | `Validation(InvalidServerRequest)` |
 | Другой 400, 401/403, TLS, неожиданный протокольный сбой | `Unexpected` |
-| 404 | `NotFound`, в `getById` серверного каталога результат `Success(null)` |
-| 422 | `Validation` с ошибкой выбора, включая `UnknownSelectedIngredient` |
+| 404 | `GET ingredients/{id}` возвращает `Success(null)` при полном ответе OpenAPI с `INGREDIENT_NOT_FOUND`. Прочие 404 Backend дают `InvalidResponse`. Для HTTP 404 TheCocktailDB сохраняется `NotFound` |
+| 422 | `POST generate` с подтверждённым `INVALID_INGREDIENT_SELECTION` даёт `Validation`, включая `UnknownSelectedIngredient`. Неподтверждённый или нерелевантный 422 даёт `Unexpected` |
 | 429 | `RateLimited` |
 | 502 с `INVALID_GENERATION_RESULT` | `InvalidResponse` |
 | Другие 5xx, включая недоступность генерации | `ServiceUnavailable`, для 503 с допустимой задержкой — `ServiceUnavailableWithRetry` |
 | UUID установки не удалось сохранить | `Storage`, POST блокируется |
 
-`Retry-After` принимается как положительное целое количество секунд. Переполнение, ноль, отрицательное значение и произвольная строка игнорируются. Для исчезнувшего ингредиента индекс и UUID извлекаются только из проверенного поля `ingredientIds[n]` и исходного списка. Серверный текст остаётся в Data. Отмена корутины распространяется и не превращается в ошибку сети.
+`Retry-After` принимается как положительное целое количество секунд. Переполнение, ноль, отрицательное значение и произвольная строка игнорируются. Для исчезнувшего ингредиента индекс и UUID извлекаются только из проверенного поля `ingredientIds[n]` и исходного списка. Серверный текст остаётся в Data. Исполнитель закрывает тело HTTP-ошибки, в том числе при отмене. Успешные ответы TheCocktailDB с `drinks: null` или `drinks: []` сохраняют прежнюю семантику поиска и просмотра рецепта.
 
-`ConnectivityObserver` наблюдает активную сеть через `ConnectivityManager` и `callbackFlow`, проверяет `INTERNET` и `VALIDATED`, передаёт начальный статус и изменения. Повторяющиеся эмиссии отсекаются, коллектор освобождает callback при отмене. Статус служит подсказкой для UI и не блокирует запросы к API.
+`ConnectivityObserver` подписывается на события сети по умолчанию и читает начальный снимок вне `NetworkCallback`. Событие, пришедшее до завершения чтения, имеет приоритет над снимком. При смене сети `onAvailable` запоминает новую сеть, статус вычисляется из `INTERNET` и `VALIDATED`, полученных в `onCapabilitiesChanged`. События прежней сети игнорируются, а потеря текущей сети даёт `UNAVAILABLE`. `callbackFlow` освобождает подписку при отмене и отсекает повторяющиеся статусы через `distinctUntilChanged`. HTTP-клиенты выполняют запросы независимо от этих статусов. [Документация Android NetworkCallback](https://developer.android.com/reference/android/net/ConnectivityManager.NetworkCallback)
 
 ## UUID установки и локальная разработка
 
@@ -100,7 +100,7 @@ curl --fail-with-body --max-time 70 \
 | Проверка | Фактический результат |
 |---|---|
 | Исходный Domain на копии `8f24e8e` | 128 тестов, 0 падений, ошибок и пропусков |
-| Итоговый Domain и Data | 129 + 117 обычных тестов, 0 падений, ошибок и пропусков по отчётам JUnit XML |
+| Domain и Data до ревью `a6da070` | 129 + 117 обычных тестов, 0 падений, ошибок и пропусков по отчётам JUnit XML |
 | Read-only HTTP через curl | HTTP 200 на `/health`, странице ингредиентов, поиске Mojito и подборке Cocktail |
 | Opt-in Retrofit smoke | 2 теста прошли. Backend вернул 3 ингредиента, TheCocktailDB — 4 результата поиска, валидный `ImportedRecipe` и 12 карточек подборки. Первый объединённый запуск вернул ошибку чтения каталога, повторные проверки по сервисам прошли |
 | Чистая Android-сборка | `ktlintCheck`, тесты Domain и Data, Lint и debug APK прошли. Lint App — 0 ошибок и 19 предупреждений. Lint Data — 0 ошибок и 1 предупреждение о KTX |
@@ -127,6 +127,19 @@ curl --fail-with-body --max-time 70 \
 ```
 
 JUnit XML находится в `android/domain/build/test-results/test/` и `android/data/build/test-results/testDebugUnitTest/`. Отчёт Data создаётся в `android/data/build/reports/tests/testDebugUnitTest/`.
+
+### Повторная проверка после ревью `a6da070`
+
+Для сети покрыты смена Wi-Fi → мобильная сеть, запоздалые события старой сети, потеря текущей сети и гонка начального снимка с callback. Для HTTP покрыты подтверждённое отсутствие ингредиента, различные тела 404, бизнес-код 422 вне генерации и закрытие тела ответа при отмене.
+
+| Команда из `android/` | Фактический результат |
+|---|---|
+| `./gradlew --offline :domain:test --rerun-tasks` | 129 тестов прошли |
+| `./gradlew --offline :data:testDebugUnitTest --rerun-tasks` | 127 тестов прошли, включая 10 новых регрессий |
+| `./gradlew --offline --no-daemon clean ktlintCheck :domain:check :data:testDebugUnitTest :data:lintDebug :app:lintDebug :app:assembleDebug` | Чистая сборка прошла, debug APK собран. Lint App — 0 ошибок и 5 предупреждений, Lint Data — 0 ошибок и 1 предупреждение |
+| `./gradlew --offline :app:assembleRelease` | Собран unsigned release APK. Manifest по-прежнему запрещает cleartext, в release BuildConfig локальный URL отсутствует |
+
+JUnit XML подтверждает 0 падений, ошибок и пропусков в Domain и Data. ADB не обнаружил подключённого устройства. Проверка смены сети после ревью выполнена на JVM с детерминированными событиями. Реальные smoke-запросы и генерация в повторный прогон не входили.
 
 В Domain добавлены `ConnectivityObserver`, два типа алкогольности, необязательное свойство `CocktailPreview`, параметр `getFeatured` со значением по умолчанию и типизированные сведения для сетевых ошибок. Локальный CRUD, Room, полноценные экраны, поиск с комбинированным фильтром и датчик относятся к следующим этапам. Android CI сохраняет `push` в `main`, `pull_request` в `main` и `workflow_dispatch` и добавляет локальные Data-тесты и отчёты. Облачный запуск для этой ветки подтверждается после публикации.
 
