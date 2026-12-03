@@ -22,7 +22,14 @@ data class CocktailPreview(
     val id: String,
     val name: String,
     val image: String?,
+    val alcoholType: AlcoholType = AlcoholType.UNKNOWN,
 )
 
 /** Поиск по названию рецепта или по одному ингредиенту. */
 enum class SearchMode { NAME, INGREDIENT }
+
+/** Характеристика коктейля, предоставленная внешним каталогом. */
+enum class AlcoholType { ALCOHOLIC, NON_ALCOHOLIC, OPTIONAL, UNKNOWN }
+
+/** Условие самостоятельной начальной подборки каталога. */
+enum class AlcoholFilter { ALL, ALCOHOLIC, NON_ALCOHOLIC }

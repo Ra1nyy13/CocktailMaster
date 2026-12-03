@@ -5,6 +5,7 @@ import io.github.ra1nyy13.cocktailmaster.domain.error.DomainResult
 import io.github.ra1nyy13.cocktailmaster.domain.fake.FakeCocktailCatalog
 import io.github.ra1nyy13.cocktailmaster.domain.fixture.external
 import io.github.ra1nyy13.cocktailmaster.domain.fixture.manual
+import io.github.ra1nyy13.cocktailmaster.domain.model.catalog.AlcoholFilter
 import io.github.ra1nyy13.cocktailmaster.domain.model.catalog.CocktailPreview
 import io.github.ra1nyy13.cocktailmaster.domain.model.catalog.SearchMode
 import io.github.ra1nyy13.cocktailmaster.domain.model.recipe.ImportedRecipe
@@ -121,5 +122,15 @@ class CatalogUseCasesTest {
         runTest {
             repository.featuredResult = offline
             assertSame(offline, featured())
+        }
+
+    @Test
+    internal fun forwardsFilterToFeaturedCatalog() =
+        runTest {
+            repository.featuredResult = DomainResult.Success(listOf(preview))
+            assertEquals(repository.featuredResult, featured(AlcoholFilter.NON_ALCOHOLIC))
+            assertEquals(AlcoholFilter.NON_ALCOHOLIC, repository.lastFeaturedFilter)
+            assertEquals(repository.featuredResult, featured())
+            assertEquals(AlcoholFilter.ALL, repository.lastFeaturedFilter)
         }
 }

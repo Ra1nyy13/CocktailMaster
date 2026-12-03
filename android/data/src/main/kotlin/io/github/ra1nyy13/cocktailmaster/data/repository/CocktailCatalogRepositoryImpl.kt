@@ -6,6 +6,8 @@ import io.github.ra1nyy13.cocktailmaster.data.remote.cocktaildb.api.CocktailDbAp
 import io.github.ra1nyy13.cocktailmaster.data.remote.network.NetworkExecutor
 import io.github.ra1nyy13.cocktailmaster.data.remote.network.expectPayload
 import io.github.ra1nyy13.cocktailmaster.domain.error.DomainResult
+import io.github.ra1nyy13.cocktailmaster.domain.model.catalog.AlcoholFilter
+import io.github.ra1nyy13.cocktailmaster.domain.model.catalog.AlcoholType
 import io.github.ra1nyy13.cocktailmaster.domain.model.catalog.CocktailPreview
 import io.github.ra1nyy13.cocktailmaster.domain.model.recipe.CocktailRecipe
 import io.github.ra1nyy13.cocktailmaster.domain.repository.CocktailCatalogRepository
@@ -31,12 +33,25 @@ internal class CocktailCatalogRepositoryImpl(
             }
         }
 
-    override suspend fun getFeatured(): DomainResult<List<CocktailPreview>> =
-        network.execute(request = { api.byCategory("Cocktail") }) { body ->
+    override suspend fun getFeatured(filter: AlcoholFilter): DomainResult<List<CocktailPreview>> {
+        val inferred =
+            when (filter) {
+                AlcoholFilter.ALL -> null
+                AlcoholFilter.ALCOHOLIC -> AlcoholType.ALCOHOLIC
+                AlcoholFilter.NON_ALCOHOLIC -> AlcoholType.NON_ALCOHOLIC
+            }
+        return network.execute(request = {
+            when (filter) {
+                AlcoholFilter.ALL -> api.byCategory("Cocktail")
+                AlcoholFilter.ALCOHOLIC -> api.byAlcohol("Alcoholic")
+                AlcoholFilter.NON_ALCOHOLIC -> api.byAlcohol("Non_Alcoholic")
+            }
+        }) { body ->
             body.drinks
                 .orEmpty()
-                .map { it.toDomain() }
+                .map { it.toDomain(inferred) }
                 .distinctBy { it.id }
                 .take(12)
         }
+    }
 }

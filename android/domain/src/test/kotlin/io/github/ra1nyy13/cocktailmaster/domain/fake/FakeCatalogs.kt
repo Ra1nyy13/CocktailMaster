@@ -1,6 +1,7 @@
 package io.github.ra1nyy13.cocktailmaster.domain.fake
 
 import io.github.ra1nyy13.cocktailmaster.domain.error.DomainResult
+import io.github.ra1nyy13.cocktailmaster.domain.model.catalog.AlcoholFilter
 import io.github.ra1nyy13.cocktailmaster.domain.model.catalog.CatalogIngredient
 import io.github.ra1nyy13.cocktailmaster.domain.model.catalog.CocktailPreview
 import io.github.ra1nyy13.cocktailmaster.domain.model.recipe.CocktailRecipe
@@ -41,7 +42,12 @@ internal class FakeCocktailCatalog : CocktailCatalogRepository {
         return detailResult
     }
 
-    override suspend fun getFeatured(): DomainResult<List<CocktailPreview>> = featuredResult
+    var lastFeaturedFilter: AlcoholFilter? = null
+
+    override suspend fun getFeatured(filter: AlcoholFilter): DomainResult<List<CocktailPreview>> {
+        lastFeaturedFilter = filter
+        return featuredResult
+    }
 }
 
 internal class FakeGeneration(

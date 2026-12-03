@@ -1,6 +1,7 @@
 package io.github.ra1nyy13.cocktailmaster.domain.repository
 
 import io.github.ra1nyy13.cocktailmaster.domain.error.DomainResult
+import io.github.ra1nyy13.cocktailmaster.domain.model.catalog.AlcoholFilter
 import io.github.ra1nyy13.cocktailmaster.domain.model.catalog.CatalogIngredient
 import io.github.ra1nyy13.cocktailmaster.domain.model.catalog.CocktailPreview
 import io.github.ra1nyy13.cocktailmaster.domain.model.recipe.CocktailRecipe
@@ -26,7 +27,7 @@ interface CocktailCatalogRepository {
     suspend fun getDetails(sourceRecipeId: String): DomainResult<CocktailRecipe?>
 
     /** Возвращает начальную подборку каталога. */
-    suspend fun getFeatured(): DomainResult<List<CocktailPreview>>
+    suspend fun getFeatured(filter: AlcoholFilter = AlcoholFilter.ALL): DomainResult<List<CocktailPreview>>
 }
 
 /** Получение результата генерации через собственный сервер. */

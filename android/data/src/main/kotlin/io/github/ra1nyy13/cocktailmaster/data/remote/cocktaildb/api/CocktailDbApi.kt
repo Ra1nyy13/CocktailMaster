@@ -27,4 +27,9 @@ internal interface CocktailDbApi {
     suspend fun byCategory(
         @Query("c") category: String,
     ): Response<DrinksDto<CocktailPreviewDto>>
+
+    @GET("filter.php")
+    suspend fun byAlcohol(
+        @Query("a") alcohol: String,
+    ): Response<DrinksDto<CocktailPreviewDto>>
 }
