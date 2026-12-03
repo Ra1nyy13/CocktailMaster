@@ -131,6 +131,19 @@ internal class GenerationTest {
         }
 
     @Test
+    fun treatsUnrecognized422AsUnexpected() =
+        runTest {
+            LocalHttp().use { http ->
+                http.enqueue("""{"error":{"code":"OTHER","message":"Unknown error","details":[]}}""", 422)
+                http.enqueue("{}", 422)
+                val repo = repository(http)
+                repeat(2) {
+                    assertEquals(DomainResult.Failure(DomainError.Unexpected), repo.generate(selectedIds))
+                }
+            }
+        }
+
+    @Test
     fun timesOutSingleCall() =
         runTest {
             LocalHttp().use { http ->

@@ -1,6 +1,7 @@
 package io.github.ra1nyy13.cocktailmaster.data.remote
 
 import io.github.ra1nyy13.cocktailmaster.data.remote.network.NetworkErrorMapper
+import io.github.ra1nyy13.cocktailmaster.data.remote.network.NetworkOperation
 import io.github.ra1nyy13.cocktailmaster.domain.error.DomainError
 import io.github.ra1nyy13.cocktailmaster.domain.validation.InputValidationError
 import okhttp3.ResponseBody.Companion.toResponseBody
@@ -22,7 +23,7 @@ internal class NetworkErrorMapperTest {
     @CsvSource(
         "401,unexpected",
         "403,unexpected",
-        "404,missing",
+        "404,invalidResponse",
         "408,timeout",
         "500,unavailable",
         "502,unavailable",
@@ -35,12 +36,12 @@ internal class NetworkErrorMapperTest {
     ) {
         val error =
             when (expected) {
-                "missing" -> DomainError.NotFound
+                "invalidResponse" -> DomainError.InvalidResponse
                 "timeout" -> DomainError.Timeout
                 "unavailable" -> DomainError.ServiceUnavailable
                 else -> DomainError.Unexpected
             }
-        assertEquals(error, mapper.http(status, "<html>".toResponseBody(), backend = true))
+        assertEquals(error, mapper.http(status, "<html>".toResponseBody(), operation = NetworkOperation.IngredientLookup))
     }
 
     @ParameterizedTest
@@ -61,12 +62,13 @@ internal class NetworkErrorMapperTest {
     @Test
     fun mapsBackendSpecificErrors() {
         fun body(code: String) = """{"error":{"code":"$code","message":"Internal text","details":[]}}""".toResponseBody()
+        val generation = NetworkOperation.Generation(emptyList())
         assertEquals(
             DomainError.Validation(listOf(InputValidationError.InvalidServerRequest)),
-            mapper.http(400, body("INVALID_REQUEST"), backend = true),
+            mapper.http(400, body("INVALID_REQUEST"), operation = NetworkOperation.IngredientList),
         )
-        assertEquals(DomainError.Unexpected, mapper.http(400, body("OTHER"), backend = true))
-        assertEquals(DomainError.InvalidResponse, mapper.http(502, body("INVALID_GENERATION_RESULT"), backend = true))
+        assertEquals(DomainError.Unexpected, mapper.http(400, body("OTHER"), operation = NetworkOperation.IngredientList))
+        assertEquals(DomainError.InvalidResponse, mapper.http(502, body("INVALID_GENERATION_RESULT"), operation = generation))
         assertEquals(DomainError.ServiceUnavailable, mapper.http(502, body("INVALID_GENERATION_RESULT")))
     }
 

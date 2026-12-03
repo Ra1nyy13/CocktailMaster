@@ -19,6 +19,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.test.runTest
+import okhttp3.mockwebserver.MockResponse
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
 import retrofit2.Response
@@ -135,7 +136,7 @@ internal class IngredientCatalogTest {
         runTest {
             LocalHttp().use { http ->
                 val repo = repository(http)
-                http.enqueue("{}", 404)
+                http.enqueue("""{"error":{"code":"INGREDIENT_NOT_FOUND","message":"Missing ingredient","details":[]}}""", 404)
                 http.enqueue("<html>")
                 assertEquals(DomainResult.Success(null), repo.getById(id(1)))
                 assertEquals(DomainResult.Failure(DomainError.InvalidResponse), repo.getById(id(1)))
@@ -144,6 +145,39 @@ internal class IngredientCatalogTest {
                     repo.getById("bad"),
                 )
                 assertEquals(2, http.server.requestCount)
+            }
+        }
+
+    @Test
+    fun rejects404WithoutAConfirmedMissingIngredient() =
+        runTest {
+            LocalHttp().use { http ->
+                http.server.enqueue(MockResponse().setResponseCode(404).setHeader("Content-Type", "text/html").setBody("<html>404</html>"))
+                http.enqueue("{", 404)
+                http.enqueue("", 404)
+                http.enqueue("""{"error":{"code":"INGREDIENT_NOT_FOUND","message":"Missing details"}}""", 404)
+                http.enqueue("""{"error":{"code":"OTHER","message":"Unknown error","details":[]}}""", 404)
+
+                val repo = repository(http)
+                repeat(5) {
+                    assertEquals(DomainResult.Failure(DomainError.InvalidResponse), repo.getById(id(1)))
+                }
+                assertEquals(5, http.server.requestCount)
+            }
+        }
+
+    @Test
+    fun rejectsErrorsForTheWrongBackendOperation() =
+        runTest {
+            LocalHttp().use { http ->
+                http.enqueue("""{"error":{"code":"INGREDIENT_NOT_FOUND","message":"Missing ingredient","details":[]}}""", 404)
+                val invalidSelection = """{"error":{"code":"INVALID_INGREDIENT_SELECTION","message":"Invalid selection","details":[]}}"""
+                repeat(2) { http.enqueue(invalidSelection, 422) }
+
+                val repo = repository(http)
+                assertEquals(DomainResult.Failure(DomainError.InvalidResponse), repo.getAll())
+                assertEquals(DomainResult.Failure(DomainError.Unexpected), repo.getAll())
+                assertEquals(DomainResult.Failure(DomainError.Unexpected), repo.getById(id(1)))
             }
         }
 

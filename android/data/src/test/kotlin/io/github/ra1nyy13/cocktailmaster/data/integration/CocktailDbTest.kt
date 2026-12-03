@@ -71,6 +71,18 @@ internal class CocktailDbTest {
         }
 
     @Test
+    fun keepsCocktailDb422SeparateFromBackendSelectionErrors() =
+        runTest {
+            LocalHttp().use { http ->
+                http.enqueue("{}", 422)
+                http.enqueue("""{"error":{"code":"INVALID_INGREDIENT_SELECTION","message":"Invalid selection","details":[]}}""", 422)
+                val repo = repository(http)
+                assertEquals(DomainResult.Failure(DomainError.Unexpected), repo.searchByName("Mojito"))
+                assertEquals(DomainResult.Failure(DomainError.Unexpected), repo.getDetails("11000"))
+            }
+        }
+
+    @Test
     fun looksUpValidOriginalThroughDomainUseCase() =
         runTest {
             LocalHttp().use { http ->

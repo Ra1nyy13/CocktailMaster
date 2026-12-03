@@ -18,21 +18,23 @@ internal class NetworkExecutor(
     private val errors: NetworkErrorMapper = NetworkErrorMapper(),
 ) {
     suspend fun <T : Any, R> execute(
-        backend: Boolean = false,
-        selectedIds: List<String> = emptyList(),
+        operation: NetworkOperation = NetworkOperation.CocktailDb,
         request: suspend () -> Response<T>,
         map: (T) -> R,
     ): DomainResult<R> =
         try {
             val response = request()
-            currentCoroutineContext().ensureActive()
             if (response.isSuccessful) {
+                currentCoroutineContext().ensureActive()
                 val body = response.body() ?: throw InvalidPayload()
                 DomainResult.Success(map(body))
             } else {
-                DomainResult.Failure(
-                    errors.http(response.code(), response.errorBody(), response.headers()["Retry-After"], backend, selectedIds),
-                )
+                response.errorBody().use { body ->
+                    currentCoroutineContext().ensureActive()
+                    val error = errors.http(response.code(), body, response.headers()["Retry-After"], operation)
+                    currentCoroutineContext().ensureActive()
+                    DomainResult.Failure(error)
+                }
             }
         } catch (_: SerializationException) {
             currentCoroutineContext().ensureActive()

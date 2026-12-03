@@ -15,6 +15,18 @@ import java.net.NoRouteToHostException
 import java.net.SocketTimeoutException
 import java.net.UnknownHostException
 
+internal sealed interface NetworkOperation {
+    data object CocktailDb : NetworkOperation
+
+    data object IngredientList : NetworkOperation
+
+    data object IngredientLookup : NetworkOperation
+
+    data class Generation(
+        val selectedIds: List<String>,
+    ) : NetworkOperation
+}
+
 internal class NetworkErrorMapper(
     private val json: Json = networkJson,
 ) {
@@ -22,10 +34,9 @@ internal class NetworkErrorMapper(
         status: Int,
         body: ResponseBody?,
         retryAfter: String? = null,
-        backend: Boolean = false,
-        selectedIds: List<String> = emptyList(),
+        operation: NetworkOperation = NetworkOperation.CocktailDb,
     ): DomainError {
-        val error = body?.use { if (backend) decodeError(it) else null }
+        val error = if (operation == NetworkOperation.CocktailDb) null else body?.let(::decodeError)
         val retrySeconds =
             retryAfter
                 ?.trim()
@@ -39,9 +50,19 @@ internal class NetworkErrorMapper(
                 } else {
                     DomainError.Unexpected
                 }
-            404 -> DomainError.NotFound
+            404 ->
+                when {
+                    operation == NetworkOperation.CocktailDb -> DomainError.NotFound
+                    operation == NetworkOperation.IngredientLookup && error?.code == "INGREDIENT_NOT_FOUND" -> DomainError.NotFound
+                    else -> DomainError.InvalidResponse
+                }
             408, 504 -> DomainError.Timeout
-            422 -> selectionError(error, selectedIds)
+            422 ->
+                if (operation is NetworkOperation.Generation && error?.code == "INVALID_INGREDIENT_SELECTION") {
+                    selectionError(error, operation.selectedIds)
+                } else {
+                    DomainError.Unexpected
+                }
             429 -> DomainError.RateLimited(retrySeconds)
             502 -> if (error?.code == "INVALID_GENERATION_RESULT") DomainError.InvalidResponse else DomainError.ServiceUnavailable
             503 -> if (retrySeconds != null) DomainError.ServiceUnavailableWithRetry(retrySeconds) else DomainError.ServiceUnavailable
@@ -69,17 +90,12 @@ internal class NetworkErrorMapper(
         }
 
     private fun selectionError(
-        error: BackendErrorDto?,
+        error: BackendErrorDto,
         selectedIds: List<String>,
     ): DomainError.Validation {
-        val unknown =
-            if (error?.code == "INVALID_INGREDIENT_SELECTION") {
-                error.details.filter { it.reason == "UNKNOWN_INGREDIENT" }
-            } else {
-                emptyList()
-            }
         val issues =
-            unknown
+            error.details
+                .filter { it.reason == "UNKNOWN_INGREDIENT" }
                 .mapNotNull { detail ->
                     val field = detail.field
                     if (field == null) {
