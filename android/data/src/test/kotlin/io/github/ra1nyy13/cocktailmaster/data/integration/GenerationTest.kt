@@ -123,9 +123,10 @@ internal class GenerationTest {
         runTest {
             LocalHttp().use { http ->
                 http.enqueue("<html>")
+                http.enqueue("")
                 http.enqueue("", 204)
                 val repo = repository(http)
-                repeat(2) { assertEquals(DomainResult.Failure(DomainError.InvalidResponse), repo.generate(selectedIds)) }
+                repeat(3) { assertEquals(DomainResult.Failure(DomainError.InvalidResponse), repo.generate(selectedIds)) }
             }
         }
 

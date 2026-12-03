@@ -7,6 +7,7 @@ plugins {
     alias(libs.plugins.ksp)
 }
 
+val networkSmoke = providers.gradleProperty("networkSmoke").map { it == "true" }.orElse(false)
 val backendOverride = providers.gradleProperty("cocktailmaster.backendUrl")
 
 android {
@@ -30,7 +31,12 @@ android {
         buildConfigField("String", "BACKEND_OVERRIDE", "null")
     }
     testOptions {
-        unitTests.all { it.useJUnitPlatform() }
+        unitTests.all { test ->
+            test.inputs.property("networkSmoke", networkSmoke)
+            test.useJUnitPlatform {
+                if (networkSmoke.get()) includeTags("network-smoke") else excludeTags("network-smoke")
+            }
+        }
     }
 }
 

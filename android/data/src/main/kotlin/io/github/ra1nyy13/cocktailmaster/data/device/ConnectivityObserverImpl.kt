@@ -5,7 +5,9 @@ import android.net.Network
 import android.net.NetworkCapabilities
 import io.github.ra1nyy13.cocktailmaster.domain.device.ConnectivityObserver
 import io.github.ra1nyy13.cocktailmaster.domain.device.ConnectivityStatus
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.buffer
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 
@@ -77,7 +79,11 @@ internal class ConnectivityObserverImpl(
                     close()
                     return@callbackFlow
                 }
-            emitCurrent()
-            awaitClose { unregister() }
-        }.distinctUntilChanged()
+            try {
+                emitCurrent()
+                awaitClose()
+            } finally {
+                unregister()
+            }
+        }.buffer(Channel.CONFLATED).distinctUntilChanged()
 }

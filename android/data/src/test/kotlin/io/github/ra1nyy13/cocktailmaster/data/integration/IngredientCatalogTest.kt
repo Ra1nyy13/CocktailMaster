@@ -5,17 +5,26 @@ import io.github.ra1nyy13.cocktailmaster.data.fixture.id
 import io.github.ra1nyy13.cocktailmaster.data.fixture.ingredient
 import io.github.ra1nyy13.cocktailmaster.data.fixture.page
 import io.github.ra1nyy13.cocktailmaster.data.remote.backend.api.IngredientApi
+import io.github.ra1nyy13.cocktailmaster.data.remote.backend.dto.IngredientDto
+import io.github.ra1nyy13.cocktailmaster.data.remote.backend.dto.IngredientPageDto
 import io.github.ra1nyy13.cocktailmaster.data.remote.network.NetworkExecutor
+import io.github.ra1nyy13.cocktailmaster.data.remote.network.networkJson
 import io.github.ra1nyy13.cocktailmaster.data.repository.IngredientCatalogRepositoryImpl
 import io.github.ra1nyy13.cocktailmaster.domain.error.DomainError
 import io.github.ra1nyy13.cocktailmaster.domain.error.DomainResult
 import io.github.ra1nyy13.cocktailmaster.domain.model.catalog.CatalogIngredient
 import io.github.ra1nyy13.cocktailmaster.domain.validation.InputValidationError
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.async
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
+import retrofit2.Response
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
 
 internal class IngredientCatalogTest {
@@ -136,6 +145,30 @@ internal class IngredientCatalogTest {
                 )
                 assertEquals(2, http.server.requestCount)
             }
+        }
+
+    @Test
+    fun cancellationAfterFirstPagePreventsNextCall() =
+        runTest {
+            var calls = 0
+            val api =
+                object : IngredientApi {
+                    override suspend fun page(
+                        limit: Int,
+                        offset: Long,
+                    ): Response<IngredientPageDto> {
+                        calls++
+                        val response = networkJson.decodeFromString<IngredientPageDto>(page(0, 2, ingredient()))
+                        currentCoroutineContext().cancel()
+                        return Response.success(response)
+                    }
+
+                    override suspend fun ingredient(id: String): Response<IngredientDto> = error("Unexpected detail call")
+                }
+            val catalog = IngredientCatalogRepositoryImpl(api, NetworkExecutor())
+            val load = async { catalog.getAll() }
+            assertFailsWith<CancellationException> { load.await() }
+            assertEquals(1, calls)
         }
 
     private fun repository(
