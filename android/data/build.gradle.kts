@@ -3,16 +3,32 @@ plugins {
     alias(libs.plugins.android.library)
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.serialization)
+    alias(libs.plugins.hilt)
+    alias(libs.plugins.ksp)
 }
 
+val backendOverride = providers.gradleProperty("cocktailmaster.backendUrl")
+
 android {
+    buildFeatures { buildConfig = true }
+    buildTypes {
+        debug {
+            backendOverride.orNull?.let { url ->
+                require(url.all { it.code in 33..126 && it != '"' && it != '\\' }) { "Некорректный символ в cocktailmaster.backendUrl" }
+                buildConfigField("String", "BACKEND_OVERRIDE", "\"$url\"")
+            }
+        }
+    }
     namespace = "io.github.ra1nyy13.cocktailmaster.data"
     compileSdk = 36
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    defaultConfig { minSdk = 26 }
+    defaultConfig {
+        minSdk = 26
+        buildConfigField("String", "BACKEND_OVERRIDE", "null")
+    }
     testOptions {
         unitTests.all { it.useJUnitPlatform() }
     }
@@ -20,6 +36,8 @@ android {
 
 dependencies {
     implementation(project(":domain"))
+    implementation(libs.hilt.android)
+    ksp(libs.hilt.compiler)
     implementation(libs.retrofit.core)
     implementation(libs.retrofit.serialization)
     implementation(platform(libs.okhttp.bom))
