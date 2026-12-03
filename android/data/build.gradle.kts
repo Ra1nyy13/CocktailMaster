@@ -2,6 +2,7 @@ plugins {
     alias(libs.plugins.ktlint)
     alias(libs.plugins.android.library)
     alias(libs.plugins.kotlin.android)
+    alias(libs.plugins.serialization)
 }
 
 android {
@@ -12,10 +13,28 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     defaultConfig { minSdk = 26 }
+    testOptions {
+        unitTests.all { it.useJUnitPlatform() }
+    }
 }
 
 dependencies {
     implementation(project(":domain"))
+    implementation(libs.retrofit.core)
+    implementation(libs.retrofit.serialization)
+    implementation(platform(libs.okhttp.bom))
+    implementation(libs.okhttp.core)
+    implementation(libs.okhttp.logging)
+    implementation(libs.serialization.json)
+
+    testImplementation(libs.okhttp.mockwebserver)
+    testImplementation(platform(libs.junit.bom))
+    testImplementation(libs.kotlin.test.junit5)
+    testImplementation(libs.junit.jupiter.params)
+    testImplementation(libs.coroutines.test)
+    testImplementation(libs.turbine)
+    testRuntimeOnly(libs.junit.jupiter.engine)
+    testRuntimeOnly(libs.junit.platform.launcher)
 }
 
 kotlin {

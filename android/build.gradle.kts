@@ -1,4 +1,5 @@
 plugins {
+    alias(libs.plugins.serialization) apply false
     alias(libs.plugins.ktlint) apply false
     alias(libs.plugins.hilt) apply false
     alias(libs.plugins.ksp) apply false
