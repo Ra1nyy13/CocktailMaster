@@ -22,10 +22,13 @@ internal class ConnectivityTest {
             val source = FakeConnectivity()
             ConnectivityObserverImpl(source).observeConnectivity().test {
                 assertEquals(ConnectivityStatus.UNKNOWN, awaitItem())
-                source.change(ConnectivityStatus.AVAILABLE)
+                source.available(WIFI)
+                source.capabilities(WIFI, ConnectivityStatus.AVAILABLE)
                 assertEquals(ConnectivityStatus.AVAILABLE, awaitItem())
-                source.change(ConnectivityStatus.AVAILABLE)
-                source.change(ConnectivityStatus.UNAVAILABLE)
+                source.capabilities(WIFI, ConnectivityStatus.AVAILABLE)
+                testScheduler.runCurrent()
+                expectNoEvents()
+                source.capabilities(WIFI, ConnectivityStatus.UNAVAILABLE)
                 assertEquals(ConnectivityStatus.UNAVAILABLE, awaitItem())
                 cancelAndIgnoreRemainingEvents()
             }
@@ -33,13 +36,72 @@ internal class ConnectivityTest {
         }
 
     @Test
+    fun keepsNewDefaultNetworkDuringHandover() =
+        runTest {
+            val source = FakeConnectivity(ConnectivitySnapshot(WIFI, ConnectivityStatus.AVAILABLE))
+            ConnectivityObserverImpl(source).observeConnectivity().test {
+                assertEquals(ConnectivityStatus.AVAILABLE, awaitItem())
+                source.available(MOBILE)
+                source.capabilities(WIFI, ConnectivityStatus.UNAVAILABLE)
+                source.lost(WIFI)
+                source.capabilities(MOBILE, ConnectivityStatus.AVAILABLE)
+                testScheduler.runCurrent()
+                expectNoEvents()
+                source.lost(MOBILE)
+                assertEquals(ConnectivityStatus.UNAVAILABLE, awaitItem())
+            }
+        }
+
+    @Test
+    fun ignoresInitialSnapshotWhenNewerCapabilitiesArriveDuringRead() =
+        runTest {
+            val source =
+                FakeConnectivity(ConnectivitySnapshot(null, ConnectivityStatus.UNAVAILABLE)) {
+                    available(MOBILE)
+                    capabilities(MOBILE, ConnectivityStatus.AVAILABLE)
+                }
+            ConnectivityObserverImpl(source).observeConnectivity().test {
+                assertEquals(ConnectivityStatus.AVAILABLE, awaitItem())
+                expectNoEvents()
+            }
+        }
+
+    @Test
+    fun awaitsCapabilitiesInsteadOfPublishingSnapshotOfOldNetwork() =
+        runTest {
+            val source =
+                FakeConnectivity(ConnectivitySnapshot(WIFI, ConnectivityStatus.AVAILABLE)) {
+                    available(MOBILE)
+                }
+            ConnectivityObserverImpl(source).observeConnectivity().test {
+                expectNoEvents()
+                source.capabilities(MOBILE, ConnectivityStatus.UNAVAILABLE)
+                assertEquals(ConnectivityStatus.UNAVAILABLE, awaitItem())
+            }
+        }
+
+    @Test
+    fun ignoresInitialSnapshotWhenDefaultNetworkIsLostDuringRead() =
+        runTest {
+            val source =
+                FakeConnectivity(ConnectivitySnapshot(WIFI, ConnectivityStatus.AVAILABLE)) {
+                    available(WIFI)
+                    lost(WIFI)
+                }
+            ConnectivityObserverImpl(source).observeConnectivity().test {
+                assertEquals(ConnectivityStatus.UNAVAILABLE, awaitItem())
+                expectNoEvents()
+            }
+        }
+
+    @Test
     fun representsMissingPermissionAsUnknown() =
         runTest {
             val source =
-                object : ConnectivitySource {
-                    override fun current(): ConnectivityStatus = error("unexpected")
+                object : ConnectivitySource<String> {
+                    override fun current(): ConnectivitySnapshot<String> = error("unexpected")
 
-                    override fun register(onChange: () -> Unit): () -> Unit = throw SecurityException()
+                    override fun register(listener: DefaultNetworkListener<String>): () -> Unit = throw SecurityException()
                 }
             ConnectivityObserverImpl(source).observeConnectivity().test {
                 assertEquals(ConnectivityStatus.UNKNOWN, awaitItem())
@@ -48,19 +110,32 @@ internal class ConnectivityTest {
         }
 }
 
-private class FakeConnectivity : ConnectivitySource {
-    var listener: (() -> Unit)? = null
-    private var status = ConnectivityStatus.UNKNOWN
+private const val WIFI = "wifi"
+private const val MOBILE = "mobile"
 
-    override fun current() = status
+private class FakeConnectivity(
+    private val initial: ConnectivitySnapshot<String> = ConnectivitySnapshot(null, ConnectivityStatus.UNKNOWN),
+    private val duringRead: FakeConnectivity.() -> Unit = {},
+) : ConnectivitySource<String> {
+    var listener: DefaultNetworkListener<String>? = null
+        private set
 
-    override fun register(onChange: () -> Unit): () -> Unit {
-        listener = onChange
-        return { listener = null }
+    override fun current(): ConnectivitySnapshot<String> {
+        duringRead()
+        return initial
     }
 
-    fun change(value: ConnectivityStatus) {
-        status = value
-        listener?.invoke()
+    override fun register(listener: DefaultNetworkListener<String>): () -> Unit {
+        this.listener = listener
+        return { this.listener = null }
     }
+
+    fun available(network: String) = checkNotNull(listener).onAvailable(network)
+
+    fun capabilities(
+        network: String,
+        status: ConnectivityStatus,
+    ) = checkNotNull(listener).onCapabilitiesChanged(network, status)
+
+    fun lost(network: String) = checkNotNull(listener).onLost(network)
 }
