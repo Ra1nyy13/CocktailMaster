@@ -1,5 +1,6 @@
 package io.github.ra1nyy13.cocktailmaster.data.remote.network
 
+import io.github.ra1nyy13.cocktailmaster.data.installation.InstallationIdWriteException
 import io.github.ra1nyy13.cocktailmaster.data.remote.backend.dto.BackendErrorDto
 import io.github.ra1nyy13.cocktailmaster.data.remote.backend.dto.ErrorResponseDto
 import io.github.ra1nyy13.cocktailmaster.domain.error.DomainError
@@ -51,6 +52,7 @@ internal class NetworkErrorMapper(
 
     fun transport(error: IOException): DomainError =
         when (error) {
+            is InstallationIdWriteException -> DomainError.Storage
             is UnknownHostException, is ConnectException, is NoRouteToHostException -> DomainError.NetworkUnavailable
             is SocketTimeoutException -> DomainError.Timeout
             is InterruptedIOException -> if (error.message == "timeout") DomainError.Timeout else DomainError.Unexpected
