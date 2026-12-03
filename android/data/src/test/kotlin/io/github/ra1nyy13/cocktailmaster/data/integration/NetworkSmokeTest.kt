@@ -10,67 +10,71 @@ import io.github.ra1nyy13.cocktailmaster.data.remote.network.retrofit
 import io.github.ra1nyy13.cocktailmaster.data.repository.CocktailCatalogRepositoryImpl
 import io.github.ra1nyy13.cocktailmaster.data.repository.IngredientCatalogRepositoryImpl
 import io.github.ra1nyy13.cocktailmaster.domain.error.DomainResult
-import io.github.ra1nyy13.cocktailmaster.domain.model.catalog.CatalogIngredient
-import io.github.ra1nyy13.cocktailmaster.domain.model.catalog.CocktailPreview
 import io.github.ra1nyy13.cocktailmaster.domain.model.identity.InternalId
-import io.github.ra1nyy13.cocktailmaster.domain.model.recipe.ImportedRecipe
 import io.github.ra1nyy13.cocktailmaster.domain.model.recipe.RecipeSource
 import io.github.ra1nyy13.cocktailmaster.domain.usecase.catalog.GetExternalRecipeUseCase
 import kotlinx.coroutines.runBlocking
+import okhttp3.OkHttpClient
 import org.junit.jupiter.api.Tag
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 @Tag("network-smoke")
 internal class NetworkSmokeTest {
-    @Test
-    fun readsAndMapsRealCatalogs() =
-        runBlocking {
-            val config = NetworkConfig()
-            val factory = HttpClientFactory()
-            val backend = factory.create(HttpClientRole.CATALOG)
-            val external = factory.create(HttpClientRole.COCKTAIL_DB)
-            val executor = NetworkExecutor()
-            try {
-                val ingredients =
-                    IngredientCatalogRepositoryImpl(
-                        retrofit(config.backendUrl, backend).create(IngredientApi::class.java),
-                        executor,
-                    )
-                val cocktails =
-                    CocktailCatalogRepositoryImpl(
-                        retrofit(config.cocktailDbUrl, external).create(CocktailDbApi::class.java),
-                        executor,
-                    )
-                val items = assertIs<DomainResult.Success<List<CatalogIngredient>>>(ingredients.getAll()).data
-                assertTrue(items.isNotEmpty())
-                val first = items.first()
-                assertNotNull(InternalId.canonical(first.id))
-                assertTrue(first.category.code.isNotBlank())
+    private val config = NetworkConfig()
+    private val network = NetworkExecutor()
 
-                val search = cocktails.searchByName("Mojito")
-                val previews =
-                    when (search) {
-                        is DomainResult.Success -> search.data
-                        is DomainResult.Failure -> error("TheCocktailDB search: ${search.error}")
-                    }
+    @Test
+    fun readsBackendCatalog() =
+        runBlocking {
+            withClient(HttpClientRole.CATALOG) { client ->
+                val api = retrofit(config.backendUrl, client).create(IngredientApi::class.java)
+                val items = requireSuccess("Backend catalog", IngredientCatalogRepositoryImpl(api, network).getAll())
+                assertTrue(items.isNotEmpty())
+                assertTrue(items.all { InternalId.canonical(it.id) != null && it.category.code.isNotBlank() })
+                println("Backend ingredients: ${items.size}")
+            }
+        }
+
+    @Test
+    fun readsExternalSearchLookupAndFeatured() =
+        runBlocking {
+            withClient(HttpClientRole.COCKTAIL_DB) { client ->
+                val api = retrofit(config.cocktailDbUrl, client).create(CocktailDbApi::class.java)
+                val cocktails = CocktailCatalogRepositoryImpl(api, network)
+                val previews = requireSuccess("TheCocktailDB search", cocktails.searchByName("Mojito"))
                 val preview = assertNotNull(previews.firstOrNull { it.name.equals("Mojito", ignoreCase = true) })
-                val detail = GetExternalRecipeUseCase(cocktails)(preview.id)
-                val imported = assertIs<DomainResult.Success<ImportedRecipe>>(detail).data.recipe
+                val imported = requireSuccess("TheCocktailDB lookup", GetExternalRecipeUseCase(cocktails)(preview.id)).recipe
                 assertEquals(RecipeSource.THECOCKTAILDB, imported.source)
                 assertEquals(preview.id, imported.sourceRecipeId)
-                val featured = assertIs<DomainResult.Success<List<CocktailPreview>>>(cocktails.getFeatured()).data
+                val featured = requireSuccess("TheCocktailDB featured", cocktails.getFeatured())
                 assertTrue(featured.size in 1..12)
-                println("Backend ingredients: ${items.size}; TheCocktailDB search: ${previews.size}; featured: ${featured.size}")
-            } finally {
-                listOf(backend, external).forEach {
-                    it.dispatcher.cancelAll()
-                    it.connectionPool.evictAll()
-                    it.dispatcher.executorService.shutdown()
-                }
+                println("TheCocktailDB search: ${previews.size}; featured: ${featured.size}")
             }
+        }
+
+    private inline fun withClient(
+        role: HttpClientRole,
+        block: (OkHttpClient) -> Unit,
+    ) {
+        val client = HttpClientFactory(::println).create(role)
+        try {
+            block(client)
+        } finally {
+            client.dispatcher.cancelAll()
+            client.connectionPool.evictAll()
+            client.dispatcher.executorService.shutdown()
+        }
+    }
+
+    private fun <T> requireSuccess(
+        operation: String,
+        result: DomainResult<T>,
+    ): T =
+        when (result) {
+            is DomainResult.Success -> result.data
+            is DomainResult.Failure -> error("$operation: ${result.error}")
         }
 }
