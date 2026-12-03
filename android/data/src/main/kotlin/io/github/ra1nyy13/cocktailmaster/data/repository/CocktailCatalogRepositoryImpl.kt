@@ -1,0 +1,42 @@
+package io.github.ra1nyy13.cocktailmaster.data.repository
+
+import io.github.ra1nyy13.cocktailmaster.data.mapper.CocktailDbMapper
+import io.github.ra1nyy13.cocktailmaster.data.mapper.toDomain
+import io.github.ra1nyy13.cocktailmaster.data.remote.cocktaildb.api.CocktailDbApi
+import io.github.ra1nyy13.cocktailmaster.data.remote.network.NetworkExecutor
+import io.github.ra1nyy13.cocktailmaster.data.remote.network.expectPayload
+import io.github.ra1nyy13.cocktailmaster.domain.error.DomainResult
+import io.github.ra1nyy13.cocktailmaster.domain.model.catalog.CocktailPreview
+import io.github.ra1nyy13.cocktailmaster.domain.model.recipe.CocktailRecipe
+import io.github.ra1nyy13.cocktailmaster.domain.repository.CocktailCatalogRepository
+
+internal class CocktailCatalogRepositoryImpl(
+    private val api: CocktailDbApi,
+    private val network: NetworkExecutor,
+    private val mapper: CocktailDbMapper = CocktailDbMapper(),
+) : CocktailCatalogRepository {
+    override suspend fun searchByName(query: String): DomainResult<List<CocktailPreview>> =
+        network.execute(request = { api.searchByName(query) }) { body -> body.drinks.orEmpty().map { it.toDomain() } }
+
+    override suspend fun searchByIngredient(ingredient: String): DomainResult<List<CocktailPreview>> =
+        network.execute(request = { api.searchByIngredient(ingredient) }) { body -> body.drinks.orEmpty().map { it.toDomain() } }
+
+    override suspend fun getDetails(sourceRecipeId: String): DomainResult<CocktailRecipe?> =
+        network.execute(request = { api.details(sourceRecipeId) }) { body ->
+            val recipes = body.drinks.orEmpty()
+            expectPayload(recipes.size <= 1)
+            recipes.singleOrNull()?.let { dto ->
+                expectPayload(dto.id == sourceRecipeId)
+                mapper.details(dto)
+            }
+        }
+
+    override suspend fun getFeatured(): DomainResult<List<CocktailPreview>> =
+        network.execute(request = { api.byCategory("Cocktail") }) { body ->
+            body.drinks
+                .orEmpty()
+                .map { it.toDomain() }
+                .distinctBy { it.id }
+                .take(12)
+        }
+}
