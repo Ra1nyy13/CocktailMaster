@@ -3,6 +3,7 @@ package io.github.ra1nyy13.cocktailmaster.domain.usecase.catalog
 import io.github.ra1nyy13.cocktailmaster.domain.error.DomainError
 import io.github.ra1nyy13.cocktailmaster.domain.error.DomainResult
 import io.github.ra1nyy13.cocktailmaster.domain.error.invalidInput
+import io.github.ra1nyy13.cocktailmaster.domain.model.catalog.AlcoholFilter
 import io.github.ra1nyy13.cocktailmaster.domain.model.catalog.CocktailPreview
 import io.github.ra1nyy13.cocktailmaster.domain.model.catalog.SearchMode
 import io.github.ra1nyy13.cocktailmaster.domain.model.ingredient.IngredientOrigin
@@ -60,5 +61,6 @@ class GetFeaturedCocktailsUseCase(
     private val repository: CocktailCatalogRepository,
 ) {
     /** Возвращает начальную подборку или ошибку источника. */
-    suspend operator fun invoke(): DomainResult<List<CocktailPreview>> = repository.getFeatured()
+    suspend operator fun invoke(filter: AlcoholFilter = AlcoholFilter.ALL): DomainResult<List<CocktailPreview>> =
+        repository.getFeatured(filter)
 }

@@ -14,6 +14,18 @@ sealed interface InputValidationError : ValidationIssue {
     /** В строке поиска нет содержательных символов. */
     data object BlankQuery : InputValidationError
 
+    /** Сервер отклонил параметры запроса. */
+    data object InvalidServerRequest : InputValidationError
+
+    /** Сервер отклонил выбор ингредиентов без привязки к конкретной строке. */
+    data object InvalidIngredientSelection : InputValidationError
+
+    /** Выбранный ингредиент исчез из каталога, с доступной привязкой к исходному запросу. */
+    data class UnknownSelectedIngredient(
+        val index: Int? = null,
+        val ingredientId: String? = null,
+    ) : InputValidationError
+
     /** Количество выбранных ингредиентов выходит за пределы 2–8. */
     data class InvalidSelectionSize(
         val count: Int,

@@ -36,4 +36,18 @@ jobs:
         run: sdkmanager "platforms;android-36" "build-tools;35.0.0"
 
       - name: Check and build Android
-        run: ./gradlew --no-daemon ktlintCheck :domain:check :app:lintDebug :app:assembleDebug
+        run: >-
+          ./gradlew --no-daemon ktlintCheck :domain:check :data:testDebugUnitTest
+          :data:lintDebug :app:lintDebug :app:assembleDebug
+
+      - name: Upload Android test reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: android-test-reports
+          path: |
+            android/domain/build/reports/tests/test/
+            android/domain/build/test-results/test/
+            android/data/build/reports/tests/testDebugUnitTest/
+            android/data/build/test-results/testDebugUnitTest/
+          retention-days: 7

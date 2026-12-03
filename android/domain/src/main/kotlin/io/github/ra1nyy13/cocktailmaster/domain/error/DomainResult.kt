@@ -39,6 +39,11 @@ sealed interface DomainError {
     /** Сервис временно недоступен. */
     data object ServiceUnavailable : DomainError
 
+    /** Сервис временно недоступен и рекомендует выдержать задержку в секундах. */
+    data class ServiceUnavailableWithRetry(
+        val retryAfterSeconds: Long,
+    ) : DomainError
+
     /** Ответ источника нарушает доменный контракт. */
     data object InvalidResponse : DomainError
 
