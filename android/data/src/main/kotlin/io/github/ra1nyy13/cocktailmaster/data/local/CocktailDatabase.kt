@@ -5,7 +5,7 @@ import androidx.room.RoomDatabase
 
 @Database(
     entities = [RecipeEntity::class, RecipeIngredientEntity::class, PreparationStepEntity::class],
-    version = 1,
+    version = 2,
     exportSchema = true,
 )
 internal abstract class CocktailDatabase : RoomDatabase() {

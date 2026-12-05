@@ -8,7 +8,10 @@ import androidx.room.PrimaryKey
 
 @Entity(
     tableName = "recipes",
-    indices = [Index(value = ["source", "source_recipe_id"], unique = true)],
+    indices = [
+        Index(value = ["source", "source_recipe_id"], unique = true),
+        Index(value = ["saved_at", "id"], orders = [Index.Order.DESC, Index.Order.ASC]),
+    ],
 )
 internal data class RecipeEntity(
     @PrimaryKey @ColumnInfo(collate = ColumnInfo.NOCASE) val id: String,
