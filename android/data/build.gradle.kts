@@ -31,7 +31,13 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "BACKEND_OVERRIDE", "null")
     }
-    sourceSets.getByName("androidTest").assets.srcDir("schemas")
+    sourceSets {
+        getByName("test").java.srcDir("src/localTestFixtures/kotlin")
+        getByName("androidTest") {
+            java.srcDir("src/localTestFixtures/kotlin")
+            assets.srcDir("schemas")
+        }
+    }
     testOptions {
         unitTests.all { test ->
             test.inputs.property("networkSmoke", networkSmoke)
@@ -74,7 +80,12 @@ dependencies {
 }
 
 ksp {
-    arg("room.schemaLocation", layout.projectDirectory.dir("schemas").asFile.path)
+    arg(
+        "room.schemaLocation",
+        layout.projectDirectory
+            .dir("schemas")
+            .asFile.path,
+    )
 }
 
 kotlin {
