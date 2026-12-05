@@ -38,7 +38,7 @@ jobs:
       - name: Check and build Android
         run: >-
           ./gradlew --no-daemon ktlintCheck :domain:check :data:testDebugUnitTest
-          :data:lintDebug :app:lintDebug :app:assembleDebug
+          :app:testDebugUnitTest :data:lintDebug :app:lintDebug :app:assembleDebug
 
       - name: Upload Android test reports
         if: always()
@@ -50,4 +50,53 @@ jobs:
             android/domain/build/test-results/test/
             android/data/build/reports/tests/testDebugUnitTest/
             android/data/build/test-results/testDebugUnitTest/
+            android/app/build/reports/tests/testDebugUnitTest/
+            android/app/build/test-results/testDebugUnitTest/
+          retention-days: 7
+
+  room-instrumented:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: gradle/actions/setup-gradle@v6
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v4
+
+      - name: Install Android SDK packages
+        run: sdkmanager "platforms;android-36" "build-tools;35.0.0"
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Run Room instrumentation tests
+        uses: ReactiveCircus/android-emulator-runner@e89f39f1abbbd05b1113a29cf4db69e7540cae5a # v2.37.0
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          working-directory: android
+          script: ./gradlew --no-daemon :data:connectedDebugAndroidTest
+
+      - name: Upload Room test reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: room-instrumentation-reports
+          path: |
+            android/data/build/outputs/androidTest-results/connected/
+            android/data/build/reports/androidTests/connected/
           retention-days: 7
