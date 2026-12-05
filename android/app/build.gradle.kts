@@ -22,6 +22,7 @@ android {
         versionName = "0.1"
     }
     buildFeatures { compose = true }
+    testOptions.unitTests.all { it.useJUnitPlatform() }
 }
 
 dependencies {
@@ -30,12 +31,22 @@ dependencies {
     implementation(project(":domain"))
     implementation(project(":data"))
     implementation(libs.activity.compose)
+    implementation(libs.activity.ktx)
+    implementation(libs.lifecycle.runtime.compose)
+    implementation(libs.lifecycle.viewmodel.ktx)
     implementation(libs.compose.foundation)
     implementation(platform(libs.compose.bom))
     implementation(libs.material3)
     implementation(libs.ui)
     implementation(libs.tooling.preview)
     debugImplementation(libs.tooling.debug)
+
+    testImplementation(platform(libs.junit.bom))
+    testImplementation(libs.kotlin.test.junit5)
+    testImplementation(libs.coroutines.test)
+    testImplementation(libs.turbine)
+    testRuntimeOnly(libs.junit.jupiter.engine)
+    testRuntimeOnly(libs.junit.platform.launcher)
 }
 
 kotlin {

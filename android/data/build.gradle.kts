@@ -28,8 +28,10 @@ android {
     }
     defaultConfig {
         minSdk = 26
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "BACKEND_OVERRIDE", "null")
     }
+    sourceSets.getByName("androidTest").assets.srcDir("schemas")
     testOptions {
         unitTests.all { test ->
             test.inputs.property("networkSmoke", networkSmoke)
@@ -50,6 +52,16 @@ dependencies {
     implementation(libs.okhttp.core)
     implementation(libs.okhttp.logging)
     implementation(libs.serialization.json)
+    implementation(libs.room.runtime)
+    ksp(libs.room.compiler)
+    implementation(libs.datastore.preferences)
+
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.androidx.test.core)
+    androidTestImplementation(libs.androidx.test.junit)
+    androidTestImplementation(libs.room.testing)
+    androidTestImplementation(libs.coroutines.test)
+    androidTestImplementation(libs.turbine)
 
     testImplementation(libs.okhttp.mockwebserver)
     testImplementation(platform(libs.junit.bom))
@@ -59,6 +71,10 @@ dependencies {
     testImplementation(libs.turbine)
     testRuntimeOnly(libs.junit.jupiter.engine)
     testRuntimeOnly(libs.junit.platform.launcher)
+}
+
+ksp {
+    arg("room.schemaLocation", layout.projectDirectory.dir("schemas").asFile.path)
 }
 
 kotlin {
