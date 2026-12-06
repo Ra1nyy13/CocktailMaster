@@ -1,0 +1,194 @@
+package io.github.ra1nyy13.cocktailmaster.presentation.navigation
+
+import android.content.res.Configuration
+import android.os.Build
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationRail
+import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import io.github.ra1nyy13.cocktailmaster.R
+import io.github.ra1nyy13.cocktailmaster.domain.model.settings.AppSettings
+import io.github.ra1nyy13.cocktailmaster.presentation.SettingsUiState
+import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.button.ButtonKind
+import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.button.CocktailButton
+import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.navigation.CocktailBottomNavigation
+import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.navigation.MainDestination
+import io.github.ra1nyy13.cocktailmaster.presentation.ui.theme.Layout
+
+internal data class AppearanceActions(
+    val toggleTheme: () -> Unit,
+    val toggleColors: () -> Unit,
+    val retryRead: () -> Unit,
+)
+
+private enum class NavigationLayout { Bottom, Menu, Rail }
+
+@Composable
+internal fun usesWideLayout(): Boolean {
+    val config = LocalConfiguration.current
+    return config.orientation == Configuration.ORIENTATION_LANDSCAPE || config.screenWidthDp >= 600
+}
+
+@Composable
+internal fun PrimarySection(
+    current: MainDestination,
+    settings: SettingsUiState,
+    appearance: AppearanceActions,
+    onSection: (MainDestination) -> Unit,
+    showNavigation: Boolean = true,
+    content: @Composable () -> Unit,
+) {
+    val config = LocalConfiguration.current
+    val layout =
+        when {
+            config.smallestScreenWidthDp >= 600 && config.screenWidthDp >= 600 -> NavigationLayout.Rail
+            config.orientation == Configuration.ORIENTATION_LANDSCAPE -> NavigationLayout.Menu
+            else -> NavigationLayout.Bottom
+        }
+    Surface(color = MaterialTheme.colorScheme.background) {
+        Row(Modifier.fillMaxSize().safeDrawingPadding()) {
+            if (showNavigation && layout == NavigationLayout.Rail) {
+                NavigationRail(windowInsets = WindowInsets()) {
+                    MainDestination.entries.forEach { destination ->
+                        NavigationRailItem(
+                            selected = current == destination,
+                            onClick = { onSection(destination) },
+                            icon = { Icon(painterResource(destination.icon), null) },
+                            label = { Text(stringResource(destination.label)) },
+                        )
+                    }
+                }
+            }
+            Column(Modifier.weight(1f)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = Layout.space24).heightIn(min = Layout.space64),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        stringResource(R.string.app_name),
+                        color = MaterialTheme.colorScheme.primary,
+                        style = MaterialTheme.typography.labelMedium,
+                    )
+                    if (showNavigation) {
+                        AppearanceMenu(layout, current, settings, appearance, onSection)
+                    }
+                }
+                Box(Modifier.weight(1f).fillMaxWidth()) { content() }
+                if (showNavigation && layout == NavigationLayout.Bottom) {
+                    CocktailBottomNavigation(current, onSection)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AppearanceMenu(
+    layout: NavigationLayout,
+    current: MainDestination,
+    state: SettingsUiState,
+    actions: AppearanceActions,
+    onSection: (MainDestination) -> Unit,
+) {
+    var expanded by remember { mutableStateOf(false) }
+    val maxHeight = (LocalConfiguration.current.screenHeightDp.dp - Layout.space64).coerceAtLeast(Layout.touch)
+    Box {
+        if (layout == NavigationLayout.Menu) {
+            CocktailButton(stringResource(R.string.sections), { expanded = true }, kind = ButtonKind.Outline)
+        } else {
+            IconButton(onClick = { expanded = true }) {
+                Icon(painterResource(R.drawable.ic_appearance_menu), stringResource(R.string.appearance))
+            }
+        }
+        DropdownMenu(expanded, onDismissRequest = { expanded = false }, modifier = Modifier.heightIn(max = maxHeight)) {
+            if (layout == NavigationLayout.Menu) {
+                MainDestination.entries.forEach { destination ->
+                    DropdownMenuItem(
+                        text = { Text(stringResource(destination.label)) },
+                        onClick = {
+                            expanded = false
+                            onSection(destination)
+                        },
+                        modifier =
+                            if (current == destination) {
+                                Modifier.background(MaterialTheme.colorScheme.secondaryContainer)
+                            } else {
+                                Modifier
+                            },
+                    )
+                }
+                HorizontalDivider()
+            }
+            Text(
+                stringResource(R.string.appearance),
+                Modifier.padding(Layout.space12),
+                style = MaterialTheme.typography.titleSmall,
+            )
+            val settings = state.settings ?: AppSettings()
+            SettingItem(R.string.dark_theme, settings.darkTheme, state.canChange, actions.toggleTheme)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                SettingItem(R.string.dynamic_colors, settings.dynamicColors, state.canChange, actions.toggleColors)
+            }
+            if (state.readError != null || state.writeError != null) {
+                val message = if (state.readError != null) R.string.settings_read_error else R.string.settings_write_error
+                Text(stringResource(message), Modifier.padding(Layout.space12), color = MaterialTheme.colorScheme.error)
+            }
+            if (state.readError != null) {
+                DropdownMenuItem(text = { Text(stringResource(R.string.retry)) }, onClick = actions.retryRead)
+            }
+        }
+    }
+}
+
+@Composable
+private fun SettingItem(
+    label: Int,
+    checked: Boolean,
+    enabled: Boolean,
+    onToggle: () -> Unit,
+) {
+    DropdownMenuItem(
+        text = { Text(stringResource(label)) },
+        trailingIcon = { Switch(checked, onCheckedChange = null, enabled = enabled) },
+        enabled = enabled,
+        onClick = onToggle,
+    )
+}
+
+@Composable
+internal fun SectionPlaceholder(destination: MainDestination) {
+    Column(Modifier.padding(Layout.space24), verticalArrangement = Arrangement.spacedBy(Layout.space8)) {
+        Text(stringResource(destination.label), style = MaterialTheme.typography.headlineSmall)
+        Text(stringResource(R.string.section_placeholder))
+    }
+}
