@@ -32,8 +32,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.dp
 import io.github.ra1nyy13.cocktailmaster.R
 import io.github.ra1nyy13.cocktailmaster.domain.model.settings.AppSettings
@@ -55,7 +62,12 @@ private enum class NavigationLayout { Bottom, Menu, Rail }
 @Composable
 internal fun usesWideLayout(): Boolean {
     val config = LocalConfiguration.current
-    return config.orientation == Configuration.ORIENTATION_LANDSCAPE || config.screenWidthDp >= 600
+    val width =
+        with(LocalDensity.current) {
+            LocalWindowInfo.current.containerSize.width
+                .toDp()
+        }
+    return config.orientation == Configuration.ORIENTATION_LANDSCAPE || width >= 600.dp
 }
 
 @Composable
@@ -68,9 +80,14 @@ internal fun PrimarySection(
     content: @Composable () -> Unit,
 ) {
     val config = LocalConfiguration.current
+    val width =
+        with(LocalDensity.current) {
+            LocalWindowInfo.current.containerSize.width
+                .toDp()
+        }
     val layout =
         when {
-            config.smallestScreenWidthDp >= 600 && config.screenWidthDp >= 600 -> NavigationLayout.Rail
+            config.smallestScreenWidthDp >= 600 && width >= 600.dp -> NavigationLayout.Rail
             config.orientation == Configuration.ORIENTATION_LANDSCAPE -> NavigationLayout.Menu
             else -> NavigationLayout.Bottom
         }
@@ -121,7 +138,12 @@ private fun AppearanceMenu(
     onSection: (MainDestination) -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
-    val maxHeight = (LocalConfiguration.current.screenHeightDp.dp - Layout.space64).coerceAtLeast(Layout.touch)
+    val windowHeight =
+        with(LocalDensity.current) {
+            LocalWindowInfo.current.containerSize.height
+                .toDp()
+        }
+    val maxHeight = (windowHeight - Layout.space64).coerceAtLeast(Layout.touch)
     Box {
         if (layout == NavigationLayout.Menu) {
             CocktailButton(stringResource(R.string.sections), { expanded = true }, kind = ButtonKind.Outline)
@@ -180,6 +202,11 @@ private fun SettingItem(
     DropdownMenuItem(
         text = { Text(stringResource(label)) },
         trailingIcon = { Switch(checked, onCheckedChange = null, enabled = enabled) },
+        modifier =
+            Modifier.semantics {
+                role = Role.Switch
+                toggleableState = ToggleableState(checked)
+            },
         enabled = enabled,
         onClick = onToggle,
     )
