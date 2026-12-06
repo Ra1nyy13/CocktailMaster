@@ -4,6 +4,8 @@
     <string name="use_dark">Тёмная тема</string>
     <string name="dynamic_on">Включить системные цвета</string>
     <string name="dynamic_off">Отключить системные цвета</string>
+    <string name="settings_read_error">Не удалось загрузить настройки.</string>
+    <string name="settings_write_error">Не удалось сохранить настройку. Попробуйте переключить её ещё раз.</string>
     <string name="search_label">Поиск</string>
     <string name="clear_search">Очистить запрос</string>
     <string name="loading">Загрузка</string>
