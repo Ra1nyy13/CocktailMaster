@@ -99,7 +99,7 @@ jobs:
           disable-linux-hw-accel: 'false'
           emulator-options: -no-window -gpu swiftshader -no-snapshot -noaudio -no-boot-anim
           working-directory: android
-          script: ./gradlew --no-daemon :data:connectedDebugAndroidTest
+          script: ./gradlew --no-daemon :data:connectedDebugAndroidTest :app:connectedDebugAndroidTest
 
       - name: Upload Room test reports
         if: always()
@@ -109,4 +109,6 @@ jobs:
           path: |
             android/data/build/outputs/androidTest-results/connected/
             android/data/build/reports/androidTests/connected/
+            android/app/build/outputs/androidTest-results/connected/
+            android/app/build/reports/androidTests/connected/
           retention-days: 7
