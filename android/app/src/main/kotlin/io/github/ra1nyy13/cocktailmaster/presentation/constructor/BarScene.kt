@@ -3,7 +3,6 @@ package io.github.ra1nyy13.cocktailmaster.presentation.constructor
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
@@ -23,7 +22,7 @@ internal fun BarScene(
     selected: List<CatalogIngredient>,
     modifier: Modifier = Modifier,
 ) {
-    BoxWithConstraints(modifier.fillMaxWidth().aspectRatio(SCENE_RATIO).clip(MaterialTheme.shapes.large)) {
+    BoxWithConstraints(modifier.aspectRatio(SCENE_RATIO).clip(MaterialTheme.shapes.large)) {
         BarLamp(Modifier.matchParentSize())
         Image(painterResource(R.drawable.art_bar_glass), null, Modifier.matchParentSize(), contentScale = ContentScale.FillBounds)
         if (selected.size >= MIN_INGREDIENTS) {

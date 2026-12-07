@@ -107,7 +107,11 @@ internal fun PrimarySection(
             }
             Column(Modifier.weight(1f)) {
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = Layout.space24).heightIn(min = Layout.space64),
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = Layout.space24)
+                            .heightIn(min = if (layout == NavigationLayout.Menu) Layout.button else Layout.space64),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {

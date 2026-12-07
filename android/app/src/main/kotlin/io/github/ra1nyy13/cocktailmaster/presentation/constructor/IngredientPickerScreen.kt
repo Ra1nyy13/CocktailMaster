@@ -1,6 +1,7 @@
 package io.github.ra1nyy13.cocktailmaster.presentation.constructor
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -52,14 +53,15 @@ internal fun IngredientPickerScreen(
     actions: PickerCallbacks,
 ) {
     val keyboard = LocalSoftwareKeyboardController.current
+    val wide = usesWideLayout()
     Surface(color = MaterialTheme.colorScheme.background) {
         Column(Modifier.fillMaxSize().safeDrawingPadding()) {
             LazyColumn(
                 modifier = Modifier.weight(1f).fillMaxWidth().testTag(INGREDIENT_LIST_TAG),
-                contentPadding = PaddingValues(horizontal = Layout.space24, vertical = Layout.space12),
-                verticalArrangement = Arrangement.spacedBy(Layout.space8),
+                contentPadding = PaddingValues(horizontal = Layout.space24, vertical = if (wide) Layout.space4 else Layout.space12),
+                verticalArrangement = Arrangement.spacedBy(if (wide) Layout.space4 else Layout.space8),
             ) {
-                item("header") { PickerHeader(state.query, actions) }
+                item("header") { PickerHeader(state.query, actions, wide) }
                 if (state.categories.isNotEmpty()) {
                     item("categories") { Categories(state, actions.filter) }
                 }
@@ -116,23 +118,41 @@ internal fun IngredientPickerScreen(
                         IngredientTile(ingredient.name, true, { actions.toggle(ingredient) }, Modifier.fillMaxWidth(), compact = true)
                     }
                 }
-                if (state.atLimit) item("limit") { Message(R.string.bar_limit) }
             }
-            val label =
-                if (state.selected.isEmpty()) {
-                    stringResource(R.string.pick_ingredients)
-                } else {
-                    stringResource(R.string.picker_done, state.selected.size)
-                }
-            CocktailButton(
-                label,
+            PickerFooter(
+                state,
+                wide,
                 {
                     keyboard?.hide()
                     actions.close()
                 },
-                Modifier.fillMaxWidth().padding(horizontal = Layout.space24, vertical = Layout.space8),
-                enabled = state.selected.isNotEmpty(),
             )
+        }
+    }
+}
+
+@Composable
+private fun PickerFooter(
+    state: ConstructorUiState,
+    wide: Boolean,
+    close: () -> Unit,
+) {
+    val label =
+        if (state.selected.isEmpty()) {
+            stringResource(R.string.pick_ingredients)
+        } else {
+            stringResource(R.string.picker_done, state.selected.size)
+        }
+    val modifier = Modifier.fillMaxWidth().padding(horizontal = Layout.space24, vertical = Layout.space8)
+    if (wide && state.atLimit) {
+        Row(modifier, horizontalArrangement = Arrangement.spacedBy(Layout.space12), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.weight(1f)) { Message(R.string.bar_limit) }
+            CocktailButton(label, close, Modifier.weight(1f))
+        }
+    } else {
+        Column(modifier, verticalArrangement = Arrangement.spacedBy(Layout.space8)) {
+            if (state.atLimit) Message(R.string.bar_limit)
+            CocktailButton(label, close, Modifier.fillMaxWidth(), enabled = state.selected.isNotEmpty())
         }
     }
 }
@@ -141,9 +161,10 @@ internal fun IngredientPickerScreen(
 private fun PickerHeader(
     query: String,
     actions: PickerCallbacks,
+    wide: Boolean,
 ) {
     val keyboard = LocalSoftwareKeyboardController.current
-    if (usesWideLayout()) {
+    if (wide) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Layout.space12)) {
             PickerTitle()
             CocktailSearchField(query, actions.search, { keyboard?.hide() }, Modifier.weight(1f))

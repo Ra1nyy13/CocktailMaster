@@ -2,13 +2,17 @@ package io.github.ra1nyy13.cocktailmaster.presentation.constructor
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
@@ -48,14 +52,26 @@ internal fun ConstructorScreen(
     state: ConstructorUiState,
     actions: ConstructorCallbacks,
 ) {
-    val modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(Layout.space24)
+    val scroll = rememberScrollState()
     if (usesWideLayout()) {
-        Row(modifier, horizontalArrangement = Arrangement.spacedBy(Layout.space24)) {
-            ConstructorScene(state, Modifier.weight(0.45f))
-            ConstructorControls(state, actions, Modifier.weight(0.55f))
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            val sceneHeight = (maxHeight - Layout.space64).coerceAtLeast(Layout.space64)
+            Row(
+                Modifier
+                    .fillMaxSize()
+                    .verticalScroll(scroll)
+                    .padding(horizontal = Layout.space24, vertical = Layout.space8),
+                horizontalArrangement = Arrangement.spacedBy(Layout.space24),
+            ) {
+                ConstructorScene(state, Modifier.weight(0.45f), Modifier.heightIn(max = sceneHeight))
+                ConstructorControls(state, actions, Modifier.weight(0.55f), wide = true)
+            }
         }
     } else {
-        Column(modifier, verticalArrangement = Arrangement.spacedBy(Layout.space16)) {
+        Column(
+            Modifier.fillMaxSize().verticalScroll(scroll).padding(Layout.space24),
+            verticalArrangement = Arrangement.spacedBy(Layout.space16),
+        ) {
             ConstructorScene(state)
             ConstructorControls(state, actions)
         }
@@ -66,10 +82,11 @@ internal fun ConstructorScreen(
 private fun ConstructorScene(
     state: ConstructorUiState,
     modifier: Modifier = Modifier,
+    sceneModifier: Modifier = Modifier,
 ) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(Layout.space12)) {
         Text(stringResource(R.string.constructor_title), style = MaterialTheme.typography.headlineSmall)
-        BarScene(state.selected)
+        BarScene(state.selected, sceneModifier)
     }
 }
 
@@ -79,8 +96,15 @@ private fun ConstructorControls(
     state: ConstructorUiState,
     actions: ConstructorCallbacks,
     modifier: Modifier = Modifier,
+    wide: Boolean = false,
 ) {
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(Layout.space12)) {
+    val spacing =
+        when {
+            state.atLimit && wide -> Layout.space4
+            state.atLimit -> Layout.space8
+            else -> Layout.space12
+        }
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(spacing)) {
         val selected = state.selected
         if (selected.isEmpty()) {
             Text(stringResource(R.string.bar_empty_title), style = MaterialTheme.typography.titleLarge)
@@ -95,9 +119,16 @@ private fun ConstructorControls(
                     if (state.generationLocked) {
                         Text(ingredient.name, Modifier.padding(Layout.space8))
                     } else {
-                        TextButton(onClick = { actions.remove(ingredient.id) }) {
+                        TextButton(
+                            onClick = { actions.remove(ingredient.id) },
+                            contentPadding = PaddingValues(horizontal = Layout.space4, vertical = Layout.space4),
+                        ) {
                             Text(ingredient.name)
-                            Icon(painterResource(R.drawable.ic_clear), stringResource(R.string.remove_ingredient, ingredient.name))
+                            Icon(
+                                painterResource(R.drawable.ic_clear),
+                                stringResource(R.string.remove_ingredient, ingredient.name),
+                                Modifier.size(Layout.space16),
+                            )
                         }
                     }
                 }
