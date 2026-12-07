@@ -3,6 +3,7 @@ package io.github.ra1nyy13.cocktailmaster.presentation.constructor
 import androidx.lifecycle.viewModelScope
 import io.github.ra1nyy13.cocktailmaster.domain.error.DomainError
 import io.github.ra1nyy13.cocktailmaster.domain.error.DomainResult
+import io.github.ra1nyy13.cocktailmaster.domain.model.catalog.CatalogIngredient
 import io.github.ra1nyy13.cocktailmaster.domain.model.recipe.CocktailRecipe
 import io.github.ra1nyy13.cocktailmaster.domain.validation.InputValidationError
 import kotlinx.coroutines.CompletableDeferred
@@ -207,6 +208,68 @@ internal class ConstructorViewModelTest {
             assertFalse(state.canGenerate)
             model.toggleIngredient(ingredientList.first())
             assertTrue(state.unavailableSelection.isEmpty())
+        }
+
+    @Test
+    fun keepsMissingSelectionDuringReloadAndErrorUntilCatalogConfirmsItsReturn() =
+        runTest(dispatcher) {
+            openWithSelection()
+            val missing = ingredientList.first()
+            fixture.load = { DomainResult.Success(ingredientList.drop(1)) }
+            model.reloadCatalog()
+            runCurrent()
+            assertEquals(listOf(missing), state.unavailableSelection)
+
+            val refresh = CompletableDeferred<DomainResult<List<CatalogIngredient>>>()
+            fixture.load = { refresh.await() }
+            model.reloadCatalog()
+            runCurrent()
+            assertEquals(IngredientCatalogState.Loading, state.catalog)
+            assertEquals(listOf(missing), state.unavailableSelection)
+            assertFalse(state.canGenerate)
+            model.generate()
+            refresh.complete(DomainResult.Failure(DomainError.NetworkUnavailable))
+            runCurrent()
+            assertIs<IngredientCatalogState.Error>(state.catalog)
+            assertEquals(listOf(missing), state.unavailableSelection)
+            assertFalse(state.canGenerate)
+            model.generate()
+            runCurrent()
+            assertTrue(fixture.generations.isEmpty())
+
+            fixture.load = { DomainResult.Success(ingredientList) }
+            model.reloadCatalog()
+            runCurrent()
+            assertTrue(state.unavailableSelection.isEmpty())
+            assertTrue(state.canGenerate)
+            assertEquals(ingredientList.take(2), state.selected)
+            assertTrue(fixture.generations.isEmpty())
+        }
+
+    @Test
+    fun blocksConfirmedMissingIdFromGenerationResponseEvenWithCachedCatalog() =
+        runTest(dispatcher) {
+            openWithSelection()
+            val missing = ingredientList.first()
+            fixture.generate = {
+                DomainResult.Failure(
+                    DomainError.Validation(listOf(InputValidationError.UnknownSelectedIngredient(0, missing.id.uppercase()))),
+                )
+            }
+            model.generate()
+            runCurrent()
+            assertEquals(listOf(missing), state.unavailableSelection)
+            assertFalse(state.canGenerate)
+            assertFalse(missing in state.filteredIngredients)
+
+            model.generate()
+            runCurrent()
+            assertEquals(1, fixture.generations.size)
+            model.removeIngredient(missing.id)
+            model.toggleIngredient(missing)
+            model.toggleIngredient(ingredientList[2])
+            assertEquals(ingredientList.subList(1, 3), state.selected)
+            assertTrue(state.canGenerate)
         }
 
     @Test

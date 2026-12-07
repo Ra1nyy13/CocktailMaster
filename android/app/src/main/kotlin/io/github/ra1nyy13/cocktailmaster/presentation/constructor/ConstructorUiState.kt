@@ -42,23 +42,17 @@ internal data class ConstructorUiState(
     val categoryCode: String? = null,
     val generation: GenerationState = GenerationState.Idle,
     val sessionExpired: Boolean = false,
+    val unavailableIngredientIds: Set<String> = emptySet(),
 ) {
     private val catalogItems get() = (catalog as? IngredientCatalogState.Content)?.ingredients.orEmpty()
     val categories get() = catalogItems.map { it.category }.distinctBy { it.code }
     val filteredIngredients
         get() =
             catalogItems.filter {
-                (categoryCode == null || it.category.code == categoryCode) && it.name.contains(query.trim(), ignoreCase = true)
+                it.identity !in unavailableIngredientIds &&
+                    (categoryCode == null || it.category.code == categoryCode) && it.name.contains(query.trim(), ignoreCase = true)
             }
-    val unavailableSelection
-        get() =
-            when (catalog) {
-                is IngredientCatalogState.Content, IngredientCatalogState.Empty -> {
-                    val available = catalogItems.map { it.identity }.toSet()
-                    selected.filterNot { it.identity in available }
-                }
-                else -> emptyList()
-            }
+    val unavailableSelection get() = selected.filter { it.identity in unavailableIngredientIds }
     val generationLocked get() = generation is GenerationState.Running || generation is GenerationState.Ready
     val atLimit get() = selected.size >= MAX_INGREDIENTS
     val canGenerate

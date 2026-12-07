@@ -14,6 +14,7 @@ import io.github.ra1nyy13.cocktailmaster.domain.model.catalog.CatalogIngredient
 import io.github.ra1nyy13.cocktailmaster.domain.model.identity.InternalId
 import io.github.ra1nyy13.cocktailmaster.domain.usecase.constructor.GenerateRecipeUseCase
 import io.github.ra1nyy13.cocktailmaster.domain.usecase.constructor.GetIngredientsUseCase
+import io.github.ra1nyy13.cocktailmaster.domain.validation.InputValidationError
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
@@ -69,9 +70,15 @@ internal class ConstructorViewModel
                         is DomainResult.Failure -> IngredientCatalogState.Error(result.error)
                     }
                 state.update { current ->
+                    if (catalog is IngredientCatalogState.Error) return@update current.copy(catalog = catalog)
                     val available = (catalog as? IngredientCatalogState.Content)?.ingredients.orEmpty()
+                    val availableIds = available.mapNotNull { it.identity }.toSet()
                     val category = current.categoryCode?.takeIf { code -> available.any { it.category.code == code } }
-                    current.copy(catalog = catalog, categoryCode = category)
+                    current.copy(
+                        catalog = catalog,
+                        categoryCode = category,
+                        unavailableIngredientIds = current.selected.mapNotNull { it.identity }.toSet() - availableIds,
+                    )
                 }
             }
         }
@@ -88,7 +95,7 @@ internal class ConstructorViewModel
             val key = ingredient.identity ?: return
             if (current.isSelected(ingredient)) {
                 removeIngredient(ingredient.id)
-            } else if (!current.atLimit) {
+            } else if (!current.atLimit && key !in current.unavailableIngredientIds) {
                 val item = (current.catalog as? IngredientCatalogState.Content)?.ingredients?.firstOrNull { it.identity == key }
                 if (item != null) editSelection(current.selected + item)
             }
@@ -128,7 +135,7 @@ internal class ConstructorViewModel
                             val recipeId = sessions.save(result.data)
                             state.update { it.copy(generation = GenerationState.Ready(recipeId)) }
                         }
-                        is DomainResult.Failure -> publishFailure(result.error)
+                        is DomainResult.Failure -> publishFailure(result.error, ids)
                     }
                 }
         }
@@ -155,7 +162,10 @@ internal class ConstructorViewModel
             state.update { it.copy(sessionExpired = true) }
         }
 
-        private fun publishFailure(error: DomainError) {
+        private fun publishFailure(
+            error: DomainError,
+            requestedIds: List<String>,
+        ) {
             val retry =
                 when (error) {
                     is DomainError.RateLimited -> error.retryAfterSeconds ?: 0L
@@ -164,7 +174,22 @@ internal class ConstructorViewModel
                 }
             val now = clock.millis()
             retryDeadline = now + retry.coerceIn(0, (Long.MAX_VALUE - now) / 1000) * 1000
-            state.update { it.copy(generation = GenerationState.Failed(error, remainingSeconds())) }
+            val requestedKeys = requestedIds.map(InternalId::canonical)
+            val unavailable =
+                (error as? DomainError.Validation)
+                    ?.issues
+                    .orEmpty()
+                    .filterIsInstance<InputValidationError.UnknownSelectedIngredient>()
+                    .mapNotNull { issue ->
+                        val key = issue.ingredientId?.let(InternalId::canonical) ?: issue.index?.let(requestedKeys::getOrNull)
+                        key?.takeIf { it in requestedKeys }
+                    }
+            state.update {
+                it.copy(
+                    generation = GenerationState.Failed(error, remainingSeconds()),
+                    unavailableIngredientIds = it.unavailableIngredientIds + unavailable,
+                )
+            }
             cooldownJob?.cancel()
             if (remainingSeconds() > 0) {
                 cooldownJob =
