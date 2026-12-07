@@ -38,7 +38,7 @@ jobs:
       - name: Check and build Android
         run: >-
           ./gradlew --no-daemon ktlintCheck :domain:check :data:testDebugUnitTest
-          :app:testDebugUnitTest :data:lintDebug :app:lintDebug :app:assembleDebug
+          :app:testDebugUnitTest :data:lintDebug :app:lintDebug :app:assembleDebug :app:assembleRelease
 
       - name: Upload Android test reports
         if: always()
