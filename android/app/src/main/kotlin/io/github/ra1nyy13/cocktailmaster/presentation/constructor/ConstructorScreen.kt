@@ -1,6 +1,7 @@
 package io.github.ra1nyy13.cocktailmaster.presentation.constructor
 
 import androidx.annotation.StringRes
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -29,6 +30,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import io.github.ra1nyy13.cocktailmaster.R
 import io.github.ra1nyy13.cocktailmaster.domain.error.DomainError
 import io.github.ra1nyy13.cocktailmaster.domain.validation.InputValidationError
@@ -36,6 +38,7 @@ import io.github.ra1nyy13.cocktailmaster.presentation.navigation.usesWideLayout
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.button.ButtonKind
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.button.CocktailButton
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.theme.Layout
+import androidx.compose.ui.layout.Layout as ComposeLayout
 
 internal data class ConstructorCallbacks(
     val openPicker: () -> Unit = {},
@@ -56,6 +59,9 @@ internal fun ConstructorScreen(
     if (usesWideLayout()) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val sceneHeight = (maxHeight - Layout.space64).coerceAtLeast(Layout.space64)
+            // Счётчик, три ряда ингредиентов, две кнопки и интервалы между ними.
+            val wrappedSelectionHeight = Layout.space32 + Layout.touch * 3 + Layout.button * 2 + Layout.space4 * 3 + Layout.space8 * 2
+            val scrollIngredients = state.atLimit && maxHeight < wrappedSelectionHeight
             Row(
                 Modifier
                     .fillMaxSize()
@@ -64,8 +70,27 @@ internal fun ConstructorScreen(
                 horizontalArrangement = Arrangement.spacedBy(Layout.space24),
             ) {
                 ConstructorScene(state, Modifier.weight(0.45f), Modifier.heightIn(max = sceneHeight))
-                ConstructorControls(state, actions, Modifier.weight(0.55f), wide = true)
+                ConstructorControls(
+                    state,
+                    actions,
+                    Modifier.weight(0.55f),
+                    wide = true,
+                    scrollIngredients = scrollIngredients,
+                )
             }
+        }
+    } else if (state.atLimit) {
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            val verticalPadding = Layout.space16
+            FullPortraitConstructor(
+                state,
+                actions,
+                maxHeight - verticalPadding * 2,
+                Modifier
+                    .fillMaxSize()
+                    .verticalScroll(scroll)
+                    .padding(horizontal = Layout.space24, vertical = verticalPadding),
+            )
         }
     } else {
         Column(
@@ -79,24 +104,61 @@ internal fun ConstructorScreen(
 }
 
 @Composable
+private fun FullPortraitConstructor(
+    state: ConstructorUiState,
+    actions: ConstructorCallbacks,
+    viewportHeight: Dp,
+    modifier: Modifier,
+) {
+    ComposeLayout(
+        modifier = modifier,
+        content = {
+            ConstructorTitle()
+            BarScene(state.selected)
+            ConstructorControls(state, actions)
+        },
+    ) { (title, scene, controls), constraints ->
+        val loose = constraints.copy(minWidth = 0, minHeight = 0)
+        val heading = title.measure(loose)
+        val panel = controls.measure(loose)
+        val headingGap = Layout.space12.roundToPx()
+        val panelGap = Layout.space16.roundToPx()
+        val usedHeight = heading.height + headingGap + panelGap + panel.height
+        val artHeight = (viewportHeight.roundToPx() - usedHeight).coerceAtLeast((Layout.space64 + Layout.space16).roundToPx())
+        val bar = scene.measure(loose.copy(maxHeight = artHeight))
+
+        layout(constraints.maxWidth, (usedHeight + bar.height).coerceAtLeast(constraints.minHeight)) {
+            heading.placeRelative(0, 0)
+            bar.placeRelative((constraints.maxWidth - bar.width) / 2, heading.height + headingGap)
+            panel.placeRelative(0, heading.height + headingGap + bar.height + panelGap)
+        }
+    }
+}
+
+@Composable
 private fun ConstructorScene(
     state: ConstructorUiState,
     modifier: Modifier = Modifier,
     sceneModifier: Modifier = Modifier,
 ) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(Layout.space12)) {
-        Text(stringResource(R.string.constructor_title), style = MaterialTheme.typography.headlineSmall)
+        ConstructorTitle()
         BarScene(state.selected, sceneModifier)
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ConstructorTitle() {
+    Text(stringResource(R.string.constructor_title), style = MaterialTheme.typography.headlineSmall)
+}
+
 @Composable
 private fun ConstructorControls(
     state: ConstructorUiState,
     actions: ConstructorCallbacks,
     modifier: Modifier = Modifier,
     wide: Boolean = false,
+    scrollIngredients: Boolean = false,
 ) {
     val spacing =
         when {
@@ -114,25 +176,7 @@ private fun ConstructorControls(
                 stringResource(R.string.bar_selection, selected.size, MAX_INGREDIENTS),
                 style = MaterialTheme.typography.titleLarge,
             )
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(Layout.space4)) {
-                selected.forEach { ingredient ->
-                    if (state.generationLocked) {
-                        Text(ingredient.name, Modifier.padding(Layout.space8))
-                    } else {
-                        TextButton(
-                            onClick = { actions.remove(ingredient.id) },
-                            contentPadding = PaddingValues(horizontal = Layout.space4, vertical = Layout.space4),
-                        ) {
-                            Text(ingredient.name)
-                            Icon(
-                                painterResource(R.drawable.ic_clear),
-                                stringResource(R.string.remove_ingredient, ingredient.name),
-                                Modifier.size(Layout.space16),
-                            )
-                        }
-                    }
-                }
-            }
+            SelectedIngredients(state, actions.remove, scrollIngredients)
         }
         if (state.generationLocked) {
             Surface(shape = MaterialTheme.shapes.small, color = MaterialTheme.colorScheme.surfaceVariant) {
@@ -163,6 +207,40 @@ private fun ConstructorControls(
             val failure = state.generation as? GenerationState.Failed
             if (failure != null) GenerationFailure(failure, state.canGenerate, actions)
         }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun SelectedIngredients(
+    state: ConstructorUiState,
+    remove: (String) -> Unit,
+    scrollHorizontally: Boolean,
+) {
+    val ingredients: @Composable () -> Unit = {
+        state.selected.forEach { ingredient ->
+            if (state.generationLocked) {
+                Text(ingredient.name, Modifier.padding(Layout.space8))
+            } else {
+                TextButton(
+                    onClick = { remove(ingredient.id) },
+                    contentPadding = PaddingValues(horizontal = Layout.space4, vertical = Layout.space4),
+                ) {
+                    Text(ingredient.name)
+                    Icon(
+                        painterResource(R.drawable.ic_clear),
+                        stringResource(R.string.remove_ingredient, ingredient.name),
+                        Modifier.size(Layout.space16),
+                    )
+                }
+            }
+        }
+    }
+    val spacing = Arrangement.spacedBy(Layout.space4)
+    if (scrollHorizontally) {
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = spacing) { ingredients() }
+    } else {
+        FlowRow(horizontalArrangement = spacing) { ingredients() }
     }
 }
 

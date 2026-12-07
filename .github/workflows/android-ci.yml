@@ -111,4 +111,5 @@ jobs:
             android/data/build/reports/androidTests/connected/
             android/app/build/outputs/androidTest-results/connected/
             android/app/build/reports/androidTests/connected/
+            android/app/build/outputs/connected_android_test_additional_output/
           retention-days: 7

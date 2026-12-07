@@ -4,20 +4,29 @@ import android.content.pm.ActivityInfo
 import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.os.Build
+import android.util.Log
 import android.view.Choreographer
 import android.view.KeyEvent
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
@@ -31,6 +40,10 @@ import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -84,6 +97,7 @@ internal class ConstructorNavigationTest {
     private lateinit var nav: NavHostController
     private lateinit var displayedModel: ConstructorViewModel
     private var preferences by mutableStateOf(AppSettings())
+    private var maxContentHeight by mutableStateOf(Dp.Infinity)
 
     @Volatile
     private var orientation = Configuration.ORIENTATION_UNDEFINED
@@ -257,48 +271,67 @@ internal class ConstructorNavigationTest {
     }
 
     @Test
-    fun showsLimitAndKeepsDoneAccessibleWithEightIngredientsInBothOrientations() {
-        start()
-        openPicker()
-        val list = compose.onNodeWithTag(INGREDIENT_LIST_TAG)
-        ingredientList.take(8).forEach { ingredient ->
-            list.performScrollToNode(hasText(ingredient.name))
-            compose.onNodeWithText(ingredient.name).performClick()
-        }
-        val limit = compose.onNodeWithText("Выбрано 8 из 8. Уберите ингредиент, чтобы добавить другой.")
-        val doneButton = compose.onNodeWithText("Готово · выбрано 8")
-        val ninth = ingredientList.last().name
-        list.performScrollToNode(hasText(ninth))
-        compose.onNodeWithText(ninth).assertIsNotEnabled()
-        limit.assertIsDisplayed()
-        doneButton.assertIsDisplayed().assertIsEnabled()
-        list.performScrollToIndex(0)
-        capture("review-picker-eight-portrait")
-        done(8)
-        compose.onNodeWithText("Выбрано 8 из 8").assertIsDisplayed()
-        compose.onNodeWithText("Создать коктейль").assertIsDisplayed().assertIsEnabled()
-        capture("review-constructor-eight-portrait")
+    fun showsLimitAndKeepsDoneAccessibleWithEightIngredientsInBothOrientations() =
+        diagnoseFailure("eight-ingredients") {
+            start()
+            selectEight()
+            val list = compose.onNodeWithTag(INGREDIENT_LIST_TAG)
+            val limit = compose.onNodeWithText("Выбрано 8 из 8. Уберите ингредиент, чтобы добавить другой.")
+            val doneButton = compose.onNodeWithText("Готово · выбрано 8")
+            val ninth = ingredientList.last().name
+            list.performScrollToNode(hasText(ninth))
+            compose.onNodeWithText(ninth).assertIsNotEnabled()
+            limit.assertIsDisplayed()
+            doneButton.assertIsDisplayed().assertIsEnabled()
+            list.performScrollToIndex(0)
+            capture("review-picker-eight-portrait")
+            done(8)
+            compose.onNodeWithText("Выбрано 8 из 8").assertIsDisplayed()
+            assertGenerateVisible()
+            capture("review-constructor-eight-portrait")
 
-        rotate(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE, Configuration.ORIENTATION_LANDSCAPE)
-        compose.onNodeWithText("Выбрано 8 из 8").assertIsDisplayed()
-        compose.onNodeWithText("Создать коктейль").assertIsDisplayed().assertIsEnabled()
-        capture("review-constructor-eight-landscape")
-        compose.onNodeWithText("Добавить ингредиенты").performScrollTo()
-        openPicker()
-        list.performScrollToNode(hasText(ninth))
-        compose.onNodeWithText(ninth).assertIsNotEnabled()
-        limit.assertIsDisplayed()
-        doneButton.assertIsDisplayed().assertIsEnabled()
-        capture("review-picker-eight-landscape-scrolled")
-        list.performScrollToIndex(0)
-        capture("review-picker-eight-landscape")
-        val eighth = ingredientList[7].name
-        list.performScrollToNode(hasText(eighth))
-        compose.onNodeWithText(eighth).performClick()
-        limit.assertDoesNotExist()
-        done(7)
-        compose.runOnIdle { assertTrue(fixture.generations.isEmpty()) }
-    }
+            rotate(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE, Configuration.ORIENTATION_LANDSCAPE)
+            compose.onNodeWithText("Выбрано 8 из 8").assertIsDisplayed()
+            assertGenerateVisible()
+            capture("review-constructor-eight-landscape")
+            val lastRemove = compose.onNodeWithContentDescription("Убрать ингредиент: Ром").performScrollTo().assertIsDisplayed()
+            val removeNode = lastRemove.fetchSemanticsNode()
+            val touchHeight = with(removeNode.layoutInfo.density) { removeNode.touchBoundsInRoot.height.toDp() }
+            assertTrue("Remove button touch height: $touchHeight", touchHeight >= 48.dp)
+            compose.onNodeWithText("Добавить ингредиенты").performScrollTo()
+            openPicker()
+            list.performScrollToNode(hasText(ninth))
+            compose.onNodeWithText(ninth).assertIsNotEnabled()
+            limit.assertIsDisplayed()
+            doneButton.assertIsDisplayed().assertIsEnabled()
+            capture("review-picker-eight-landscape-scrolled")
+            list.performScrollToIndex(0)
+            capture("review-picker-eight-landscape")
+            val eighth = ingredientList[7].name
+            list.performScrollToNode(hasText(eighth))
+            compose.onNodeWithText(eighth).performClick()
+            limit.assertDoesNotExist()
+            done(7)
+            compose.runOnIdle { assertTrue(fixture.generations.isEmpty()) }
+        }
+
+    @Test
+    fun canScrollToGenerationWithEightIngredientsInACompactWindow() =
+        diagnoseFailure("compact-eight-ingredients") {
+            start()
+            selectEight()
+            done(8)
+            compose.runOnIdle { maxContentHeight = 360.dp }
+
+            val generate = compose.onNodeWithText("Создать коктейль")
+            generate.assertIsNotDisplayed()
+            generate.performScrollTo()
+            assertGenerateVisible()
+            capture("compact-constructor-after-scroll")
+            generate.performClick()
+            compose.onNodeWithText("Тестовый коктейль").assertIsDisplayed()
+            compose.runOnIdle { assertEquals(listOf(ingredientList.take(8).map { it.id }), fixture.generations) }
+        }
 
     @Test
     fun backgroundSuccessNavigatesOnceAndBackReleasesSession() {
@@ -393,21 +426,23 @@ internal class ConstructorNavigationTest {
                 orientation = current
             }
             CocktailMasterTheme(preferences.darkTheme, preferences.dynamicColors) {
-                AppNavigation(
-                    fixture.sessions,
-                    SettingsUiState(settings = preferences, loading = false),
-                    AppearanceActions(
-                        { preferences = preferences.copy(darkTheme = !preferences.darkTheme) },
-                        { preferences = preferences.copy(dynamicColors = !preferences.dynamicColors) },
-                        {},
-                    ),
-                    controller,
-                    constructorModel = { entry ->
-                        val model = viewModel<ConstructorViewModel>(viewModelStoreOwner = entry, factory = models)
-                        SideEffect { displayedModel = model }
-                        model
-                    },
-                )
+                Box(Modifier.heightIn(max = maxContentHeight).clipToBounds()) {
+                    AppNavigation(
+                        fixture.sessions,
+                        SettingsUiState(settings = preferences, loading = false),
+                        AppearanceActions(
+                            { preferences = preferences.copy(darkTheme = !preferences.darkTheme) },
+                            { preferences = preferences.copy(dynamicColors = !preferences.dynamicColors) },
+                            {},
+                        ),
+                        controller,
+                        constructorModel = { entry ->
+                            val model = viewModel<ConstructorViewModel>(viewModelStoreOwner = entry, factory = models)
+                            SideEffect { displayedModel = model }
+                            model
+                        },
+                    )
+                }
             }
         }
         scenario = ActivityScenario.launch(ConstructorTestActivity::class.java)
@@ -424,6 +459,27 @@ internal class ConstructorNavigationTest {
         compose.onNodeWithText("Джин").performClick()
         compose.onNodeWithText("Лайм").performClick()
         done(2)
+    }
+
+    private fun selectEight() {
+        openPicker()
+        val list = compose.onNodeWithTag(INGREDIENT_LIST_TAG)
+        ingredientList.take(8).forEach { ingredient ->
+            list.performScrollToNode(hasText(ingredient.name))
+            compose.onNodeWithText(ingredient.name).performClick()
+        }
+    }
+
+    private fun constructorViewport() =
+        compose
+            .onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange))
+            .getUnclippedBoundsInRoot()
+
+    private fun assertGenerateVisible() {
+        val generate = compose.onNodeWithText("Создать коктейль").assertIsDisplayed().assertIsEnabled()
+        val button = generate.getUnclippedBoundsInRoot()
+        val viewport = constructorViewport()
+        assertTrue("Generation button $button outside viewport $viewport", button.top >= viewport.top && button.bottom <= viewport.bottom)
     }
 
     private fun waitForRetrySeconds(seconds: Long) {
@@ -454,10 +510,61 @@ internal class ConstructorNavigationTest {
         compose.runOnIdle { assertTrue("Ожидался маршрут ${T::class.simpleName}", nav.currentDestination?.hasRoute<T>() == true) }
     }
 
-    private fun capture(fileName: String) {
+    private fun diagnoseFailure(
+        name: String,
+        test: () -> Unit,
+    ) {
+        runCatching(test).getOrElse { failure ->
+            runCatching {
+                val details = windowDetails()
+                Log.e("ConstructorNavigation", details)
+                failure.addSuppressed(AssertionError(details))
+                screenshotFolder().resolve("failure-$name.txt").writeText(details)
+            }.exceptionOrNull()?.let(failure::addSuppressed)
+            runCatching { capture("failure-$name", force = true) }.exceptionOrNull()?.let(failure::addSuppressed)
+            throw failure
+        }
+    }
+
+    private fun windowDetails(): String {
+        var window = "Activity unavailable"
+        if (::scenario.isInitialized) {
+            scenario.onActivity { activity ->
+                val config = activity.resources.configuration
+                val decor = activity.window.decorView
+                val safeInsets =
+                    ViewCompat.getRootWindowInsets(decor)?.getInsets(
+                        WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout(),
+                    )
+                val orientation = if (config.orientation == Configuration.ORIENTATION_LANDSCAPE) "landscape" else "portrait"
+                window =
+                    "API=${Build.VERSION.SDK_INT} orientation=$orientation densityDpi=${config.densityDpi} " +
+                    "fontScale=${config.fontScale} configuration=${config.screenWidthDp}x${config.screenHeightDp}dp " +
+                    "decor=${decor.width}x${decor.height}px safeInsets=$safeInsets"
+            }
+        }
+        val viewport = runCatching { constructorViewport() }.getOrNull()
+        val button =
+            runCatching {
+                compose.onNodeWithText("Создать коктейль").getUnclippedBoundsInRoot()
+            }.getOrNull()
+        return "$window\nScroll viewport=$viewport, generation button=$button (bounds in root, dp)"
+    }
+
+    private fun screenshotFolder(): File {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val arguments = InstrumentationRegistry.getArguments()
-        if (arguments.getString("cm17Capture") != "true") return
+        val output = arguments.getString("additionalTestOutputDir")?.let(::File) ?: instrumentation.targetContext.cacheDir
+        return output.resolve("cm17-screenshots").apply { mkdirs() }
+    }
+
+    private fun capture(
+        fileName: String,
+        force: Boolean = false,
+    ) {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val arguments = InstrumentationRegistry.getArguments()
+        if (!force && arguments.getString("cm17Capture") != "true") return
         compose.waitForIdle()
         val frameReady = CountDownLatch(1)
         instrumentation.runOnMainSync {
@@ -465,10 +572,11 @@ internal class ConstructorNavigationTest {
             choreographer.postFrameCallback { choreographer.postFrameCallback { frameReady.countDown() } }
         }
         check(frameReady.await(5, TimeUnit.SECONDS))
-        val output = arguments.getString("additionalTestOutputDir")?.let(::File) ?: instrumentation.targetContext.cacheDir
-        val folder = output.resolve("cm17-screenshots").apply { mkdirs() }
         val screenshot = checkNotNull(instrumentation.uiAutomation.takeScreenshot())
-        folder.resolve("$fileName.png").outputStream().use { screenshot.compress(Bitmap.CompressFormat.PNG, 100, it) }
-        screenshot.recycle()
+        try {
+            screenshotFolder().resolve("$fileName.png").outputStream().use { screenshot.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        } finally {
+            screenshot.recycle()
+        }
     }
 }
