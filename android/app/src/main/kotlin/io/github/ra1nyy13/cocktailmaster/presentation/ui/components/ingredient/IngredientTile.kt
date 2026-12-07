@@ -3,6 +3,7 @@ package io.github.ra1nyy13.cocktailmaster.presentation.ui.components.ingredient
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.selection.selectable
@@ -11,6 +12,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -26,6 +28,8 @@ import io.github.ra1nyy13.cocktailmaster.presentation.ui.theme.Layout
  * @param onClick Обработчик нажатия плитки.
  * @param modifier Модификатор плитки.
  * @param graphic Слот графики ингредиента.
+ * @param enabled Разрешает переключение выбора в плитке.
+ * @param compact Располагает отметку рядом с подписями для плотного справочника.
  */
 @Composable
 fun IngredientTile(
@@ -34,6 +38,8 @@ fun IngredientTile(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     graphic: @Composable () -> Unit = {},
+    enabled: Boolean = true,
+    compact: Boolean = false,
 ) {
     val scheme = MaterialTheme.colorScheme
     Surface(
@@ -47,19 +53,28 @@ fun IngredientTile(
             Modifier
                 .selectable(
                     selected,
+                    enabled = enabled,
                     role = Role.Checkbox,
                     onClick = onClick,
                 ).sizeIn(minWidth = Layout.touch, minHeight = Layout.touch)
-                .padding(Layout.space16),
+                .padding(if (compact) Layout.space12 else Layout.space16),
             verticalArrangement = Arrangement.spacedBy(Layout.space8),
         ) {
             graphic()
-            Text(name)
-            if (selected) Icon(painterResource(R.drawable.ic_check), null)
-            Text(
-                stringResource(if (selected) R.string.selected_label else R.string.ingredient_add),
-                style = MaterialTheme.typography.labelSmall,
-            )
+            val label = stringResource(if (selected) R.string.selected_label else R.string.ingredient_add)
+            if (compact) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Layout.space8)) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Layout.space4)) {
+                        Text(name)
+                        Text(label, style = MaterialTheme.typography.labelSmall)
+                    }
+                    if (selected) Icon(painterResource(R.drawable.ic_check), null)
+                }
+            } else {
+                Text(name)
+                if (selected) Icon(painterResource(R.drawable.ic_check), null)
+                Text(label, style = MaterialTheme.typography.labelSmall)
+            }
         }
     }
 }

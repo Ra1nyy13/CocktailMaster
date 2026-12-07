@@ -3,6 +3,7 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.compose)
+    alias(libs.plugins.serialization)
     alias(libs.plugins.hilt)
     alias(libs.plugins.ksp)
 }
@@ -20,9 +21,14 @@ android {
         targetSdk = 36
         versionCode = 1
         versionName = "0.1"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     buildFeatures { compose = true }
     testOptions.unitTests.all { it.useJUnitPlatform() }
+    sourceSets {
+        getByName("test").java.srcDir("src/constructorTestFixtures/kotlin")
+        getByName("androidTest").java.srcDir("src/constructorTestFixtures/kotlin")
+    }
 }
 
 dependencies {
@@ -34,12 +40,21 @@ dependencies {
     implementation(libs.activity.ktx)
     implementation(libs.lifecycle.runtime.compose)
     implementation(libs.lifecycle.viewmodel.ktx)
+    implementation(libs.navigation.compose)
+    implementation(libs.hilt.viewmodel.compose)
+    implementation(libs.serialization.core)
     implementation(libs.compose.foundation)
     implementation(platform(libs.compose.bom))
     implementation(libs.material3)
     implementation(libs.ui)
     implementation(libs.tooling.preview)
     debugImplementation(libs.tooling.debug)
+
+    androidTestImplementation(platform(libs.compose.bom))
+    androidTestImplementation(libs.ui.test.junit4)
+    androidTestImplementation(libs.navigation.testing)
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.androidx.test.junit)
 
     testImplementation(platform(libs.junit.bom))
     testImplementation(libs.kotlin.test.junit5)
