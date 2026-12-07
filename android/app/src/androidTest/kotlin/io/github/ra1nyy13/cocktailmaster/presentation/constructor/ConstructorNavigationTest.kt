@@ -27,6 +27,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
@@ -70,13 +71,15 @@ import org.junit.runner.RunWith
 import java.io.File
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicLong
 
 @RunWith(AndroidJUnit4::class)
 internal class ConstructorNavigationTest {
     @get:Rule
     val compose = createEmptyComposeRule()
 
-    private val fixture = ConstructorFixture()
+    private val elapsedMillis = AtomicLong()
+    private val fixture = ConstructorFixture(ElapsedClock(elapsedMillis::get))
     private lateinit var scenario: ActivityScenario<ConstructorTestActivity>
     private lateinit var nav: NavHostController
     private lateinit var displayedModel: ConstructorViewModel
@@ -201,6 +204,103 @@ internal class ConstructorNavigationTest {
     }
 
     @Test
+    fun showsGenerationErrorKeepsSelectionAndRetriesOnlyOnTap() {
+        fixture.generate = { DomainResult.Failure(DomainError.Timeout) }
+        start()
+        selectTwo()
+        compose.onNodeWithText("Создать коктейль").performClick()
+        compose.onNodeWithText("Ответ сервиса занял слишком много времени. Повторите попытку.").performScrollTo().assertIsDisplayed()
+        route<ConstructorRoute>()
+        compose.onNodeWithText("Выбрано 2 из 8").performScrollTo().assertIsDisplayed()
+        val selectedIds = ingredientList.take(2).map { it.id }
+        compose.runOnIdle {
+            assertEquals(listOf(selectedIds), fixture.generations)
+            fixture.generate = { DomainResult.Success(recipeFixture(it)) }
+        }
+        compose
+            .onNodeWithText("Повторить")
+            .performScrollTo()
+            .assertIsEnabled()
+            .performClick()
+        route<PreparationRoute>()
+        compose.runOnIdle { assertEquals(listOf(selectedIds, selectedIds), fixture.generations) }
+    }
+
+    @Test
+    fun keepsRetryAfterAcrossRotationAndDoesNotGenerateWhenItExpires() {
+        fixture.generate = { DomainResult.Failure(DomainError.RateLimited(30)) }
+        start()
+        selectTwo()
+        val initialModel = displayedModel
+        compose.onNodeWithText("Создать коктейль").performClick()
+        compose.onNodeWithText("Повтор через 30 с").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Повторить").assertIsNotEnabled()
+
+        elapsedMillis.set(10_000)
+        waitForRetrySeconds(20)
+        rotate(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE, Configuration.ORIENTATION_LANDSCAPE)
+        route<ConstructorRoute>()
+        compose.onNodeWithText("Повтор через 20 с").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Повторить").performScrollTo().assertIsNotEnabled()
+        compose.onNodeWithText("Создать коктейль").performScrollTo().assertIsNotEnabled()
+        compose.runOnIdle {
+            assertSame(initialModel, displayedModel)
+            assertEquals(1, fixture.generations.size)
+        }
+
+        elapsedMillis.set(30_000)
+        waitForRetrySeconds(0)
+        compose.onNodeWithText("Повтор через 20 с").assertDoesNotExist()
+        compose.onNodeWithText("Повторить").performScrollTo().assertIsEnabled()
+        route<ConstructorRoute>()
+        compose.runOnIdle { assertEquals(1, fixture.generations.size) }
+    }
+
+    @Test
+    fun showsLimitAndKeepsDoneAccessibleWithEightIngredientsInBothOrientations() {
+        start()
+        openPicker()
+        val list = compose.onNodeWithTag(INGREDIENT_LIST_TAG)
+        ingredientList.take(8).forEach { ingredient ->
+            list.performScrollToNode(hasText(ingredient.name))
+            compose.onNodeWithText(ingredient.name).performClick()
+        }
+        val limit = compose.onNodeWithText("Выбрано 8 из 8. Уберите ингредиент, чтобы добавить другой.")
+        val doneButton = compose.onNodeWithText("Готово · выбрано 8")
+        val ninth = ingredientList.last().name
+        list.performScrollToNode(hasText(ninth))
+        compose.onNodeWithText(ninth).assertIsNotEnabled()
+        limit.assertIsDisplayed()
+        doneButton.assertIsDisplayed().assertIsEnabled()
+        list.performScrollToIndex(0)
+        capture("review-picker-eight-portrait")
+        done(8)
+        compose.onNodeWithText("Выбрано 8 из 8").assertIsDisplayed()
+        compose.onNodeWithText("Создать коктейль").assertIsDisplayed().assertIsEnabled()
+        capture("review-constructor-eight-portrait")
+
+        rotate(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE, Configuration.ORIENTATION_LANDSCAPE)
+        compose.onNodeWithText("Выбрано 8 из 8").assertIsDisplayed()
+        compose.onNodeWithText("Создать коктейль").assertIsDisplayed().assertIsEnabled()
+        capture("review-constructor-eight-landscape")
+        compose.onNodeWithText("Добавить ингредиенты").performScrollTo()
+        openPicker()
+        list.performScrollToNode(hasText(ninth))
+        compose.onNodeWithText(ninth).assertIsNotEnabled()
+        limit.assertIsDisplayed()
+        doneButton.assertIsDisplayed().assertIsEnabled()
+        capture("review-picker-eight-landscape-scrolled")
+        list.performScrollToIndex(0)
+        capture("review-picker-eight-landscape")
+        val eighth = ingredientList[7].name
+        list.performScrollToNode(hasText(eighth))
+        compose.onNodeWithText(eighth).performClick()
+        limit.assertDoesNotExist()
+        done(7)
+        compose.runOnIdle { assertTrue(fixture.generations.isEmpty()) }
+    }
+
+    @Test
     fun backgroundSuccessNavigatesOnceAndBackReleasesSession() {
         val response = CompletableDeferred<DomainResult<CocktailRecipe>>()
         fixture.generate = { response.await() }
@@ -317,6 +417,19 @@ internal class ConstructorNavigationTest {
     private fun openPicker() {
         compose.onNodeWithText("Добавить ингредиенты").performClick()
         route<IngredientPickerRoute>()
+    }
+
+    private fun selectTwo() {
+        openPicker()
+        compose.onNodeWithText("Джин").performClick()
+        compose.onNodeWithText("Лайм").performClick()
+        done(2)
+    }
+
+    private fun waitForRetrySeconds(seconds: Long) {
+        compose.waitUntil(5_000) {
+            (displayedModel.uiState.value.generation as? GenerationState.Failed)?.retrySeconds == seconds
+        }
     }
 
     private fun done(count: Int) {
