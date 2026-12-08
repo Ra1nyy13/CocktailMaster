@@ -20,15 +20,19 @@ import androidx.navigation.compose.navigation
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.createGraph
 import androidx.navigation.toRoute
+import io.github.ra1nyy13.cocktailmaster.R
 import io.github.ra1nyy13.cocktailmaster.presentation.SettingsUiState
+import io.github.ra1nyy13.cocktailmaster.presentation.catalog.CatalogActions
+import io.github.ra1nyy13.cocktailmaster.presentation.catalog.CatalogScreen
 import io.github.ra1nyy13.cocktailmaster.presentation.constructor.ConstructorCallbacks
 import io.github.ra1nyy13.cocktailmaster.presentation.constructor.ConstructorScreen
 import io.github.ra1nyy13.cocktailmaster.presentation.constructor.ConstructorViewModel
 import io.github.ra1nyy13.cocktailmaster.presentation.constructor.GenerationState
 import io.github.ra1nyy13.cocktailmaster.presentation.constructor.IngredientPickerScreen
 import io.github.ra1nyy13.cocktailmaster.presentation.constructor.PickerCallbacks
-import io.github.ra1nyy13.cocktailmaster.presentation.constructor.PreparationScreen
 import io.github.ra1nyy13.cocktailmaster.presentation.constructor.RecipeSessionStore
+import io.github.ra1nyy13.cocktailmaster.presentation.favorites.FavoritesScreen
+import io.github.ra1nyy13.cocktailmaster.presentation.recipe.DetailsSource
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.navigation.MainDestination
 import kotlinx.serialization.Serializable
 
@@ -48,11 +52,25 @@ internal data object CatalogRoute
 internal data object FavoritesRoute
 
 @Serializable
-internal data class PreparationRoute(
+internal data class ExternalRecipeRoute(
+    val sourceRecipeId: String,
+)
+
+@Serializable
+internal data class SavedRecipeRoute(
     val recipeId: String,
 )
 
-/** Собирает основной граф и полноэкранные этапы конструктора. */
+@Serializable
+internal enum class PreparationSource { CONSTRUCTOR, EXTERNAL, SAVED }
+
+@Serializable
+internal data class PreparationRoute(
+    val recipeId: String,
+    val source: PreparationSource = PreparationSource.CONSTRUCTOR,
+)
+
+/** Собирает разделы, оба источника подробностей и общий маршрут приготовления. */
 @Composable
 internal fun AppNavigation(
     sessions: RecipeSessionStore,
@@ -60,11 +78,13 @@ internal fun AppNavigation(
     appearance: AppearanceActions,
     navController: NavHostController = rememberNavController(),
     constructorModel: @Composable (NavBackStackEntry) -> ConstructorViewModel = { hiltViewModel(it) },
+    libraryModels: LibraryModels = LibraryModels(),
 ) {
     val navigateSection = remember(navController) { navController::selectSection }
     val currentSettings = rememberUpdatedState(settings)
     val currentAppearance = rememberUpdatedState(appearance)
     val modelForEntry = rememberUpdatedState(constructorModel)
+    val library = rememberUpdatedState(libraryModels)
     val graph =
         remember(navController, sessions) {
             navController.createGraph(startDestination = ConstructorGraph) {
@@ -127,45 +147,76 @@ internal fun AppNavigation(
                             ),
                         )
                     }
-                    composable<PreparationRoute> { entry ->
-                        val id = entry.toRoute<PreparationRoute>().recipeId
-                        val recipe = remember(id) { sessions.find(id)?.recipe }
-                        val model = modelForEntry.value(remember(entry) { navController.getBackStackEntry<ConstructorGraph>() })
-                        val close: () -> Unit = {
-                            if (navController.currentBackStackEntry == entry) {
-                                sessions.finish(id)
-                                navController.popBackStack()
-                            }
-                        }
-                        if (recipe == null) {
-                            LaunchedEffect(entry) {
-                                entry.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-                                    model.showExpiredSession()
-                                    close()
-                                }
-                            }
-                        } else {
-                            BackHandler(onBack = close)
-                            PreparationScreen(recipe, close)
-                        }
+                }
+                composable<CatalogRoute> { entry ->
+                    val model = library.value.catalog(entry)
+                    val state by model.uiState.collectAsStateWithLifecycle()
+                    PrimarySection(
+                        MainDestination.Catalog,
+                        currentSettings.value,
+                        currentAppearance.value,
+                        navigateSection,
+                        sectionTitle = R.string.catalog,
+                    ) {
+                        CatalogScreen(
+                            state,
+                            CatalogActions(
+                                model::editQuery,
+                                model::selectMode,
+                                model::submit,
+                                model::cancel,
+                                model::retry,
+                                model::showFeatured,
+                            ) { id -> navController.openFrom(entry, ExternalRecipeRoute(id)) },
+                        )
                     }
                 }
-                composable<CatalogRoute> {
-                    PrimarySection(MainDestination.Catalog, currentSettings.value, currentAppearance.value, navigateSection) {
-                        SectionPlaceholder(MainDestination.Catalog)
+                composable<FavoritesRoute> { entry ->
+                    val model = library.value.favorites(entry)
+                    val state by model.uiState.collectAsStateWithLifecycle()
+                    PrimarySection(
+                        MainDestination.Favorites,
+                        currentSettings.value,
+                        currentAppearance.value,
+                        navigateSection,
+                        sectionTitle = R.string.favorites,
+                    ) {
+                        FavoritesScreen(state, model::retry) { id -> navController.openFrom(entry, SavedRecipeRoute(id)) }
                     }
                 }
-                composable<FavoritesRoute> {
-                    PrimarySection(MainDestination.Favorites, currentSettings.value, currentAppearance.value, navigateSection) {
-                        SectionPlaceholder(MainDestination.Favorites)
-                    }
+                composable<ExternalRecipeRoute> { entry ->
+                    RecipeDetailsDestination(
+                        entry,
+                        DetailsSource.External(entry.toRoute<ExternalRecipeRoute>().sourceRecipeId),
+                        library.value.details(entry),
+                        sessions,
+                        navController,
+                        currentSettings.value,
+                        currentAppearance.value,
+                        navigateSection,
+                    )
+                }
+                composable<SavedRecipeRoute> { entry ->
+                    RecipeDetailsDestination(
+                        entry,
+                        DetailsSource.Saved(entry.toRoute<SavedRecipeRoute>().recipeId),
+                        library.value.details(entry),
+                        sessions,
+                        navController,
+                        currentSettings.value,
+                        currentAppearance.value,
+                        navigateSection,
+                    )
+                }
+                composable<PreparationRoute> { entry ->
+                    PreparationDestination(entry, navController, sessions, modelForEntry.value, library.value.details)
                 }
             }
         }
     NavHost(navController, graph)
 }
 
-private fun NavHostController.selectSection(section: MainDestination) {
+internal fun NavHostController.selectSection(section: MainDestination) {
     val current = currentDestination ?: return
     val active =
         when (section) {
@@ -180,9 +231,20 @@ private fun NavHostController.selectSection(section: MainDestination) {
             MainDestination.Catalog -> CatalogRoute
             MainDestination.Favorites -> FavoritesRoute
         }
+    val detailInSameSection =
+        section == MainDestination.Catalog && current.hasRoute<ExternalRecipeRoute>() ||
+            section == MainDestination.Favorites && current.hasRoute<SavedRecipeRoute>()
+    if (detailInSameSection && popBackStack(destination, inclusive = false)) return
     navigate(destination) {
         popUpTo(graph.findStartDestination().id) { saveState = true }
         launchSingleTop = true
         restoreState = true
     }
+}
+
+internal fun NavHostController.openFrom(
+    entry: NavBackStackEntry,
+    route: Any,
+) {
+    if (currentBackStackEntry == entry) navigate(route) { launchSingleTop = true }
 }

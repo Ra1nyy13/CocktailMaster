@@ -90,7 +90,7 @@ private fun ButtonExamples(kind: ButtonKind) {
                 ButtonKind.Primary -> R.string.preview_save
                 ButtonKind.Outline -> R.string.preview_outline
                 ButtonKind.Text -> R.string.preview_text
-                ButtonKind.Destructive -> R.string.preview_delete
+                ButtonKind.Destructive -> R.string.recipe_delete_confirm
             },
         )
     CocktailButton(label, {}, kind = kind)
@@ -242,7 +242,7 @@ private fun MessagesPreview(
     @PreviewParameter(PreviewThemes::class) dark: Boolean,
 ) {
     CocktailPreview(dark) {
-        CocktailSnackbar(stringResource(R.string.preview_success), false)
+        CocktailSnackbar(stringResource(R.string.recipe_saved_notice), false)
         CocktailSnackbar(stringResource(R.string.error_recipes), true)
     }
 }
@@ -255,10 +255,10 @@ private fun DeletePreview(
     CocktailPreview(dark) {
         CocktailConfirmDialog(
             stringResource(
-                R.string.preview_delete_title,
+                R.string.recipe_delete_title,
             ),
-            stringResource(R.string.preview_delete_body),
-            stringResource(R.string.preview_delete),
+            stringResource(R.string.recipe_delete_hint),
+            stringResource(R.string.recipe_delete_confirm),
             {
             },
             {},

@@ -5,7 +5,7 @@ import io.github.ra1nyy13.cocktailmaster.domain.model.identity.InternalId
 import io.github.ra1nyy13.cocktailmaster.domain.model.recipe.ImportedRecipe
 import javax.inject.Inject
 
-/** Хранит исходный результат генерации до закрытия его просмотра в текущей сессии. */
+/** Хранит исходный рецепт генерации или импорта до выхода с экрана приготовления. */
 @ActivityRetainedScoped
 internal class RecipeSessionStore
     @Inject
