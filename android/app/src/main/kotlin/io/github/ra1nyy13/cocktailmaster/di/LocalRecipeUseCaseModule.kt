@@ -23,7 +23,8 @@ internal object LocalRecipeUseCaseModule {
     fun getSavedRecipe(repository: SavedRecipeRepository): GetSavedRecipeUseCase = GetSavedRecipeUseCase(repository)
 
     @Provides
-    fun findSavedExternalRecipe(repository: SavedRecipeRepository): FindSavedExternalRecipeUseCase = FindSavedExternalRecipeUseCase(repository)
+    fun findSavedExternalRecipe(repository: SavedRecipeRepository): FindSavedExternalRecipeUseCase =
+        FindSavedExternalRecipeUseCase(repository)
 
     @Provides
     fun addToFavorites(repository: SavedRecipeRepository): AddToFavoritesUseCase = AddToFavoritesUseCase(repository)

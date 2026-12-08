@@ -1,0 +1,162 @@
+package io.github.ra1nyy13.cocktailmaster.presentation.library
+
+import io.github.ra1nyy13.cocktailmaster.domain.error.DomainError
+import io.github.ra1nyy13.cocktailmaster.domain.error.DomainResult
+import io.github.ra1nyy13.cocktailmaster.domain.model.catalog.AlcoholFilter
+import io.github.ra1nyy13.cocktailmaster.domain.model.catalog.CocktailPreview
+import io.github.ra1nyy13.cocktailmaster.domain.model.ingredient.IngredientOrigin
+import io.github.ra1nyy13.cocktailmaster.domain.model.ingredient.IngredientQuantity
+import io.github.ra1nyy13.cocktailmaster.domain.model.ingredient.RecipeIngredient
+import io.github.ra1nyy13.cocktailmaster.domain.model.preparation.PreparationPlan
+import io.github.ra1nyy13.cocktailmaster.domain.model.recipe.CocktailRecipe
+import io.github.ra1nyy13.cocktailmaster.domain.model.recipe.CreateRecipeResult
+import io.github.ra1nyy13.cocktailmaster.domain.model.recipe.RecipeSource
+import io.github.ra1nyy13.cocktailmaster.domain.model.recipe.RecipeWriteStatus
+import io.github.ra1nyy13.cocktailmaster.domain.repository.CocktailCatalogRepository
+import io.github.ra1nyy13.cocktailmaster.domain.repository.SavedRecipeRepository
+import io.github.ra1nyy13.cocktailmaster.domain.usecase.catalog.GetExternalRecipeUseCase
+import io.github.ra1nyy13.cocktailmaster.domain.usecase.catalog.GetFeaturedCocktailsUseCase
+import io.github.ra1nyy13.cocktailmaster.domain.usecase.catalog.SearchCocktailsUseCase
+import io.github.ra1nyy13.cocktailmaster.domain.usecase.favorites.AddToFavoritesUseCase
+import io.github.ra1nyy13.cocktailmaster.domain.usecase.favorites.DeleteRecipeUseCase
+import io.github.ra1nyy13.cocktailmaster.domain.usecase.favorites.FindSavedExternalRecipeUseCase
+import io.github.ra1nyy13.cocktailmaster.domain.usecase.favorites.GetSavedRecipeUseCase
+import io.github.ra1nyy13.cocktailmaster.domain.usecase.favorites.ObserveFavoritesUseCase
+import io.github.ra1nyy13.cocktailmaster.presentation.catalog.CatalogViewModel
+import io.github.ra1nyy13.cocktailmaster.presentation.constructor.fixtureId
+import io.github.ra1nyy13.cocktailmaster.presentation.favorites.FavoritesViewModel
+import io.github.ra1nyy13.cocktailmaster.presentation.recipe.RecipeDetailsViewModel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.map
+
+internal const val EXTERNAL_ID = "11000"
+
+internal fun externalRecipe(id: String = EXTERNAL_ID): CocktailRecipe =
+    CocktailRecipe(
+        fixtureId(500),
+        "Вечерний цитрус",
+        RecipeSource.THECOCKTAILDB,
+        id,
+        "Смешайте сок и мяту.",
+        null,
+        listOf(
+            RecipeIngredient(fixtureId(501), null, "Лайм", IngredientQuantity.OriginalText("1 oz"), IngredientOrigin.IMPORTED),
+            RecipeIngredient(fixtureId(502), null, "Мята", IngredientQuantity.Unknown, IngredientOrigin.IMPORTED),
+        ),
+        PreparationPlan.SequentialPlan,
+        null,
+        null,
+    )
+
+internal class LibraryFixture {
+    val original = externalRecipe()
+    val preview = CocktailPreview(EXTERNAL_ID, original.name, null)
+    val rows = MutableStateFlow<List<CocktailRecipe>>(emptyList())
+    val featuredCalls = mutableListOf<AlcoholFilter>()
+    val nameSearches = mutableListOf<String>()
+    val ingredientSearches = mutableListOf<String>()
+    val externalReads = mutableListOf<String>()
+    val localReads = mutableListOf<String>()
+    val lookups = mutableListOf<String>()
+    var subscriptions = 0
+        private set
+    var writes = 0
+        private set
+    var deletes = 0
+        private set
+
+    var featured: suspend () -> DomainResult<List<CocktailPreview>> = { DomainResult.Success(listOf(preview)) }
+    var searchByName: suspend (String) -> DomainResult<List<CocktailPreview>> = { DomainResult.Success(listOf(preview)) }
+    var searchByIngredient: suspend (String) -> DomainResult<List<CocktailPreview>> = { DomainResult.Success(listOf(preview)) }
+    var readExternal: suspend (String) -> DomainResult<CocktailRecipe?> = { DomainResult.Success(externalRecipe(it)) }
+    var observe: () -> Flow<DomainResult<List<CocktailRecipe>>> = { rows.map { DomainResult.Success(it) } }
+    var readError: DomainError? = null
+    var writeError: DomainError? = null
+    var beforeWrite: suspend () -> Unit = {}
+    var beforeDelete: suspend () -> Unit = {}
+
+    private val catalog =
+        object : CocktailCatalogRepository {
+            override suspend fun getFeatured(filter: AlcoholFilter): DomainResult<List<CocktailPreview>> {
+                featuredCalls += filter
+                return featured()
+            }
+
+            override suspend fun searchByName(query: String): DomainResult<List<CocktailPreview>> {
+                nameSearches += query
+                return this@LibraryFixture.searchByName(query)
+            }
+
+            override suspend fun searchByIngredient(ingredient: String): DomainResult<List<CocktailPreview>> {
+                ingredientSearches += ingredient
+                return this@LibraryFixture.searchByIngredient(ingredient)
+            }
+
+            override suspend fun getDetails(sourceRecipeId: String): DomainResult<CocktailRecipe?> {
+                externalReads += sourceRecipeId
+                return readExternal(sourceRecipeId)
+            }
+        }
+
+    private val local =
+        object : SavedRecipeRepository {
+            override fun observeAll(): Flow<DomainResult<List<CocktailRecipe>>> {
+                subscriptions++
+                return observe()
+            }
+
+            override suspend fun getById(id: String): DomainResult<CocktailRecipe?> {
+                localReads += id
+                return readError?.let { DomainResult.Failure(it) }
+                    ?: DomainResult.Success(rows.value.firstOrNull { it.id.equals(id, ignoreCase = true) })
+            }
+
+            override suspend fun findBySourceId(
+                source: RecipeSource,
+                sourceRecipeId: String,
+            ): DomainResult<CocktailRecipe?> {
+                lookups += sourceRecipeId
+                return readError?.let { DomainResult.Failure(it) }
+                    ?: DomainResult.Success(rows.value.firstOrNull { it.source == source && it.sourceRecipeId == sourceRecipeId })
+            }
+
+            override suspend fun createIfAbsent(recipe: CocktailRecipe): DomainResult<CreateRecipeResult> {
+                writes++
+                beforeWrite()
+                writeError?.let { return DomainResult.Failure(it) }
+                val existing = rows.value.firstOrNull { it.source == recipe.source && it.sourceRecipeId == recipe.sourceRecipeId }
+                if (existing != null) return DomainResult.Success(CreateRecipeResult.AlreadyExists(existing))
+                rows.value += recipe
+                return DomainResult.Success(CreateRecipeResult.Created(recipe))
+            }
+
+            override suspend fun update(
+                recipe: CocktailRecipe,
+                expected: CocktailRecipe,
+            ): DomainResult<RecipeWriteStatus> = error("Редактирование недоступно в этой практике")
+
+            override suspend fun deleteById(id: String): DomainResult<Boolean> {
+                deletes++
+                beforeDelete()
+                writeError?.let { return DomainResult.Failure(it) }
+                val retained = rows.value.filterNot { it.id.equals(id, ignoreCase = true) }
+                val changed = retained.size != rows.value.size
+                rows.value = retained
+                return DomainResult.Success(changed)
+            }
+        }
+
+    fun catalogModel() = CatalogViewModel(GetFeaturedCocktailsUseCase(catalog), SearchCocktailsUseCase(catalog))
+
+    fun favoritesModel() = FavoritesViewModel(ObserveFavoritesUseCase(local))
+
+    fun detailsModel() =
+        RecipeDetailsViewModel(
+            GetExternalRecipeUseCase(catalog),
+            GetSavedRecipeUseCase(local),
+            FindSavedExternalRecipeUseCase(local),
+            AddToFavoritesUseCase(local),
+            DeleteRecipeUseCase(local),
+        )
+}
