@@ -25,6 +25,7 @@ import io.github.ra1nyy13.cocktailmaster.presentation.navigation.usesWideLayout
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.button.ButtonKind
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.button.CocktailButton
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.dialog.CocktailConfirmDialog
+import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.feedback.CocktailSnackbar
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.feedback.ContentState
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.feedback.ContentStatus
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.theme.Layout
@@ -77,6 +78,14 @@ internal fun RecipeDetailsScreen(
             }
         }
         if (content != null) {
+            if (state.operationError != null) {
+                val error = if (content is RecipeDetails.External) R.string.recipe_save_error else R.string.recipe_delete_error
+                CocktailSnackbar(
+                    stringResource(error),
+                    isError = true,
+                    Modifier.fillMaxWidth().padding(horizontal = Layout.space24),
+                )
+            }
             CocktailButton(
                 stringResource(R.string.recipe_prepare),
                 { actions.prepare(content) },
@@ -106,9 +115,6 @@ private fun DetailsBody(
 ) {
     if (state.writing) {
         Message(if (details is RecipeDetails.External) R.string.recipe_saving else R.string.recipe_deleting)
-    }
-    if (state.operationError != null) {
-        Message(if (details is RecipeDetails.External) R.string.recipe_save_error else R.string.recipe_delete_error, important = true)
     }
     if (wide) {
         Row(horizontalArrangement = Arrangement.spacedBy(Layout.space16)) {

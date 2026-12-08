@@ -186,12 +186,12 @@ internal class LibraryViewModelsTest {
             runCurrent()
             assertTrue(model.uiState.value.writing)
             assertEquals(1, fixture.writes)
-            assertFalse(model.consumeSavedNotice())
+            assertFalse(model.acknowledgeSavedNotice())
             allowSave.complete(Unit)
             runCurrent()
             assertEquals(LocalCopy.Exists, model.uiState.value.localCopy)
-            assertTrue(model.consumeSavedNotice())
-            assertFalse(model.consumeSavedNotice())
+            assertTrue(model.acknowledgeSavedNotice())
+            assertFalse(model.acknowledgeSavedNotice())
             assertEquals(
                 fixture.original,
                 fixture.rows.value
@@ -214,7 +214,7 @@ internal class LibraryViewModelsTest {
             assertEquals(1, fixture.writes)
             assertEquals(renamed, fixture.rows.value.single())
             assertEquals(LocalCopy.Exists, model.uiState.value.localCopy)
-            assertFalse(model.consumeSavedNotice())
+            assertFalse(model.acknowledgeSavedNotice())
         }
 
     @Test
@@ -234,12 +234,12 @@ internal class LibraryViewModelsTest {
             model.save()
             runCurrent()
             assertEquals(DomainError.Storage, model.uiState.value.operationError)
-            assertFalse(model.consumeSavedNotice())
+            assertFalse(model.acknowledgeSavedNotice())
             fixture.writeError = null
             model.save()
             runCurrent()
             assertNull(model.uiState.value.operationError)
-            assertTrue(model.consumeSavedNotice())
+            assertTrue(model.acknowledgeSavedNotice())
         }
 
     @Test

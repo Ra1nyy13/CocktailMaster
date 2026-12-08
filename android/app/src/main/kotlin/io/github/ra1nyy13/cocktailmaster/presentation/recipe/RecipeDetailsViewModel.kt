@@ -171,8 +171,8 @@ internal class RecipeDetailsViewModel
             }
         }
 
-        /** Забирает неподтверждённое уведомление при показе на активном маршруте. */
-        fun consumeSavedNotice(): Boolean {
+        /** Подтверждает доставку уведомления после его первой отрисовки на активном маршруте. */
+        fun acknowledgeSavedNotice(): Boolean {
             if (!state.value.savedNotice) return false
             state.update { it.copy(savedNotice = false) }
             return true

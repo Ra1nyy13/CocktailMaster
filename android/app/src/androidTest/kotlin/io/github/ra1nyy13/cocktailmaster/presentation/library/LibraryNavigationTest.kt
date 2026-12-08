@@ -33,6 +33,7 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
@@ -52,8 +53,10 @@ import io.github.ra1nyy13.cocktailmaster.presentation.navigation.AppearanceActio
 import io.github.ra1nyy13.cocktailmaster.presentation.navigation.CatalogRoute
 import io.github.ra1nyy13.cocktailmaster.presentation.navigation.ExternalRecipeRoute
 import io.github.ra1nyy13.cocktailmaster.presentation.navigation.FavoritesRoute
+import io.github.ra1nyy13.cocktailmaster.presentation.navigation.LibraryModels
 import io.github.ra1nyy13.cocktailmaster.presentation.navigation.PreparationRoute
 import io.github.ra1nyy13.cocktailmaster.presentation.navigation.SavedRecipeRoute
+import io.github.ra1nyy13.cocktailmaster.presentation.recipe.RecipeDetailsViewModel
 import io.github.ra1nyy13.cocktailmaster.presentation.testing.ConstructorTestActivity
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.theme.CocktailMasterTheme
 import kotlinx.coroutines.CompletableDeferred
@@ -61,6 +64,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -81,6 +85,7 @@ internal class LibraryNavigationTest {
     private var maxHeight by mutableStateOf(Dp.Infinity)
     private lateinit var activity: ActivityScenario<ConstructorTestActivity>
     private lateinit var nav: NavHostController
+    private lateinit var detailsModel: RecipeDetailsViewModel
 
     @Volatile
     private var orientation = Configuration.ORIENTATION_UNDEFINED
@@ -193,6 +198,59 @@ internal class LibraryNavigationTest {
     }
 
     @Test
+    fun backgroundSaveWaitsForVisibleScreenAndDoesNotReplayAfterRecreation() {
+        val gate = CompletableDeferred<Unit>()
+        fixture.beforeWrite = { gate.await() }
+        start()
+        section("Каталог")
+        openExternal()
+        compose.onNodeWithText("Сохранить").performScrollTo().performClick()
+        val model = compose.runOnIdle { detailsModel }
+        activity.moveToState(Lifecycle.State.CREATED)
+        gate.complete(Unit)
+        compose.waitUntil(5_000) { !model.uiState.value.writing }
+        assertTrue(model.uiState.value.savedNotice)
+
+        activity.moveToState(Lifecycle.State.RESUMED)
+        assertNoticeDrawn(model)
+        activity.recreate()
+        route<ExternalRecipeRoute>()
+        compose.onNodeWithText("Данные сохранены").assertDoesNotExist()
+        compose.runOnIdle { assertEquals(1, fixture.writes) }
+    }
+
+    @Test
+    fun rotationBeforeFirstDrawKeepsSaveNoticePendingUntilItsNewFrame() {
+        val gate = CompletableDeferred<Unit>()
+        fixture.beforeWrite = { gate.await() }
+        start()
+        section("Каталог")
+        openExternal()
+        compose.onNodeWithText("Сохранить").performScrollTo().performClick()
+        val model = compose.runOnIdle { detailsModel }
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        compose.mainClock.autoAdvance = false
+        try {
+            instrumentation.runOnMainSync { gate.complete(Unit) }
+            instrumentation.waitForIdleSync()
+            assertFalse(model.uiState.value.writing)
+            assertTrue(model.uiState.value.savedNotice)
+            activity.onActivity { it.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE }
+            activity.recreate()
+        } finally {
+            compose.mainClock.autoAdvance = true
+        }
+        compose.waitUntil(10_000) { orientation == Configuration.ORIENTATION_LANDSCAPE }
+        route<ExternalRecipeRoute>()
+        assertNoticeDrawn(model)
+        capture("notice-after-first-draw-landscape")
+        rotate(landscape = false)
+        route<ExternalRecipeRoute>()
+        compose.onNodeWithText("Данные сохранены").assertDoesNotExist()
+        compose.runOnIdle { assertEquals(1, fixture.writes) }
+    }
+
+    @Test
     fun alreadyExistingEditedCopyStaysLocalWithoutSnackbar() {
         start()
         section("Каталог")
@@ -277,6 +335,52 @@ internal class LibraryNavigationTest {
         capture("compact-recipe-actions")
     }
 
+    @Test
+    fun failedSaveIsVisibleWithoutScrollingBackThroughLongRecipe() {
+        fixture.readExternal = { DomainResult.Success(longRecipe()) }
+        fixture.writeError = DomainError.Storage
+        start()
+        compose.runOnIdle { maxHeight = 370.dp }
+        section("Каталог")
+        openExternal()
+        compose.onNodeWithText("Сохранить").performScrollTo().performClick()
+
+        compose.onNodeWithText("Не удалось сохранить рецепт.").assertIsDisplayed()
+        compose.onNodeWithText("Приготовить").assertIsDisplayed()
+        compose.onNodeWithText("Данные сохранены").assertDoesNotExist()
+        route<ExternalRecipeRoute>()
+        compose.runOnIdle { assertTrue(fixture.rows.value.isEmpty()) }
+        capture("save-error-compact")
+    }
+
+    @Test
+    fun failedDeleteIsVisibleWithoutScrollingBackThroughLongRecipe() {
+        val saved = longRecipe().copy(savedAt = 1L)
+        fixture.rows.value = listOf(saved)
+        fixture.writeError = DomainError.Storage
+        start()
+        compose.runOnIdle { maxHeight = 370.dp }
+        section("Избранное")
+        gridItem(FAVORITES_LIST_TAG, saved.name).performClick()
+        route<SavedRecipeRoute>()
+        compose.onNodeWithText("Удалить").performScrollTo().performClick()
+        compose.onNodeWithText("Удалить рецепт").performClick()
+
+        compose.onNodeWithText("Не удалось удалить рецепт.").assertIsDisplayed()
+        compose.onNodeWithText("Приготовить").assertIsDisplayed()
+        route<SavedRecipeRoute>()
+        compose.runOnIdle { assertEquals(listOf(saved), fixture.rows.value) }
+        capture("delete-error-compact")
+    }
+
+    private fun longRecipe() =
+        fixture.original.copy(instructions = (1..16).joinToString("\n") { "$it. Аккуратно перемешайте ингредиенты." })
+
+    private fun assertNoticeDrawn(model: RecipeDetailsViewModel) {
+        compose.onNodeWithText("Данные сохранены").assertIsDisplayed()
+        compose.waitUntil(5_000) { !model.uiState.value.savedNotice }
+    }
+
     private fun start(dark: Boolean = true) {
         preferences = AppSettings(darkTheme = dark)
         val library = fixture.routeModels()
@@ -299,7 +403,16 @@ internal class LibraryNavigationTest {
                         ),
                         controller,
                         constructorModel = { fixtureModel(it, constructor::newModel) },
-                        libraryModels = library,
+                        libraryModels =
+                            LibraryModels(
+                                library.catalog,
+                                library.favorites,
+                                details = { entry ->
+                                    val model = library.details(entry)
+                                    SideEffect { detailsModel = model }
+                                    model
+                                },
+                            ),
                     )
                 }
             }

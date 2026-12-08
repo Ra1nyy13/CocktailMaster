@@ -11,15 +11,19 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.platform.LocalAccessibilityManager
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
@@ -49,6 +53,7 @@ import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.feedback.Con
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.feedback.ContentStatus
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.navigation.MainDestination
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.theme.Layout
+import kotlinx.coroutines.delay
 
 internal class LibraryModels(
     val catalog: @Composable (NavBackStackEntry) -> CatalogViewModel = { hiltViewModel(it) },
@@ -69,23 +74,18 @@ internal fun RecipeDetailsDestination(
     selectSection: (MainDestination) -> Unit,
 ) {
     val state by model.uiState.collectAsStateWithLifecycle()
-    val snackbar = remember { SnackbarHostState() }
-    val savedMessage = stringResource(R.string.recipe_saved_notice)
+    val lifecycleState by entry.lifecycle.currentStateFlow.collectAsState()
     val back: () -> Unit = {
         if (nav.currentBackStackEntry == entry && !model.uiState.value.writing) nav.popBackStack()
     }
     BackHandler(enabled = state.writing) {}
-    LaunchedEffect(entry, model, savedMessage) {
+    LaunchedEffect(entry, model) {
         model.open(source)
         entry.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             model.refreshLocalCopy()
             model.uiState.collect { current ->
-                if (nav.currentBackStackEntry == entry) {
-                    if (current.deleted) {
-                        if (!nav.popBackStack<FavoritesRoute>(inclusive = false)) nav.selectSection(MainDestination.Favorites)
-                    } else if (current.savedNotice && model.consumeSavedNotice()) {
-                        snackbar.showSnackbar(savedMessage)
-                    }
+                if (current.deleted && nav.currentBackStackEntry == entry) {
+                    if (!nav.popBackStack<FavoritesRoute>(inclusive = false)) nav.selectSection(MainDestination.Favorites)
                 }
             }
         }
@@ -118,14 +118,54 @@ internal fun RecipeDetailsDestination(
                     }
                 },
             )
-            SnackbarHost(
-                snackbar,
-                Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(horizontal = Layout.space24)
-                    .padding(bottom = Layout.button + Layout.space16),
-            ) { CocktailSnackbar(it.visuals.message, isError = false) }
+            if (lifecycleState == Lifecycle.State.RESUMED && nav.currentBackStackEntry == entry) {
+                SavedRecipeSnackbar(
+                    pending = state.savedNotice,
+                    canDraw = { entry.lifecycle.currentState == Lifecycle.State.RESUMED && nav.currentBackStackEntry == entry },
+                    onDrawn = { model.acknowledgeSavedNotice() },
+                    modifier =
+                        Modifier
+                            .align(Alignment.BottomCenter)
+                            .padding(horizontal = Layout.space24)
+                            .padding(bottom = Layout.button + Layout.space16),
+                )
+            }
         }
+    }
+}
+
+@Composable
+private fun SavedRecipeSnackbar(
+    pending: Boolean,
+    canDraw: () -> Boolean,
+    onDrawn: () -> Unit,
+    modifier: Modifier,
+) {
+    var shown by remember { mutableStateOf(false) }
+    val accessibility = LocalAccessibilityManager.current
+    val view = LocalView.current
+    LaunchedEffect(shown) {
+        if (shown) {
+            val timeout = accessibility?.calculateRecommendedTimeoutMillis(4_000L, containsIcons = true, containsText = true)
+            delay(timeout ?: 4_000L)
+            shown = false
+        }
+    }
+    if (pending || shown) {
+        CocktailSnackbar(
+            stringResource(R.string.recipe_saved_notice),
+            isError = false,
+            modifier.drawWithContent {
+                if (view.isShown && canDraw()) {
+                    drawContent()
+                    // До первого кадра уведомление остаётся в ViewModel. После кадра его удерживает текущий экран.
+                    if (pending && !shown) {
+                        shown = true
+                        onDrawn()
+                    }
+                }
+            },
+        )
     }
 }
 
