@@ -1,6 +1,7 @@
 package io.github.ra1nyy13.cocktailmaster.presentation.navigation
 
 import androidx.activity.compose.BackHandler
+import androidx.annotation.Keep
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -61,6 +62,8 @@ internal data class SavedRecipeRoute(
     val recipeId: String,
 )
 
+/** Определяет источник данных на общем маршруте приготовления. */
+@Keep
 @Serializable
 internal enum class PreparationSource { CONSTRUCTOR, EXTERNAL, SAVED }
 
