@@ -16,6 +16,7 @@ import io.github.ra1nyy13.cocktailmaster.domain.model.recipe.RecipeSource
 import io.github.ra1nyy13.cocktailmaster.domain.usecase.favorites.AddToFavoritesUseCase
 import io.github.ra1nyy13.cocktailmaster.domain.usecase.favorites.CreateRecipeUseCase
 import io.github.ra1nyy13.cocktailmaster.domain.usecase.favorites.DeleteRecipeUseCase
+import io.github.ra1nyy13.cocktailmaster.domain.usecase.favorites.FindSavedExternalRecipeUseCase
 import io.github.ra1nyy13.cocktailmaster.domain.usecase.favorites.GetSavedRecipeUseCase
 import io.github.ra1nyy13.cocktailmaster.domain.usecase.favorites.ObserveFavoritesUseCase
 import io.github.ra1nyy13.cocktailmaster.domain.usecase.favorites.UpdateRecipeUseCase
@@ -35,6 +36,7 @@ class FavoritesReadDeleteUseCasesTest {
     private val add = AddToFavoritesUseCase(repository, clock)
     private val create = CreateRecipeUseCase(repository, clock)
     private val get = GetSavedRecipeUseCase(repository)
+    private val findExternal = FindSavedExternalRecipeUseCase(repository)
     private val update = UpdateRecipeUseCase(repository)
     private val delete = DeleteRecipeUseCase(repository)
     private val observe = ObserveFavoritesUseCase(repository)
@@ -155,5 +157,24 @@ class FavoritesReadDeleteUseCasesTest {
             val second = persist(external(n = 31))
             assertEquals(first.sourceRecipeId, second.sourceRecipeId)
             assertEquals(id(31), second.id)
+        }
+
+    @Test
+    internal fun findsEditedLocalCopyByOriginalIdThenObservesItsAbsenceAfterDeletion() =
+        runTest {
+            val original = persist(external(n = 30))
+            val sourceId = requireNotNull(original.sourceRecipeId)
+            update(original, RecipeEdits.from(original).copy(name = "Локальное название"))
+            assertEquals(DomainResult.Success(saved(original)), findExternal(" $sourceId "))
+            delete(original.id)
+            assertEquals(DomainResult.Success(null), findExternal(sourceId))
+        }
+
+    @Test
+    internal fun validatesExternalLookupAndPropagatesStorageFailure() =
+        runTest {
+            repository.readError = DomainError.Storage
+            assertEquals(DomainResult.Failure(DomainError.Validation(listOf(InputValidationError.BlankExternalId))), findExternal(" "))
+            assertEquals(DomainResult.Failure(DomainError.Storage), findExternal("1234"))
         }
 }

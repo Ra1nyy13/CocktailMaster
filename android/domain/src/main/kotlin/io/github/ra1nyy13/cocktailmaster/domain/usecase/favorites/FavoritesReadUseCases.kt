@@ -5,6 +5,7 @@ import io.github.ra1nyy13.cocktailmaster.domain.error.DomainResult
 import io.github.ra1nyy13.cocktailmaster.domain.error.invalidInput
 import io.github.ra1nyy13.cocktailmaster.domain.model.identity.InternalId
 import io.github.ra1nyy13.cocktailmaster.domain.model.recipe.CocktailRecipe
+import io.github.ra1nyy13.cocktailmaster.domain.model.recipe.RecipeSource
 import io.github.ra1nyy13.cocktailmaster.domain.repository.SavedRecipeRepository
 import io.github.ra1nyy13.cocktailmaster.domain.validation.InputValidationError
 import kotlinx.coroutines.flow.Flow
@@ -31,5 +32,17 @@ class GetSavedRecipeUseCase(
                 DomainResult.Success(recipe)
             }
         }
+    }
+}
+
+/** Находит локальную копию оригинала TheCocktailDB по стабильному внешнему идентификатору. */
+class FindSavedExternalRecipeUseCase(
+    private val repository: SavedRecipeRepository,
+) {
+    /** Возвращает текущую копию, её отсутствие либо ошибку чтения. */
+    suspend operator fun invoke(sourceRecipeId: String): DomainResult<CocktailRecipe?> {
+        val id = sourceRecipeId.trim()
+        if (id.isEmpty()) return invalidInput(InputValidationError.BlankExternalId)
+        return repository.findBySourceId(RecipeSource.THECOCKTAILDB, id)
     }
 }
