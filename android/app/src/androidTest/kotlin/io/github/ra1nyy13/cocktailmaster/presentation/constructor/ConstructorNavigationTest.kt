@@ -63,6 +63,8 @@ import io.github.ra1nyy13.cocktailmaster.domain.model.catalog.CatalogIngredient
 import io.github.ra1nyy13.cocktailmaster.domain.model.recipe.CocktailRecipe
 import io.github.ra1nyy13.cocktailmaster.domain.model.settings.AppSettings
 import io.github.ra1nyy13.cocktailmaster.presentation.SettingsUiState
+import io.github.ra1nyy13.cocktailmaster.presentation.library.LibraryFixture
+import io.github.ra1nyy13.cocktailmaster.presentation.library.routeModels
 import io.github.ra1nyy13.cocktailmaster.presentation.navigation.AppNavigation
 import io.github.ra1nyy13.cocktailmaster.presentation.navigation.AppearanceActions
 import io.github.ra1nyy13.cocktailmaster.presentation.navigation.CatalogRoute
@@ -93,6 +95,7 @@ internal class ConstructorNavigationTest {
 
     private val elapsedMillis = AtomicLong()
     private val fixture = ConstructorFixture(ElapsedClock(elapsedMillis::get))
+    private val library = LibraryFixture().routeModels()
     private lateinit var scenario: ActivityScenario<ConstructorTestActivity>
     private lateinit var nav: NavHostController
     private lateinit var displayedModel: ConstructorViewModel
@@ -441,6 +444,7 @@ internal class ConstructorNavigationTest {
                             SideEffect { displayedModel = model }
                             model
                         },
+                        libraryModels = library,
                     )
                 }
             }

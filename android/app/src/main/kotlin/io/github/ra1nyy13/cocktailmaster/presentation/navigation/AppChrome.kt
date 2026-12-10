@@ -2,6 +2,7 @@ package io.github.ra1nyy13.cocktailmaster.presentation.navigation
 
 import android.content.res.Configuration
 import android.os.Build
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -24,6 +25,7 @@ import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -77,6 +79,8 @@ internal fun PrimarySection(
     appearance: AppearanceActions,
     onSection: (MainDestination) -> Unit,
     showNavigation: Boolean = true,
+    @StringRes sectionTitle: Int? = null,
+    onBack: (() -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
     val config = LocalConfiguration.current
@@ -115,11 +119,16 @@ internal fun PrimarySection(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(
-                        stringResource(R.string.app_name),
-                        color = MaterialTheme.colorScheme.primary,
-                        style = MaterialTheme.typography.labelMedium,
-                    )
+                    if (onBack != null) {
+                        TextButton(onClick = onBack) { Text(stringResource(R.string.recipe_back)) }
+                    } else {
+                        val wideTitle = sectionTitle?.takeIf { usesWideLayout() }
+                        Text(
+                            stringResource(wideTitle ?: R.string.app_name),
+                            color = MaterialTheme.colorScheme.primary,
+                            style = if (wideTitle == null) MaterialTheme.typography.labelMedium else MaterialTheme.typography.titleMedium,
+                        )
+                    }
                     if (showNavigation) {
                         AppearanceMenu(layout, current, settings, appearance, onSection)
                     }
@@ -214,12 +223,4 @@ private fun SettingItem(
         enabled = enabled,
         onClick = onToggle,
     )
-}
-
-@Composable
-internal fun SectionPlaceholder(destination: MainDestination) {
-    Column(Modifier.padding(Layout.space24), verticalArrangement = Arrangement.spacedBy(Layout.space8)) {
-        Text(stringResource(destination.label), style = MaterialTheme.typography.headlineSmall)
-        Text(stringResource(R.string.section_placeholder))
-    }
 }

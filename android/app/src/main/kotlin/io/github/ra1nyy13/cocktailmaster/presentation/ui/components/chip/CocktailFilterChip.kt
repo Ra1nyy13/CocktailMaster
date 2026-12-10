@@ -22,6 +22,7 @@ import io.github.ra1nyy13.cocktailmaster.presentation.ui.theme.disabledLabel
  * @param onClick Обработчик нажатия.
  * @param modifier Модификатор чипа.
  * @param enabled Доступность фильтра.
+ * @param showCheck Показывает галочку вместе с цветом активного выбора.
  */
 @Composable
 fun CocktailFilterChip(
@@ -30,6 +31,7 @@ fun CocktailFilterChip(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    showCheck: Boolean = true,
 ) {
     FilterChip(
         selected,
@@ -48,7 +50,7 @@ fun CocktailFilterChip(
                 disabledLeadingIconColor = disabledLabel,
             ),
         leadingIcon =
-            if (selected) {
+            if (selected && showCheck) {
                 { Icon(painterResource(R.drawable.ic_check), null) }
             } else {
                 null

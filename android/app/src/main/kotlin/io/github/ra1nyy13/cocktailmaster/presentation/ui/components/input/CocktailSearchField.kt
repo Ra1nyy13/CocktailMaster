@@ -27,6 +27,7 @@ import io.github.ra1nyy13.cocktailmaster.presentation.ui.theme.Layout
  * @param onSearch Обработчик отправки текущего запроса.
  * @param modifier Модификатор поля.
  * @param loading Управляет видимостью индикатора поиска.
+ * @param hint Подсказка для текущего режима поиска.
  */
 @Composable
 fun CocktailSearchField(
@@ -35,6 +36,7 @@ fun CocktailSearchField(
     onSearch: (String) -> Unit,
     modifier: Modifier = Modifier,
     loading: Boolean = false,
+    hint: String? = null,
 ) {
     OutlinedTextField(
         query,
@@ -44,6 +46,7 @@ fun CocktailSearchField(
         label = {
             Text(stringResource(R.string.search_label))
         },
+        placeholder = hint?.let { { Text(it) } },
         shape = MaterialTheme.shapes.small,
         leadingIcon = { Icon(painterResource(R.drawable.ic_search), null) },
         trailingIcon = {

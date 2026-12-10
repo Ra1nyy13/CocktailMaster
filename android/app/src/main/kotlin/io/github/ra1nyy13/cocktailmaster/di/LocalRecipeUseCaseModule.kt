@@ -8,6 +8,7 @@ import io.github.ra1nyy13.cocktailmaster.domain.repository.SavedRecipeRepository
 import io.github.ra1nyy13.cocktailmaster.domain.usecase.favorites.AddToFavoritesUseCase
 import io.github.ra1nyy13.cocktailmaster.domain.usecase.favorites.CreateRecipeUseCase
 import io.github.ra1nyy13.cocktailmaster.domain.usecase.favorites.DeleteRecipeUseCase
+import io.github.ra1nyy13.cocktailmaster.domain.usecase.favorites.FindSavedExternalRecipeUseCase
 import io.github.ra1nyy13.cocktailmaster.domain.usecase.favorites.GetSavedRecipeUseCase
 import io.github.ra1nyy13.cocktailmaster.domain.usecase.favorites.ObserveFavoritesUseCase
 import io.github.ra1nyy13.cocktailmaster.domain.usecase.favorites.UpdateRecipeUseCase
@@ -20,6 +21,10 @@ internal object LocalRecipeUseCaseModule {
 
     @Provides
     fun getSavedRecipe(repository: SavedRecipeRepository): GetSavedRecipeUseCase = GetSavedRecipeUseCase(repository)
+
+    @Provides
+    fun findSavedExternalRecipe(repository: SavedRecipeRepository): FindSavedExternalRecipeUseCase =
+        FindSavedExternalRecipeUseCase(repository)
 
     @Provides
     fun addToFavorites(repository: SavedRecipeRepository): AddToFavoritesUseCase = AddToFavoritesUseCase(repository)

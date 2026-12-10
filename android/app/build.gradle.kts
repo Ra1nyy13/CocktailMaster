@@ -26,8 +26,8 @@ android {
     buildFeatures { compose = true }
     testOptions.unitTests.all { it.useJUnitPlatform() }
     sourceSets {
-        getByName("test").java.srcDir("src/constructorTestFixtures/kotlin")
-        getByName("androidTest").java.srcDir("src/constructorTestFixtures/kotlin")
+        getByName("test").java.srcDir("src/screenTestFixtures/kotlin")
+        getByName("androidTest").java.srcDir("src/screenTestFixtures/kotlin")
     }
 }
 
@@ -43,6 +43,8 @@ dependencies {
     implementation(libs.navigation.compose)
     implementation(libs.hilt.viewmodel.compose)
     implementation(libs.serialization.core)
+    implementation(libs.coil.compose)
+    implementation(libs.coil.network.okhttp)
     implementation(libs.compose.foundation)
     implementation(platform(libs.compose.bom))
     implementation(libs.material3)
