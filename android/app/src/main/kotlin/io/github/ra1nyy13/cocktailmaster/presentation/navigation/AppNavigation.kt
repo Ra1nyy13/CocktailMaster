@@ -32,6 +32,7 @@ import io.github.ra1nyy13.cocktailmaster.presentation.constructor.GenerationStat
 import io.github.ra1nyy13.cocktailmaster.presentation.constructor.IngredientPickerScreen
 import io.github.ra1nyy13.cocktailmaster.presentation.constructor.PickerCallbacks
 import io.github.ra1nyy13.cocktailmaster.presentation.constructor.RecipeSessionStore
+import io.github.ra1nyy13.cocktailmaster.presentation.editor.RecipeEditorMode
 import io.github.ra1nyy13.cocktailmaster.presentation.favorites.FavoritesScreen
 import io.github.ra1nyy13.cocktailmaster.presentation.recipe.DetailsSource
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.navigation.MainDestination
@@ -73,7 +74,7 @@ internal data class PreparationRoute(
     val source: PreparationSource = PreparationSource.CONSTRUCTOR,
 )
 
-/** Собирает разделы, оба источника подробностей и общий маршрут приготовления. */
+/** Собирает разделы, подробности, редактор и общий маршрут приготовления. */
 @Composable
 internal fun AppNavigation(
     sessions: RecipeSessionStore,
@@ -184,7 +185,11 @@ internal fun AppNavigation(
                         navigateSection,
                         sectionTitle = R.string.favorites,
                     ) {
-                        FavoritesScreen(state, model::retry) { id -> navController.openFrom(entry, SavedRecipeRoute(id)) }
+                        FavoritesScreen(
+                            state,
+                            model::retry,
+                            { navController.openFrom(entry, CreateRecipeRoute) },
+                        ) { id -> navController.openFrom(entry, SavedRecipeRoute(id)) }
                     }
                 }
                 composable<ExternalRecipeRoute> { entry ->
@@ -205,6 +210,28 @@ internal fun AppNavigation(
                         DetailsSource.Saved(entry.toRoute<SavedRecipeRoute>().recipeId),
                         library.value.details(entry),
                         sessions,
+                        navController,
+                        currentSettings.value,
+                        currentAppearance.value,
+                        navigateSection,
+                    )
+                }
+                composable<CreateRecipeRoute> { entry ->
+                    RecipeEditorDestination(
+                        entry,
+                        RecipeEditorMode.Create,
+                        library.value.editor(entry),
+                        navController,
+                        currentSettings.value,
+                        currentAppearance.value,
+                        navigateSection,
+                    )
+                }
+                composable<EditRecipeRoute> { entry ->
+                    RecipeEditorDestination(
+                        entry,
+                        RecipeEditorMode.EditSaved(entry.toRoute<EditRecipeRoute>().recipeId),
+                        library.value.editor(entry),
                         navController,
                         currentSettings.value,
                         currentAppearance.value,

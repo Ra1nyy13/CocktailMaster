@@ -30,6 +30,7 @@ internal const val FAVORITES_LIST_TAG = "favorites-list"
 internal fun FavoritesScreen(
     state: LoadState<List<CocktailRecipe>>,
     retry: () -> Unit,
+    createRecipe: () -> Unit,
     openRecipe: (String) -> Unit,
 ) {
     val wide = usesWideLayout()
@@ -37,7 +38,7 @@ internal fun FavoritesScreen(
         fullWidthItem("header") {
             Column(verticalArrangement = Arrangement.spacedBy(Layout.space8)) {
                 if (!wide) Text(stringResource(R.string.favorites), style = MaterialTheme.typography.headlineSmall)
-                CocktailButton(stringResource(R.string.favorite_create), {}, Modifier.fillMaxWidth(), enabled = false)
+                CocktailButton(stringResource(R.string.favorite_create), createRecipe, Modifier.fillMaxWidth())
             }
         }
         when (state) {

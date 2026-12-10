@@ -39,6 +39,7 @@ internal data class RecipeDetailsActions(
     val delete: () -> Unit,
     val confirmDelete: () -> Unit,
     val cancelDelete: () -> Unit,
+    val edit: (String) -> Unit,
     val prepare: (RecipeDetails) -> Unit,
 )
 
@@ -174,7 +175,9 @@ private fun DetailsTextAndActions(
         }
         is RecipeDetails.Saved -> {
             Row {
-                TextButton(onClick = {}, enabled = false) { Text(stringResource(R.string.recipe_edit)) }
+                TextButton(onClick = { actions.edit(details.recipe.id) }, enabled = !state.writing && !state.deleted) {
+                    Text(stringResource(R.string.recipe_edit))
+                }
                 TextButton(onClick = actions.delete, enabled = !state.writing && !state.deleted) {
                     Text(stringResource(R.string.recipe_delete))
                 }

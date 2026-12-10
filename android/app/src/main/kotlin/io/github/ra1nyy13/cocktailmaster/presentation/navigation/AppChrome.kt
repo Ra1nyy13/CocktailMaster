@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.DropdownMenu
@@ -39,6 +40,7 @@ import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.toggleableState
@@ -81,6 +83,8 @@ internal fun PrimarySection(
     showNavigation: Boolean = true,
     @StringRes sectionTitle: Int? = null,
     onBack: (() -> Unit)? = null,
+    @StringRes wideBackTitle: Int? = null,
+    hideBottomNavigationForIme: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val config = LocalConfiguration.current
@@ -120,7 +124,15 @@ internal fun PrimarySection(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     if (onBack != null) {
-                        TextButton(onClick = onBack) { Text(stringResource(R.string.recipe_back)) }
+                        val back = stringResource(R.string.recipe_back)
+                        if (wideBackTitle != null && usesWideLayout()) {
+                            TextButton(onClick = onBack, modifier = Modifier.semantics { contentDescription = back }) {
+                                Icon(painterResource(R.drawable.ic_back), null, Modifier.padding(end = Layout.space8))
+                                Text(stringResource(wideBackTitle))
+                            }
+                        } else {
+                            TextButton(onClick = onBack) { Text(back) }
+                        }
                     } else {
                         val wideTitle = sectionTitle?.takeIf { usesWideLayout() }
                         Text(
@@ -134,7 +146,8 @@ internal fun PrimarySection(
                     }
                 }
                 Box(Modifier.weight(1f).fillMaxWidth()) { content() }
-                if (showNavigation && layout == NavigationLayout.Bottom) {
+                val imeVisible = hideBottomNavigationForIme && WindowInsets.ime.getBottom(LocalDensity.current) > 0
+                if (showNavigation && layout == NavigationLayout.Bottom && !imeVisible) {
                     CocktailBottomNavigation(current, onSection)
                 }
             }

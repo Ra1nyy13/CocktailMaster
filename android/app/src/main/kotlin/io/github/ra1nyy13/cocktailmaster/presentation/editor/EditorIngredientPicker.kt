@@ -1,0 +1,137 @@
+package io.github.ra1nyy13.cocktailmaster.presentation.editor
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.window.Dialog
+import io.github.ra1nyy13.cocktailmaster.R
+import io.github.ra1nyy13.cocktailmaster.domain.error.DomainError
+import io.github.ra1nyy13.cocktailmaster.domain.model.catalog.CatalogIngredient
+import io.github.ra1nyy13.cocktailmaster.presentation.recipe.LoadState
+import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.button.CocktailButton
+import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.chip.CocktailFilterChip
+import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.feedback.ContentState
+import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.feedback.ContentStatus
+import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.ingredient.IngredientTile
+import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.input.CocktailSearchField
+import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.input.CocktailTextField
+import io.github.ra1nyy13.cocktailmaster.presentation.ui.theme.Layout
+
+/** Позволяет выбрать продукт из справочника или ввести название локально. */
+@Composable
+internal fun EditorIngredientPicker(
+    previous: IngredientInput?,
+    catalog: LoadState<List<CatalogIngredient>>,
+    loadCatalog: () -> Unit,
+    select: (String, String?) -> Unit,
+    close: () -> Unit,
+) {
+    var fromCatalog by rememberSaveable { mutableStateOf(false) }
+    var name by rememberSaveable { mutableStateOf(previous?.name.orEmpty()) }
+    var query by rememberSaveable { mutableStateOf("") }
+    val keyboard = LocalSoftwareKeyboardController.current
+    Dialog(onDismissRequest = close) {
+        Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surface) {
+            LazyColumn(
+                Modifier.fillMaxWidth(),
+                contentPadding = PaddingValues(Layout.space16),
+                verticalArrangement = Arrangement.spacedBy(Layout.space8),
+            ) {
+                item("title") {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        val label = if (previous == null) R.string.ingredient_picker_title else R.string.editor_replace_ingredient
+                        Text(stringResource(label), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+                        IconButton(onClick = close) {
+                            Icon(painterResource(R.drawable.ic_clear), stringResource(R.string.close_picker))
+                        }
+                    }
+                }
+                item("tabs") {
+                    Row(horizontalArrangement = Arrangement.spacedBy(Layout.space8)) {
+                        CocktailFilterChip(stringResource(R.string.editor_manual), !fromCatalog, { fromCatalog = false })
+                        CocktailFilterChip(
+                            stringResource(R.string.editor_dictionary),
+                            fromCatalog,
+                            {
+                                fromCatalog = true
+                                loadCatalog()
+                            },
+                        )
+                    }
+                }
+                if (fromCatalog) {
+                    item("search") { CocktailSearchField(query, { query = it }, { keyboard?.hide() }, Modifier.fillMaxWidth()) }
+                    when (catalog) {
+                        LoadState.Loading ->
+                            item(
+                                "loading",
+                            ) { ContentState(ContentStatus.Loading, stringResource(R.string.catalog_loading)) }
+                        LoadState.Empty ->
+                            item("empty") { ContentState(ContentStatus.Empty, stringResource(R.string.ingredient_catalog_empty)) }
+                        is LoadState.Error ->
+                            item("error") {
+                                val offline = catalog.cause == DomainError.NetworkUnavailable
+                                ContentState(
+                                    if (offline) ContentStatus.Offline else ContentStatus.Error,
+                                    stringResource(if (offline) R.string.editor_dictionary_offline else R.string.catalog_load_error),
+                                    actionLabel = stringResource(R.string.retry),
+                                    onAction = loadCatalog,
+                                )
+                            }
+                        is LoadState.Content -> {
+                            val matches = catalog.value.filter { it.name.contains(query.trim(), ignoreCase = true) }
+                            if (matches.isEmpty()) {
+                                item("no-matches") { ContentState(ContentStatus.Empty, stringResource(R.string.search_empty)) }
+                            }
+                            items(matches, key = { it.id }) {
+                                IngredientTile(
+                                    it.name,
+                                    selected = false,
+                                    onClick = {
+                                        keyboard?.hide()
+                                        select(it.name, it.id)
+                                    },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    compact = true,
+                                )
+                            }
+                        }
+                    }
+                } else {
+                    item("name") {
+                        CocktailTextField(name, { name = it }, stringResource(R.string.editor_product_name), Modifier.fillMaxWidth())
+                    }
+                    item("confirm") {
+                        CocktailButton(
+                            stringResource(R.string.editor_use_product),
+                            {
+                                keyboard?.hide()
+                                select(name.trim(), null)
+                            },
+                            Modifier.fillMaxWidth(),
+                            enabled = name.isNotBlank(),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
