@@ -171,4 +171,14 @@
     <string name="editor_discard_title">Выйти без сохранения?</string>
     <string name="editor_discard_body">Правки в форме будут потеряны.</string>
     <string name="editor_discard_confirm">Не сохранять</string>
+    <string name="shake_start">Начать встряхивание</string>
+    <string name="shake_title">Встряхиваем коктейль</string>
+    <string name="shake_sensor_hint">Встряхните телефон или используйте кнопку.</string>
+    <string name="shake_sensor_unavailable">Датчик движения недоступен. Используйте экранную кнопку.</string>
+    <string name="shake_screen_action">Встряхнуть на экране</string>
+    <string name="shake_screen_active">Экранное встряхивание…</string>
+    <string name="shake_screen_working">Встряхиваем…</string>
+    <string name="shake_skip">Пропустить встряхивание</string>
+    <string name="shake_complete">Готово</string>
+    <string name="shake_progress">%1$d из %2$d</string>
 </resources>

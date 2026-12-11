@@ -15,31 +15,49 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import io.github.ra1nyy13.cocktailmaster.R
 import io.github.ra1nyy13.cocktailmaster.domain.model.recipe.CocktailRecipe
+import io.github.ra1nyy13.cocktailmaster.presentation.preparation.ShakePhase
+import io.github.ra1nyy13.cocktailmaster.presentation.preparation.ShakeStage
+import io.github.ra1nyy13.cocktailmaster.presentation.preparation.ShakeUiState
 import io.github.ra1nyy13.cocktailmaster.presentation.recipe.RecipeSections
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.button.ButtonKind
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.button.CocktailButton
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.theme.Layout
 
-/** Показывает полученный рецепт без запуска приготовления. */
+/** Показывает рецепт и даёт запустить предусмотренный последовательностью этап встряхивания. */
 @Composable
 internal fun PreparationScreen(
     recipe: CocktailRecipe,
     onBack: () -> Unit,
-    fromConstructor: Boolean = true,
+    fromConstructor: Boolean,
+    shake: ShakeUiState?,
+    onStartShake: () -> Unit,
+    onScreenShake: () -> Unit,
+    onSkipShake: () -> Unit,
 ) {
     Surface(color = MaterialTheme.colorScheme.background) {
         Column(
             Modifier
                 .fillMaxSize()
                 .safeDrawingPadding()
-                .verticalScroll(rememberScrollState())
-                .padding(Layout.space24),
-            verticalArrangement = Arrangement.spacedBy(Layout.space16),
+                .padding(horizontal = Layout.space24)
+                .padding(top = Layout.space8),
         ) {
             val back = if (fromConstructor) R.string.back_to_constructor else R.string.recipe_back
             CocktailButton(stringResource(back), onBack, kind = ButtonKind.Outline)
-            Text(recipe.name, style = MaterialTheme.typography.headlineSmall)
-            RecipeSections(recipe)
+            if (shake != null && shake.phase != ShakePhase.NotStarted) {
+                ShakeStage(recipe.name, shake, onScreenShake, onSkipShake, Modifier.weight(1f))
+            } else {
+                Column(
+                    Modifier.verticalScroll(rememberScrollState()).padding(vertical = Layout.space16),
+                    verticalArrangement = Arrangement.spacedBy(Layout.space16),
+                ) {
+                    Text(recipe.name, style = MaterialTheme.typography.headlineSmall)
+                    if (shake != null) {
+                        CocktailButton(stringResource(R.string.shake_start), onStartShake)
+                    }
+                    RecipeSections(recipe)
+                }
+            }
         }
     }
 }

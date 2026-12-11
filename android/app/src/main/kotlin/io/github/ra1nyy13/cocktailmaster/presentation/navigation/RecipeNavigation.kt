@@ -28,6 +28,7 @@ import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavHostController
 import androidx.navigation.toRoute
 import io.github.ra1nyy13.cocktailmaster.R
+import io.github.ra1nyy13.cocktailmaster.domain.model.recipe.CocktailRecipe
 import io.github.ra1nyy13.cocktailmaster.presentation.SettingsUiState
 import io.github.ra1nyy13.cocktailmaster.presentation.catalog.CatalogViewModel
 import io.github.ra1nyy13.cocktailmaster.presentation.constructor.ConstructorViewModel
@@ -35,6 +36,7 @@ import io.github.ra1nyy13.cocktailmaster.presentation.constructor.PreparationScr
 import io.github.ra1nyy13.cocktailmaster.presentation.constructor.RecipeSessionStore
 import io.github.ra1nyy13.cocktailmaster.presentation.editor.RecipeEditorViewModel
 import io.github.ra1nyy13.cocktailmaster.presentation.favorites.FavoritesViewModel
+import io.github.ra1nyy13.cocktailmaster.presentation.preparation.PreparationViewModel
 import io.github.ra1nyy13.cocktailmaster.presentation.recipe.DetailsSource
 import io.github.ra1nyy13.cocktailmaster.presentation.recipe.LoadState
 import io.github.ra1nyy13.cocktailmaster.presentation.recipe.RecipeDetails
@@ -55,6 +57,7 @@ internal class LibraryModels(
     val favorites: @Composable (NavBackStackEntry) -> FavoritesViewModel = { hiltViewModel(it) },
     val details: @Composable (NavBackStackEntry) -> RecipeDetailsViewModel = { hiltViewModel(it) },
     val editor: @Composable (NavBackStackEntry) -> RecipeEditorViewModel = { hiltViewModel(it) },
+    val preparation: @Composable (NavBackStackEntry) -> PreparationViewModel = { hiltViewModel(it) },
 )
 
 /** Соединяет состояние подробностей с навигацией, подтверждением удаления и показом Snackbar. */
@@ -147,6 +150,7 @@ internal fun PreparationDestination(
     sessions: RecipeSessionStore,
     constructorModel: @Composable (NavBackStackEntry) -> ConstructorViewModel,
     detailsModel: @Composable (NavBackStackEntry) -> RecipeDetailsViewModel,
+    preparationModel: @Composable (NavBackStackEntry) -> PreparationViewModel,
 ) {
     val route = entry.toRoute<PreparationRoute>()
     val fromConstructor = route.source == PreparationSource.CONSTRUCTOR
@@ -163,7 +167,7 @@ internal fun PreparationDestination(
             val state by model.uiState.collectAsStateWithLifecycle()
             LaunchedEffect(entry, model) { model.open(DetailsSource.Saved(route.recipeId)) }
             when (val load = state.load) {
-                is LoadState.Content -> PreparationScreen(load.value.recipe, close, fromConstructor = false)
+                is LoadState.Content -> ActivePreparation(entry, load.value.recipe, preparationModel(entry), close, fromConstructor = false)
                 LoadState.Loading ->
                     PreparationStatus(close) { ContentState(ContentStatus.Loading, stringResource(R.string.recipe_details_loading)) }
                 LoadState.Empty ->
@@ -175,7 +179,7 @@ internal fun PreparationDestination(
         PreparationSource.CONSTRUCTOR, PreparationSource.EXTERNAL -> {
             val recipe = remember(entry) { sessions.find(route.recipeId)?.recipe }
             if (recipe != null) {
-                PreparationScreen(recipe, close, fromConstructor)
+                ActivePreparation(entry, recipe, preparationModel(entry), close, fromConstructor)
             } else if (fromConstructor) {
                 val graphEntry = remember(entry) { nav.getBackStackEntry<ConstructorGraph>() }
                 val model = constructorModel(graphEntry)
@@ -192,6 +196,22 @@ internal fun PreparationDestination(
             }
         }
     }
+}
+
+@Composable
+private fun ActivePreparation(
+    entry: NavBackStackEntry,
+    recipe: CocktailRecipe,
+    model: PreparationViewModel,
+    close: () -> Unit,
+    fromConstructor: Boolean,
+) {
+    val shake by model.shake.collectAsStateWithLifecycle()
+    LaunchedEffect(entry, model, recipe) {
+        model.open(recipe)
+        entry.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) { model.observeWhileResumed() }
+    }
+    PreparationScreen(recipe, close, fromConstructor, shake, model::startShake, model::shakeOnScreen, model::skipShake)
 }
 
 @Composable
