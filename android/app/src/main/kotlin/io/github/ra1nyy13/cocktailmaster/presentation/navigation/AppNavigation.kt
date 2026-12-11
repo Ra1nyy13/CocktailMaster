@@ -258,7 +258,14 @@ internal fun AppNavigation(
                     )
                 }
                 composable<PreparationRoute> { entry ->
-                    PreparationDestination(entry, navController, sessions, modelForEntry.value, library.value.details)
+                    PreparationDestination(
+                        entry,
+                        navController,
+                        sessions,
+                        modelForEntry.value,
+                        library.value.details,
+                        library.value.preparation,
+                    )
                 }
             }
         }

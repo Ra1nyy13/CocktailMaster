@@ -28,10 +28,14 @@ import io.github.ra1nyy13.cocktailmaster.domain.usecase.favorites.FindSavedExter
 import io.github.ra1nyy13.cocktailmaster.domain.usecase.favorites.GetSavedRecipeUseCase
 import io.github.ra1nyy13.cocktailmaster.domain.usecase.favorites.ObserveFavoritesUseCase
 import io.github.ra1nyy13.cocktailmaster.domain.usecase.favorites.UpdateRecipeUseCase
+import io.github.ra1nyy13.cocktailmaster.domain.usecase.preparation.BuildPreparationSequenceUseCase
+import io.github.ra1nyy13.cocktailmaster.domain.usecase.preparation.ObserveShakingUseCase
 import io.github.ra1nyy13.cocktailmaster.presentation.catalog.CatalogViewModel
 import io.github.ra1nyy13.cocktailmaster.presentation.constructor.fixtureId
 import io.github.ra1nyy13.cocktailmaster.presentation.editor.RecipeEditorViewModel
 import io.github.ra1nyy13.cocktailmaster.presentation.favorites.FavoritesViewModel
+import io.github.ra1nyy13.cocktailmaster.presentation.preparation.FakeShakeDetector
+import io.github.ra1nyy13.cocktailmaster.presentation.preparation.PreparationViewModel
 import io.github.ra1nyy13.cocktailmaster.presentation.recipe.RecipeDetailsViewModel
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.feedback.RecipeEditorNotices
 import kotlinx.coroutines.flow.Flow
@@ -59,6 +63,7 @@ internal fun externalRecipe(id: String = EXTERNAL_ID): CocktailRecipe =
 
 internal class LibraryFixture {
     val editorNotices = RecipeEditorNotices()
+    val shakes = FakeShakeDetector()
     val original = externalRecipe()
     val preview = CocktailPreview(EXTERNAL_ID, original.name, null)
     val rows = MutableStateFlow<List<CocktailRecipe>>(emptyList())
@@ -190,6 +195,8 @@ internal class LibraryFixture {
             ),
             editorNotices,
         )
+
+    fun preparationModel() = PreparationViewModel(BuildPreparationSequenceUseCase(), ObserveShakingUseCase(shakes))
 
     fun detailsModel() =
         RecipeDetailsViewModel(
