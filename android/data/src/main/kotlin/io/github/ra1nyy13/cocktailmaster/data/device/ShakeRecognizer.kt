@@ -4,7 +4,7 @@ import io.github.ra1nyy13.cocktailmaster.domain.device.ShakeEvent
 import kotlin.math.sqrt
 
 private const val EARTH_GRAVITY = 9.80665
-private const val TRIGGER_G = 1.5f
+private const val TRIGGER_G = 1.8f
 private const val REARM_G = 1.2f
 private const val COOLDOWN_NANOS = 250_000_000L
 

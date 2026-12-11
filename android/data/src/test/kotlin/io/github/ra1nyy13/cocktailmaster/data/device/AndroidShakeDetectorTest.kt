@@ -28,8 +28,8 @@ internal class AndroidShakeDetectorTest {
                 assertEquals(1, source.registrations)
                 assertEquals(20_000, source.periodMicros)
                 source.sample(9.8f, 0L)
-                source.sample(17f, 20_000_000L)
-                assertEquals(17f / 9.80665f, awaitItem().intensity, 0.0001f)
+                source.sample(19f, 20_000_000L)
+                assertEquals(19f / 9.80665f, awaitItem().intensity, 0.0001f)
                 cancelAndIgnoreRemainingEvents()
             }
             assertEquals(1, source.unregistrations)
@@ -43,10 +43,10 @@ internal class AndroidShakeDetectorTest {
             repeat(2) {
                 val event = async { flow.first() }
                 runCurrent()
-                source.sample(17f, 0L)
+                source.sample(19f, 0L)
                 source.sample(9.8f, 20_000_000L)
-                source.sample(16f, 40_000_000L)
-                assertEquals(16f / 9.80665f, event.await().intensity, 0.0001f)
+                source.sample(18f, 40_000_000L)
+                assertEquals(18f / 9.80665f, event.await().intensity, 0.0001f)
             }
             assertEquals(2, source.registrations)
             assertEquals(2, source.unregistrations)

@@ -18,37 +18,47 @@ internal class ShakeRecognizerTest {
 
     @Test
     fun startsDisarmedAndTriggersAtInclusiveUpperThreshold() {
-        assertNull(sample(1.7f, 0))
+        assertNull(sample(1.9f, 0))
         assertNull(sample(1.2f, 20))
-        assertNull(sample(1.499f, 40))
-        assertEquals(1.5f, assertNotNull(sample(1.5f, 60)).intensity)
+        assertNull(sample(1.799f, 40))
+        assertEquals(1.8f, assertNotNull(sample(1.8f, 60)).intensity)
+    }
+
+    @Test
+    fun ignoresAccelerationsBetweenFormerAndCurrentUpperThresholds() {
+        assertNull(sample(1f, 0))
+        assertNull(sample(1.5f, 20))
+        assertNull(sample(1.6f, 40))
+        assertNull(sample(1.7f, 60))
+        assertNull(sample(1.799f, 80))
+        assertNotNull(sample(1.8f, 100))
     }
 
     @Test
     fun requiresInclusiveLowerThresholdToRearmAfterOneImpulse() {
         assertNull(sample(1f, 0))
         assertNotNull(sample(1.8f, 20))
-        assertNull(sample(1.7f, 300))
+        assertNull(sample(1.9f, 300))
         assertNull(sample(1.201f, 320))
-        assertNull(sample(1.7f, 340))
+        assertNull(sample(1.9f, 340))
         assertNull(sample(1.2f, 360))
-        assertNotNull(sample(1.7f, 380))
+        assertNotNull(sample(1.9f, 380))
     }
 
     @Test
     fun appliesCooldownInNanosecondsAtTheBoundary() {
         sample(1f, 0)
-        assertNotNull(sample(1.5f, 20))
+        assertNotNull(sample(1.8f, 20))
         sample(1f, 40)
-        assertNull(recognizer.accept(GRAVITY * 1.6f, 0f, 0f, 269_999_999))
+        assertNull(recognizer.accept(GRAVITY * 1.9f, 0f, 0f, 269_999_999))
         // Удержание высокого ускорения не становится новым событием после истечения интервала.
-        assertNull(sample(1.7f, 270))
+        assertNull(sample(1.9f, 270))
 
         val boundary = ShakeRecognizer()
         boundary.accept(GRAVITY, 0f, 0f, 0)
-        assertNotNull(boundary.accept(GRAVITY * 1.5f, 0f, 0f, 20_000_000))
+        assertNotNull(boundary.accept(GRAVITY * 1.8f, 0f, 0f, 20_000_000))
         boundary.accept(GRAVITY, 0f, 0f, 40_000_000)
-        assertNotNull(boundary.accept(GRAVITY * 1.5f, 0f, 0f, 270_000_000))
+        assertNotNull(boundary.accept(GRAVITY * 1.8f, 0f, 0f, 270_000_000))
     }
 
     @Test
