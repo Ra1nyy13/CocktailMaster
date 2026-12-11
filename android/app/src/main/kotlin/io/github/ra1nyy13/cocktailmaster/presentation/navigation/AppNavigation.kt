@@ -2,11 +2,25 @@ package io.github.ra1nyy13.cocktailmaster.presentation.navigation
 
 import androidx.activity.compose.BackHandler
 import androidx.annotation.Keep
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -17,6 +31,7 @@ import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.navigation
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.createGraph
@@ -32,9 +47,13 @@ import io.github.ra1nyy13.cocktailmaster.presentation.constructor.GenerationStat
 import io.github.ra1nyy13.cocktailmaster.presentation.constructor.IngredientPickerScreen
 import io.github.ra1nyy13.cocktailmaster.presentation.constructor.PickerCallbacks
 import io.github.ra1nyy13.cocktailmaster.presentation.constructor.RecipeSessionStore
+import io.github.ra1nyy13.cocktailmaster.presentation.editor.RecipeEditorMode
 import io.github.ra1nyy13.cocktailmaster.presentation.favorites.FavoritesScreen
 import io.github.ra1nyy13.cocktailmaster.presentation.recipe.DetailsSource
+import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.feedback.RecipeEditorNotices
+import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.feedback.SavedRecipeSnackbar
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.navigation.MainDestination
+import io.github.ra1nyy13.cocktailmaster.presentation.ui.theme.Layout
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -73,12 +92,13 @@ internal data class PreparationRoute(
     val source: PreparationSource = PreparationSource.CONSTRUCTOR,
 )
 
-/** Собирает разделы, оба источника подробностей и общий маршрут приготовления. */
+/** Собирает разделы, подробности, редактор и общий маршрут приготовления. */
 @Composable
 internal fun AppNavigation(
     sessions: RecipeSessionStore,
     settings: SettingsUiState,
     appearance: AppearanceActions,
+    editorNotices: RecipeEditorNotices,
     navController: NavHostController = rememberNavController(),
     constructorModel: @Composable (NavBackStackEntry) -> ConstructorViewModel = { hiltViewModel(it) },
     libraryModels: LibraryModels = LibraryModels(),
@@ -184,7 +204,11 @@ internal fun AppNavigation(
                         navigateSection,
                         sectionTitle = R.string.favorites,
                     ) {
-                        FavoritesScreen(state, model::retry) { id -> navController.openFrom(entry, SavedRecipeRoute(id)) }
+                        FavoritesScreen(
+                            state,
+                            model::retry,
+                            { navController.openFrom(entry, CreateRecipeRoute) },
+                        ) { id -> navController.openFrom(entry, SavedRecipeRoute(id)) }
                     }
                 }
                 composable<ExternalRecipeRoute> { entry ->
@@ -211,12 +235,63 @@ internal fun AppNavigation(
                         navigateSection,
                     )
                 }
+                composable<CreateRecipeRoute> { entry ->
+                    RecipeEditorDestination(
+                        entry,
+                        RecipeEditorMode.Create,
+                        library.value.editor(entry),
+                        navController,
+                        currentSettings.value,
+                        currentAppearance.value,
+                        navigateSection,
+                    )
+                }
+                composable<EditRecipeRoute> { entry ->
+                    RecipeEditorDestination(
+                        entry,
+                        RecipeEditorMode.EditSaved(entry.toRoute<EditRecipeRoute>().recipeId),
+                        library.value.editor(entry),
+                        navController,
+                        currentSettings.value,
+                        currentAppearance.value,
+                        navigateSection,
+                    )
+                }
                 composable<PreparationRoute> { entry ->
                     PreparationDestination(entry, navController, sessions, modelForEntry.value, library.value.details)
                 }
             }
         }
-    NavHost(navController, graph)
+    Box(Modifier.fillMaxSize()) {
+        NavHost(navController, graph, Modifier.fillMaxSize())
+        EditorSaveFeedback(navController, editorNotices, Modifier.align(Alignment.TopCenter))
+    }
+}
+
+@Composable
+private fun EditorSaveFeedback(
+    navController: NavHostController,
+    notices: RecipeEditorNotices,
+    modifier: Modifier,
+) {
+    val current by navController.currentBackStackEntryAsState()
+    val entry = current ?: return
+    val lifecycle by entry.lifecycle.currentStateFlow.collectAsState()
+    val pending by notices.pending.collectAsStateWithLifecycle()
+    SavedRecipeSnackbar(
+        pending = pending > 0,
+        canDraw = {
+            navController.currentBackStackEntry == entry && lifecycle == Lifecycle.State.RESUMED &&
+                entry.lifecycle.currentState == Lifecycle.State.RESUMED
+        },
+        onDrawn = notices::acknowledgeDrawn,
+        modifier =
+            modifier
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
+                .padding(start = Layout.space24, top = Layout.space64, end = Layout.space24)
+                .widthIn(max = 480.dp)
+                .fillMaxWidth(),
+    )
 }
 
 internal fun NavHostController.selectSection(section: MainDestination) {

@@ -12,6 +12,7 @@ internal fun LibraryFixture.routeModels() =
         catalog = { fixtureModel(it, ::catalogModel) },
         favorites = { fixtureModel(it, ::favoritesModel) },
         details = { fixtureModel(it, ::detailsModel) },
+        editor = { entry -> fixtureModel(entry) { editorModel() } },
     )
 
 @Composable

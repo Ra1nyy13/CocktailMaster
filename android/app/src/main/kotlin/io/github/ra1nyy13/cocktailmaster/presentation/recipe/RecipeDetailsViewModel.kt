@@ -93,8 +93,19 @@ internal class RecipeDetailsViewModel
         /** Повторяет чтение того же рецепта после ошибки или отсутствия данных. */
         fun retryRead() {
             val request = source ?: return
-            if (loadJob?.isActive == true || state.value.load is LoadState.Content) return
-            state.update { it.copy(load = LoadState.Loading) }
+            if (state.value.load is LoadState.Content) return
+            read(request)
+        }
+
+        /** Актуализирует локальные подробности при возврате из редактора. */
+        fun refreshSavedRecipe() {
+            val request = source as? DetailsSource.Saved ?: return
+            read(request)
+        }
+
+        private fun read(request: DetailsSource) {
+            if (loadJob?.isActive == true) return
+            state.update { it.copy(load = LoadState.Loading, operationError = null) }
             loadJob =
                 viewModelScope.launch {
                     val content =

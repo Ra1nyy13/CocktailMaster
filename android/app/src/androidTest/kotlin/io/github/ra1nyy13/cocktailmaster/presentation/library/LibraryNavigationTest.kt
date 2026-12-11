@@ -18,8 +18,11 @@ import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -31,6 +34,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -42,20 +46,37 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import io.github.ra1nyy13.cocktailmaster.domain.error.DomainError
 import io.github.ra1nyy13.cocktailmaster.domain.error.DomainResult
+import io.github.ra1nyy13.cocktailmaster.domain.model.catalog.CatalogIngredient
 import io.github.ra1nyy13.cocktailmaster.domain.model.catalog.CocktailPreview
+import io.github.ra1nyy13.cocktailmaster.domain.model.catalog.IngredientCategory
+import io.github.ra1nyy13.cocktailmaster.domain.model.ingredient.IngredientAction
+import io.github.ra1nyy13.cocktailmaster.domain.model.ingredient.IngredientQuantity
+import io.github.ra1nyy13.cocktailmaster.domain.model.ingredient.MeasurementUnit
+import io.github.ra1nyy13.cocktailmaster.domain.model.preparation.PreparationMethod
+import io.github.ra1nyy13.cocktailmaster.domain.model.preparation.PreparationPlan
+import io.github.ra1nyy13.cocktailmaster.domain.model.preparation.PreparationStep
+import io.github.ra1nyy13.cocktailmaster.domain.model.recipe.CocktailRecipe
+import io.github.ra1nyy13.cocktailmaster.domain.model.recipe.RecipeSource
 import io.github.ra1nyy13.cocktailmaster.domain.model.settings.AppSettings
 import io.github.ra1nyy13.cocktailmaster.presentation.SettingsUiState
 import io.github.ra1nyy13.cocktailmaster.presentation.catalog.CATALOG_LIST_TAG
 import io.github.ra1nyy13.cocktailmaster.presentation.constructor.ConstructorFixture
+import io.github.ra1nyy13.cocktailmaster.presentation.constructor.fixtureId
+import io.github.ra1nyy13.cocktailmaster.presentation.editor.EDITOR_FORM_TAG
+import io.github.ra1nyy13.cocktailmaster.presentation.editor.RecipeEditorViewModel
 import io.github.ra1nyy13.cocktailmaster.presentation.favorites.FAVORITES_LIST_TAG
 import io.github.ra1nyy13.cocktailmaster.presentation.navigation.AppNavigation
 import io.github.ra1nyy13.cocktailmaster.presentation.navigation.AppearanceActions
 import io.github.ra1nyy13.cocktailmaster.presentation.navigation.CatalogRoute
+import io.github.ra1nyy13.cocktailmaster.presentation.navigation.CreateRecipeRoute
+import io.github.ra1nyy13.cocktailmaster.presentation.navigation.EditRecipeRoute
 import io.github.ra1nyy13.cocktailmaster.presentation.navigation.ExternalRecipeRoute
 import io.github.ra1nyy13.cocktailmaster.presentation.navigation.FavoritesRoute
 import io.github.ra1nyy13.cocktailmaster.presentation.navigation.LibraryModels
 import io.github.ra1nyy13.cocktailmaster.presentation.navigation.PreparationRoute
 import io.github.ra1nyy13.cocktailmaster.presentation.navigation.SavedRecipeRoute
+import io.github.ra1nyy13.cocktailmaster.presentation.recipe.LoadState
+import io.github.ra1nyy13.cocktailmaster.presentation.recipe.RECIPE_DETAILS_TAG
 import io.github.ra1nyy13.cocktailmaster.presentation.recipe.RecipeDetailsViewModel
 import io.github.ra1nyy13.cocktailmaster.presentation.testing.ConstructorTestActivity
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.theme.CocktailMasterTheme
@@ -71,6 +92,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
+import java.math.BigDecimal
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
@@ -86,6 +108,7 @@ internal class LibraryNavigationTest {
     private lateinit var activity: ActivityScenario<ConstructorTestActivity>
     private lateinit var nav: NavHostController
     private lateinit var detailsModel: RecipeDetailsViewModel
+    private lateinit var editorModel: RecipeEditorViewModel
 
     @Volatile
     private var orientation = Configuration.ORIENTATION_UNDEFINED
@@ -276,7 +299,7 @@ internal class LibraryNavigationTest {
         gridItem(FAVORITES_LIST_TAG, "Не удалось прочитать локальные данные.").assertIsDisplayed()
         compose.runOnIdle { fixture.observe = { fixture.rows.map { DomainResult.Success(it) } } }
         gridItem(FAVORITES_LIST_TAG, "Повторить").performClick()
-        gridItem(FAVORITES_LIST_TAG, "Создать рецепт").assertIsNotEnabled()
+        gridItem(FAVORITES_LIST_TAG, "Создать рецепт").assertIsEnabled()
         gridItem(FAVORITES_LIST_TAG, saved.name).assertIsDisplayed()
         capture("favorites-light-portrait")
         rotate(landscape = true)
@@ -292,7 +315,7 @@ internal class LibraryNavigationTest {
         compose.runOnIdle { assertNull(constructor.sessions.find(saved.id)) }
         back()
         route<SavedRecipeRoute>()
-        compose.onNodeWithText("Редактировать").performScrollTo().assertIsNotEnabled()
+        compose.onNodeWithText("Редактировать").performScrollTo().assertIsEnabled()
         compose.onNodeWithText("Удалить").performScrollTo().performClick()
         compose.onNodeWithText("Удалить рецепт?").assertIsDisplayed()
         capture("delete-confirmation-landscape")
@@ -373,6 +396,370 @@ internal class LibraryNavigationTest {
         capture("delete-error-compact")
     }
 
+    @Test
+    fun createsValidRecipeFromBothIngredientInputsThenRefreshesEditedDetails() {
+        val catalogId = fixtureId(201)
+        fixture.ingredients =
+            DomainResult.Success(listOf(CatalogIngredient(catalogId, "Лайм", IngredientCategory("fruit", "Фрукты"), emptySet(), null)))
+        start()
+        openCreate()
+        capture("editor-create-dark")
+        compose.onNodeWithText("Сохранить").performClick()
+        compose.onNodeWithText("Проверьте выделенные поля.").assertIsDisplayed()
+        editorItem("Добавьте минимум два ингредиента.").assertIsDisplayed()
+        capture("editor-validation-dark")
+
+        editorField("Название").performTextReplacement("Цитрус")
+        addManualIngredient("Джин")
+        val first =
+            compose.runOnIdle {
+                editorModel.uiState.value.form!!
+                    .ingredients
+                    .single()
+                    .id
+            }
+        editorAmount(first).performTextReplacement("40,5")
+        editorItem("+ Добавить ингредиент").performClick()
+        compose.onNodeWithText("Справочник").performClick()
+        compose.onNodeWithText("Лайм").performClick()
+        val second =
+            compose.runOnIdle {
+                editorModel.uiState.value.form!!
+                    .ingredients
+                    .last()
+                    .id
+            }
+        editorAmount(second).performTextReplacement("20")
+        editorItem("Выберите метод").performClick()
+        capture("editor-method-dark")
+        compose.onNodeWithText("Встряхивание").performClick()
+        editorField("Инструкция").performTextReplacement("Добавьте ингредиенты и встряхните.")
+        compose.onNodeWithText("Сохранить").performClick()
+        compose.onNodeWithText("Сохранено").assertIsNotEnabled()
+        assertEditorNotice()
+        route<CreateRecipeRoute>()
+        compose.runOnIdle {
+            assertEquals(1, fixture.writes)
+            val rows =
+                fixture.rows.value
+                    .single()
+                    .ingredients
+            assertEquals(IngredientQuantity.Measured(BigDecimal("40.5"), MeasurementUnit.ML), rows.first().quantity)
+            assertEquals(catalogId, rows.last().catalogId)
+        }
+        compose.onNodeWithText("Назад").performClick()
+        openSavedEditor("Цитрус")
+        editorField("Название").performTextReplacement("Мой цитрус")
+        compose.onNodeWithText("Сохранить").performClick()
+        assertEditorNotice()
+        capture("editor-saved-dark")
+        compose.onNodeWithText("Назад").performClick()
+        route<SavedRecipeRoute>()
+        compose.waitUntil(5_000) {
+            (detailsModel.uiState.value.load as? LoadState.Content)?.value?.recipe?.name == "Мой цитрус"
+        }
+        compose
+            .onNode(hasText("Мой цитрус") and hasAnyAncestor(hasTestTag(RECIPE_DETAILS_TAG)))
+            .performScrollTo()
+            .assertIsDisplayed()
+        compose.runOnIdle { assertEquals(1, fixture.updates) }
+    }
+
+    @Test
+    fun preservesImportedMeasuresAndKeepsWriteErrorsVisibleInCompactWindow() {
+        val saved = fixture.original.copy(savedAt = 19L)
+        fixture.rows.value = listOf(saved)
+        start(dark = false)
+        openSavedEditor(saved.name)
+        editorItem("1 oz").assertIsDisplayed()
+        editorItem("Не указано").assertIsDisplayed()
+        capture("editor-imported-light")
+        compose.runOnIdle {
+            maxHeight = 370.dp
+            editorModel.editName("Сохранённая копия")
+            fixture.writeError = DomainError.Storage
+        }
+        compose.onNodeWithText("Сохранить").performClick()
+        compose.onNodeWithText("Не удалось сохранить рецепт.").assertIsDisplayed()
+        compose.onNodeWithText("Данные сохранены").assertDoesNotExist()
+        capture("editor-write-error-compact")
+        compose.runOnIdle { fixture.writeError = null }
+        editorField("Название").assertIsDisplayed()
+        compose.runOnIdle { fixture.rows.value = listOf(saved.copy(name = "Чужая правка")) }
+        compose.onNodeWithText("Сохранить").performClick()
+        compose.onNodeWithText("Рецепт уже изменился. Ваши правки остались в форме.").assertIsDisplayed()
+        compose.runOnIdle {
+            assertEquals(
+                "Сохранённая копия",
+                editorModel.uiState.value.form
+                    ?.name,
+            )
+            assertEquals(
+                "Чужая правка",
+                fixture.rows.value
+                    .single()
+                    .name,
+            )
+            fixture.rows.value = emptyList()
+        }
+        compose.onNodeWithText("Сохранить").performClick()
+        compose.onNodeWithText("Рецепт удалён. Ваши правки остались в форме.").assertIsDisplayed()
+        capture("editor-missing-compact")
+    }
+
+    @Test
+    fun dirtyFormSurvivesAppearanceAndRotationAndGuardsAllExitActions() {
+        start()
+        openCreate()
+        editorField("Название").performTextReplacement("Черновик")
+        activity.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        compose.onNodeWithText("Выйти без сохранения?").assertIsDisplayed()
+        capture("editor-discard-dark")
+        compose.onNodeWithText("Отмена").performClick()
+        compose.onNodeWithText("Назад").performClick()
+        compose.onNodeWithText("Выйти без сохранения?").assertIsDisplayed()
+        compose.onNodeWithText("Отмена").performClick()
+        compose.onNodeWithContentDescription("Оформление").performClick()
+        compose.onNodeWithText("Тёмная тема").performClick()
+        back()
+        assertTrue(compose.runOnIdle { !preferences.darkTheme })
+        rotate(landscape = true)
+        route<CreateRecipeRoute>()
+        editorField("Название").assertIsDisplayed()
+        compose.runOnIdle {
+            assertEquals(
+                "Черновик",
+                editorModel.uiState.value.form
+                    ?.name,
+            )
+        }
+        capture("editor-create-light-landscape")
+        section("Каталог")
+        compose.onNodeWithText("Выйти без сохранения?").assertIsDisplayed()
+        compose.onNodeWithText("Не сохранять").performClick()
+        route<CatalogRoute>()
+        rotate(landscape = false)
+        openCreate()
+        compose.runOnIdle {
+            assertEquals(
+                "",
+                editorModel.uiState.value.form
+                    ?.name,
+            )
+            assertTrue(fixture.rows.value.isEmpty())
+        }
+    }
+
+    @Test
+    fun repeatedSavesDeliverEachNoticeAfterOneVisibleFrame() {
+        val gate = CompletableDeferred<Unit>()
+        fixture.beforeWrite = { gate.await() }
+        start()
+        openCreate()
+        val model = fillNewEditor("Рецепт для поворота")
+        compose.onNodeWithText("Сохранить").performClick()
+        compose.onNodeWithText("Сохраняем рецепт…").assertIsNotEnabled()
+        activity.moveToState(Lifecycle.State.CREATED)
+        gate.complete(Unit)
+        compose.waitUntil(5_000) { !model.uiState.value.writing }
+        assertEquals(1, fixture.editorNotices.pending.value)
+        activity.moveToState(Lifecycle.State.RESUMED)
+        assertEditorNotice()
+        compose.runOnIdle {
+            model.editName("Рецепт после поворота")
+            model.save()
+        }
+        compose.waitUntil(5_000) { !model.uiState.value.writing }
+        rotate(landscape = true)
+        route<CreateRecipeRoute>()
+        assertEditorNotice()
+        activity.recreate()
+        route<CreateRecipeRoute>()
+        compose.onNodeWithText("Данные сохранены").assertDoesNotExist()
+        compose.onNodeWithText("Сохранено").assertIsDisplayed()
+        compose.runOnIdle {
+            assertEquals(1, fixture.writes)
+            assertEquals(1, fixture.updates)
+            assertEquals(
+                "Рецепт после поворота",
+                fixture.rows.value
+                    .single()
+                    .name,
+            )
+        }
+        capture("editor-saved-landscape")
+    }
+
+    @Test
+    fun queuedNoticesEachDrawOnceAfterFastSavesAndBack() {
+        start()
+        openCreate()
+        val model = fillNewEditor("Быстрые сохранения")
+        compose.onNodeWithText("Сохранить").performClick()
+        assertEditorNotice()
+
+        activity.onActivity {
+            repeat(2) { index ->
+                model.editName("Обновление ${index + 1}")
+                model.save()
+            }
+            assertEquals(2, fixture.editorNotices.pending.value)
+            it.onBackPressedDispatcher.onBackPressed()
+            assertTrue(nav.currentDestination?.hasRoute<FavoritesRoute>() == true)
+            assertEquals(2, fixture.editorNotices.pending.value)
+        }
+
+        route<FavoritesRoute>()
+        compose.waitUntil(8_000) { fixture.editorNotices.pending.value == 1 }
+        compose.onNodeWithText("Данные сохранены").assertIsDisplayed()
+        compose.waitUntil(8_000) { fixture.editorNotices.pending.value == 0 }
+        compose.onNodeWithText("Данные сохранены").assertIsDisplayed()
+        capture("editor-queued-notice-after-back")
+        activity.recreate()
+        route<FavoritesRoute>()
+        compose.onNodeWithText("Данные сохранены").assertDoesNotExist()
+        compose.runOnIdle {
+            assertEquals(1, fixture.writes)
+            assertEquals(2, fixture.updates)
+        }
+    }
+
+    @Test
+    fun editorWarnsAfterReorderingExternalIngredients() {
+        val saved = fixture.original.copy(savedAt = 19L)
+        fixture.rows.value = listOf(saved)
+        start()
+        openSavedEditor(saved.name)
+        val move = hasContentDescription("Переместить «Мята» вверх")
+        compose.onNodeWithTag(EDITOR_FORM_TAG).performScrollToNode(move)
+        compose.onNode(move).performClick()
+        compose.onNodeWithText("Сохранить").performClick()
+        compose.onNodeWithText("Проверьте инструкцию после изменения рецепта.").assertIsDisplayed()
+        assertEditorNotice()
+        compose.runOnIdle {
+            assertEquals(
+                saved.instructions,
+                fixture.rows.value
+                    .single()
+                    .instructions,
+            )
+            assertEquals(
+                saved.ingredients.reversed(),
+                fixture.rows.value
+                    .single()
+                    .ingredients,
+            )
+        }
+    }
+
+    @Test
+    fun editorRetriesLocalReadAndWarnsWhenGeminiPlanIsReset() {
+        val ingredients =
+            fixture.original.ingredients.map {
+                it.copy(catalogId = it.id, quantity = IngredientQuantity.Measured(BigDecimal.TEN, MeasurementUnit.ML))
+            }
+        val saved =
+            CocktailRecipe(
+                id = fixture.original.id,
+                name = fixture.original.name,
+                source = RecipeSource.GEMINI,
+                sourceRecipeId = null,
+                instructions = fixture.original.instructions,
+                method = PreparationMethod.BUILD,
+                ingredients = ingredients,
+                plan = PreparationPlan.StructuredPlan(ingredients.map { PreparationStep.IngredientStep(it.id, IngredientAction.ADD) }),
+                savedAt = 19L,
+                imageUrl = null,
+            )
+        fixture.rows.value = listOf(saved)
+        start(dark = false)
+        section("Избранное")
+        gridItem(FAVORITES_LIST_TAG, saved.name).performClick()
+        val edit = compose.onNodeWithText("Редактировать").performScrollTo()
+        compose.runOnIdle { fixture.readError = DomainError.Storage }
+        edit.performClick()
+        route<EditRecipeRoute>()
+        compose.onNodeWithText("Не удалось прочитать локальные данные.").assertIsDisplayed()
+        capture("editor-read-error-light")
+        compose.runOnIdle { fixture.readError = null }
+        compose.onNodeWithText("Повторить").performClick()
+        val first = hasTestTag("editor-ingredient-${ingredients.first().id}")
+        compose.onNodeWithTag(EDITOR_FORM_TAG).performScrollToNode(first)
+        compose.onNode(hasText("мл") and hasAnyAncestor(first)).performClick()
+        compose.onNodeWithText("г — граммы").assertIsDisplayed()
+        capture("editor-unit-light")
+        compose.onNodeWithText("г — граммы").performClick()
+        compose.onNodeWithText("Сохранить").performClick()
+        compose.onNodeWithText("Проверьте инструкцию после изменения рецепта.").assertIsDisplayed()
+        assertEditorNotice()
+        compose.runOnIdle {
+            val current = fixture.rows.value.single()
+            assertEquals(PreparationPlan.SequentialPlan, current.plan)
+            assertEquals(saved.instructions, current.instructions)
+        }
+    }
+
+    private fun fillNewEditor(name: String): RecipeEditorViewModel =
+        compose.runOnIdle {
+            editorModel.apply {
+                editName(name)
+                editInstructions("Смешайте.")
+                selectMethod(PreparationMethod.BUILD)
+                listOf("Джин", "Лайм").forEach { product ->
+                    chooseIngredient(null, product, null)
+                    editAmount(
+                        uiState.value.form!!
+                            .ingredients
+                            .last()
+                            .id,
+                        "25",
+                    )
+                }
+            }
+        }
+
+    private fun openCreate() {
+        section("Избранное")
+        gridItem(FAVORITES_LIST_TAG, "Создать рецепт").performClick()
+        route<CreateRecipeRoute>()
+    }
+
+    private fun openSavedEditor(name: String) {
+        section("Избранное")
+        gridItem(FAVORITES_LIST_TAG, name).performClick()
+        compose.onNodeWithText("Редактировать").performScrollTo().performClick()
+        route<EditRecipeRoute>()
+    }
+
+    private fun editorItem(text: String): SemanticsNodeInteraction {
+        compose.onNodeWithTag(EDITOR_FORM_TAG).performScrollToNode(hasText(text))
+        return compose.onNodeWithText(text)
+    }
+
+    private fun editorField(label: String): SemanticsNodeInteraction {
+        val field = hasSetTextAction() and hasContentDescription(label)
+        compose.onNodeWithTag(EDITOR_FORM_TAG).performScrollToNode(field)
+        return compose.onNode(field)
+    }
+
+    private fun editorAmount(id: String): SemanticsNodeInteraction {
+        val row = hasTestTag("editor-ingredient-$id")
+        compose.onNodeWithTag(EDITOR_FORM_TAG).performScrollToNode(row)
+        val field = hasSetTextAction() and hasAnyAncestor(row)
+        return compose.onNode(field)
+    }
+
+    private fun addManualIngredient(name: String) {
+        editorItem("+ Добавить ингредиент").performClick()
+        compose.onNode(hasSetTextAction() and hasContentDescription("Название ингредиента")).performTextReplacement(name)
+        compose.onNodeWithText("Выбрать").performClick()
+    }
+
+    private fun assertEditorNotice() {
+        compose.onNodeWithText("Данные сохранены").assertIsDisplayed()
+        compose.waitUntil(5_000) { fixture.editorNotices.pending.value == 0 }
+    }
+
     private fun longRecipe() =
         fixture.original.copy(instructions = (1..16).joinToString("\n") { "$it. Аккуратно перемешайте ингредиенты." })
 
@@ -401,6 +788,7 @@ internal class LibraryNavigationTest {
                             { preferences = preferences.copy(dynamicColors = !preferences.dynamicColors) },
                             {},
                         ),
+                        fixture.editorNotices,
                         controller,
                         constructorModel = { fixtureModel(it, constructor::newModel) },
                         libraryModels =
@@ -410,6 +798,11 @@ internal class LibraryNavigationTest {
                                 details = { entry ->
                                     val model = library.details(entry)
                                     SideEffect { detailsModel = model }
+                                    model
+                                },
+                                editor = { entry ->
+                                    val model = library.editor(entry)
+                                    SideEffect { editorModel = model }
                                     model
                                 },
                             ),

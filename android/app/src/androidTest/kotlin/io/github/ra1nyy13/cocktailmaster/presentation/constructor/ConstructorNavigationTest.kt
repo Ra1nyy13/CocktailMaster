@@ -95,7 +95,8 @@ internal class ConstructorNavigationTest {
 
     private val elapsedMillis = AtomicLong()
     private val fixture = ConstructorFixture(ElapsedClock(elapsedMillis::get))
-    private val library = LibraryFixture().routeModels()
+    private val libraryFixture = LibraryFixture()
+    private val library = libraryFixture.routeModels()
     private lateinit var scenario: ActivityScenario<ConstructorTestActivity>
     private lateinit var nav: NavHostController
     private lateinit var displayedModel: ConstructorViewModel
@@ -438,6 +439,7 @@ internal class ConstructorNavigationTest {
                             { preferences = preferences.copy(dynamicColors = !preferences.dynamicColors) },
                             {},
                         ),
+                        libraryFixture.editorNotices,
                         controller,
                         constructorModel = { entry ->
                             val model = viewModel<ConstructorViewModel>(viewModelStoreOwner = entry, factory = models)

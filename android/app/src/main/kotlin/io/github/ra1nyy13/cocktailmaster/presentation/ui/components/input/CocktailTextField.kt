@@ -3,6 +3,7 @@ package io.github.ra1nyy13.cocktailmaster.presentation.ui.components.input
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -28,6 +29,8 @@ import io.github.ra1nyy13.cocktailmaster.presentation.ui.theme.disabledLabel
  * @param enabled Доступность редактирования.
  * @param singleLine Ограничивает ввод одной строкой.
  * @param interactionSource Источник состояний взаимодействия с полем.
+ * @param keyboardOptions Тип клавиатуры и действие IME.
+ * @param maxLines Ограничивает высоту многострочного поля.
  */
 @Composable
 fun CocktailTextField(
@@ -40,6 +43,8 @@ fun CocktailTextField(
     enabled: Boolean = true,
     singleLine: Boolean = true,
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
+    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
+    maxLines: Int = if (singleLine) 1 else Int.MAX_VALUE,
 ) {
     val semantics = if (errorMessage != null) Modifier.semantics { error(errorMessage) } else Modifier
     Column(modifier) {
@@ -50,6 +55,8 @@ fun CocktailTextField(
             modifier = Modifier.fillMaxWidth().semantics { contentDescription = label }.then(semantics),
             enabled = enabled,
             singleLine = singleLine,
+            keyboardOptions = keyboardOptions,
+            maxLines = maxLines,
             isError =
                 errorMessage != null,
             placeholder = {

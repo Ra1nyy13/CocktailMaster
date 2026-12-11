@@ -3,7 +3,9 @@ package io.github.ra1nyy13.cocktailmaster.presentation.library
 import io.github.ra1nyy13.cocktailmaster.domain.error.DomainError
 import io.github.ra1nyy13.cocktailmaster.domain.error.DomainResult
 import io.github.ra1nyy13.cocktailmaster.domain.model.catalog.AlcoholFilter
+import io.github.ra1nyy13.cocktailmaster.domain.model.catalog.CatalogIngredient
 import io.github.ra1nyy13.cocktailmaster.domain.model.catalog.CocktailPreview
+import io.github.ra1nyy13.cocktailmaster.domain.model.identity.InternalId
 import io.github.ra1nyy13.cocktailmaster.domain.model.ingredient.IngredientOrigin
 import io.github.ra1nyy13.cocktailmaster.domain.model.ingredient.IngredientQuantity
 import io.github.ra1nyy13.cocktailmaster.domain.model.ingredient.RecipeIngredient
@@ -13,19 +15,25 @@ import io.github.ra1nyy13.cocktailmaster.domain.model.recipe.CreateRecipeResult
 import io.github.ra1nyy13.cocktailmaster.domain.model.recipe.RecipeSource
 import io.github.ra1nyy13.cocktailmaster.domain.model.recipe.RecipeWriteStatus
 import io.github.ra1nyy13.cocktailmaster.domain.repository.CocktailCatalogRepository
+import io.github.ra1nyy13.cocktailmaster.domain.repository.IngredientCatalogRepository
 import io.github.ra1nyy13.cocktailmaster.domain.repository.SavedRecipeRepository
 import io.github.ra1nyy13.cocktailmaster.domain.usecase.catalog.GetExternalRecipeUseCase
 import io.github.ra1nyy13.cocktailmaster.domain.usecase.catalog.GetFeaturedCocktailsUseCase
 import io.github.ra1nyy13.cocktailmaster.domain.usecase.catalog.SearchCocktailsUseCase
+import io.github.ra1nyy13.cocktailmaster.domain.usecase.constructor.GetIngredientsUseCase
 import io.github.ra1nyy13.cocktailmaster.domain.usecase.favorites.AddToFavoritesUseCase
+import io.github.ra1nyy13.cocktailmaster.domain.usecase.favorites.CreateRecipeUseCase
 import io.github.ra1nyy13.cocktailmaster.domain.usecase.favorites.DeleteRecipeUseCase
 import io.github.ra1nyy13.cocktailmaster.domain.usecase.favorites.FindSavedExternalRecipeUseCase
 import io.github.ra1nyy13.cocktailmaster.domain.usecase.favorites.GetSavedRecipeUseCase
 import io.github.ra1nyy13.cocktailmaster.domain.usecase.favorites.ObserveFavoritesUseCase
+import io.github.ra1nyy13.cocktailmaster.domain.usecase.favorites.UpdateRecipeUseCase
 import io.github.ra1nyy13.cocktailmaster.presentation.catalog.CatalogViewModel
 import io.github.ra1nyy13.cocktailmaster.presentation.constructor.fixtureId
+import io.github.ra1nyy13.cocktailmaster.presentation.editor.RecipeEditorViewModel
 import io.github.ra1nyy13.cocktailmaster.presentation.favorites.FavoritesViewModel
 import io.github.ra1nyy13.cocktailmaster.presentation.recipe.RecipeDetailsViewModel
+import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.feedback.RecipeEditorNotices
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
@@ -50,6 +58,7 @@ internal fun externalRecipe(id: String = EXTERNAL_ID): CocktailRecipe =
     )
 
 internal class LibraryFixture {
+    val editorNotices = RecipeEditorNotices()
     val original = externalRecipe()
     val preview = CocktailPreview(EXTERNAL_ID, original.name, null)
     val rows = MutableStateFlow<List<CocktailRecipe>>(emptyList())
@@ -63,6 +72,8 @@ internal class LibraryFixture {
         private set
     var writes = 0
         private set
+    var updates = 0
+        private set
     var deletes = 0
         private set
 
@@ -75,6 +86,7 @@ internal class LibraryFixture {
     var writeError: DomainError? = null
     var beforeWrite: suspend () -> Unit = {}
     var beforeDelete: suspend () -> Unit = {}
+    var ingredients: DomainResult<List<CatalogIngredient>> = DomainResult.Failure(DomainError.NetworkUnavailable)
 
     private val catalog =
         object : CocktailCatalogRepository {
@@ -125,7 +137,11 @@ internal class LibraryFixture {
                 writes++
                 beforeWrite()
                 writeError?.let { return DomainResult.Failure(it) }
-                val existing = rows.value.firstOrNull { it.source == recipe.source && it.sourceRecipeId == recipe.sourceRecipeId }
+                val existing =
+                    rows.value.firstOrNull {
+                        it.id == recipe.id || recipe.source == RecipeSource.THECOCKTAILDB &&
+                            it.source == recipe.source && it.sourceRecipeId == recipe.sourceRecipeId
+                    }
                 if (existing != null) return DomainResult.Success(CreateRecipeResult.AlreadyExists(existing))
                 rows.value += recipe
                 return DomainResult.Success(CreateRecipeResult.Created(recipe))
@@ -134,7 +150,15 @@ internal class LibraryFixture {
             override suspend fun update(
                 recipe: CocktailRecipe,
                 expected: CocktailRecipe,
-            ): DomainResult<RecipeWriteStatus> = error("Редактирование недоступно в этой практике")
+            ): DomainResult<RecipeWriteStatus> {
+                updates++
+                beforeWrite()
+                writeError?.let { return DomainResult.Failure(it) }
+                val current = rows.value.firstOrNull { it.id == recipe.id } ?: return DomainResult.Success(RecipeWriteStatus.MISSING)
+                if (current != expected) return DomainResult.Success(RecipeWriteStatus.CONFLICT)
+                rows.value = rows.value.map { if (it.id == recipe.id) recipe else it }
+                return DomainResult.Success(RecipeWriteStatus.UPDATED)
+            }
 
             override suspend fun deleteById(id: String): DomainResult<Boolean> {
                 deletes++
@@ -150,6 +174,22 @@ internal class LibraryFixture {
     fun catalogModel() = CatalogViewModel(GetFeaturedCocktailsUseCase(catalog), SearchCocktailsUseCase(catalog))
 
     fun favoritesModel() = FavoritesViewModel(ObserveFavoritesUseCase(local))
+
+    /** Подключает редактор к тому же локальному хранилищу и управляемому справочнику. */
+    fun editorModel(generateId: () -> String = InternalId::generate) =
+        RecipeEditorViewModel(
+            CreateRecipeUseCase(local, generateId = generateId),
+            UpdateRecipeUseCase(local),
+            GetSavedRecipeUseCase(local),
+            GetIngredientsUseCase(
+                object : IngredientCatalogRepository {
+                    override suspend fun getAll() = ingredients
+
+                    override suspend fun getById(id: String) = DomainResult.Success(null)
+                },
+            ),
+            editorNotices,
+        )
 
     fun detailsModel() =
         RecipeDetailsViewModel(

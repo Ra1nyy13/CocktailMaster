@@ -16,14 +16,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.platform.LocalAccessibilityManager
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
@@ -38,6 +33,7 @@ import io.github.ra1nyy13.cocktailmaster.presentation.catalog.CatalogViewModel
 import io.github.ra1nyy13.cocktailmaster.presentation.constructor.ConstructorViewModel
 import io.github.ra1nyy13.cocktailmaster.presentation.constructor.PreparationScreen
 import io.github.ra1nyy13.cocktailmaster.presentation.constructor.RecipeSessionStore
+import io.github.ra1nyy13.cocktailmaster.presentation.editor.RecipeEditorViewModel
 import io.github.ra1nyy13.cocktailmaster.presentation.favorites.FavoritesViewModel
 import io.github.ra1nyy13.cocktailmaster.presentation.recipe.DetailsSource
 import io.github.ra1nyy13.cocktailmaster.presentation.recipe.LoadState
@@ -48,17 +44,17 @@ import io.github.ra1nyy13.cocktailmaster.presentation.recipe.RecipeDetailsViewMo
 import io.github.ra1nyy13.cocktailmaster.presentation.recipe.RecipeLoadError
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.button.ButtonKind
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.button.CocktailButton
-import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.feedback.CocktailSnackbar
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.feedback.ContentState
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.feedback.ContentStatus
+import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.feedback.SavedRecipeSnackbar
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.navigation.MainDestination
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.theme.Layout
-import kotlinx.coroutines.delay
 
 internal class LibraryModels(
     val catalog: @Composable (NavBackStackEntry) -> CatalogViewModel = { hiltViewModel(it) },
     val favorites: @Composable (NavBackStackEntry) -> FavoritesViewModel = { hiltViewModel(it) },
     val details: @Composable (NavBackStackEntry) -> RecipeDetailsViewModel = { hiltViewModel(it) },
+    val editor: @Composable (NavBackStackEntry) -> RecipeEditorViewModel = { hiltViewModel(it) },
 )
 
 /** Соединяет состояние подробностей с навигацией, подтверждением удаления и показом Snackbar. */
@@ -83,6 +79,9 @@ internal fun RecipeDetailsDestination(
         model.open(source)
         entry.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             model.refreshLocalCopy()
+            if (source is DetailsSource.Saved && entry.savedStateHandle.remove<Boolean>(REFRESH_SAVED_DETAILS) == true) {
+                model.refreshSavedRecipe()
+            }
             model.uiState.collect { current ->
                 if (current.deleted && nav.currentBackStackEntry == entry) {
                     if (!nav.popBackStack<FavoritesRoute>(inclusive = false)) nav.selectSection(MainDestination.Favorites)
@@ -107,6 +106,12 @@ internal fun RecipeDetailsDestination(
                     model::requestDelete,
                     model::deleteConfirmed,
                     model::cancelDelete,
+                    edit = { id ->
+                        if (nav.currentBackStackEntry == entry && !model.uiState.value.writing) {
+                            entry.savedStateHandle[REFRESH_SAVED_DETAILS] = true
+                            nav.openFrom(entry, EditRecipeRoute(id))
+                        }
+                    },
                 ) { details ->
                     if (nav.currentBackStackEntry == entry && !model.uiState.value.writing) {
                         val route =
@@ -131,41 +136,6 @@ internal fun RecipeDetailsDestination(
                 )
             }
         }
-    }
-}
-
-@Composable
-private fun SavedRecipeSnackbar(
-    pending: Boolean,
-    canDraw: () -> Boolean,
-    onDrawn: () -> Unit,
-    modifier: Modifier,
-) {
-    var shown by remember { mutableStateOf(false) }
-    val accessibility = LocalAccessibilityManager.current
-    val view = LocalView.current
-    LaunchedEffect(shown) {
-        if (shown) {
-            val timeout = accessibility?.calculateRecommendedTimeoutMillis(4_000L, containsIcons = true, containsText = true)
-            delay(timeout ?: 4_000L)
-            shown = false
-        }
-    }
-    if (pending || shown) {
-        CocktailSnackbar(
-            stringResource(R.string.recipe_saved_notice),
-            isError = false,
-            modifier.drawWithContent {
-                if (view.isShown && canDraw()) {
-                    drawContent()
-                    // До первого кадра уведомление остаётся в ViewModel. После кадра его удерживает текущий экран.
-                    if (pending && !shown) {
-                        shown = true
-                        onDrawn()
-                    }
-                }
-            },
-        )
     }
 }
 
