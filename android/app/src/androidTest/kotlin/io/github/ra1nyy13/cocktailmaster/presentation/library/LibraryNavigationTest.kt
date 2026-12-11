@@ -556,30 +556,13 @@ internal class LibraryNavigationTest {
         fixture.beforeWrite = { gate.await() }
         start()
         openCreate()
-        val model =
-            compose.runOnIdle {
-                editorModel.apply {
-                    editName("Рецепт для поворота")
-                    editInstructions("Смешайте.")
-                    selectMethod(PreparationMethod.BUILD)
-                    listOf("Джин", "Лайм").forEach { product ->
-                        chooseIngredient(null, product, null)
-                        editAmount(
-                            uiState.value.form!!
-                                .ingredients
-                                .last()
-                                .id,
-                            "25",
-                        )
-                    }
-                }
-            }
+        val model = fillNewEditor("Рецепт для поворота")
         compose.onNodeWithText("Сохранить").performClick()
         compose.onNodeWithText("Сохраняем рецепт…").assertIsNotEnabled()
         activity.moveToState(Lifecycle.State.CREATED)
         gate.complete(Unit)
         compose.waitUntil(5_000) { !model.uiState.value.writing }
-        assertEquals(1, model.uiState.value.pendingNotices)
+        assertEquals(1, fixture.editorNotices.pending.value)
         activity.moveToState(Lifecycle.State.RESUMED)
         assertEditorNotice()
         compose.runOnIdle {
@@ -605,6 +588,68 @@ internal class LibraryNavigationTest {
             )
         }
         capture("editor-saved-landscape")
+    }
+
+    @Test
+    fun queuedNoticesEachDrawOnceAfterFastSavesAndBack() {
+        start()
+        openCreate()
+        val model = fillNewEditor("Быстрые сохранения")
+        compose.onNodeWithText("Сохранить").performClick()
+        assertEditorNotice()
+
+        activity.onActivity {
+            repeat(2) { index ->
+                model.editName("Обновление ${index + 1}")
+                model.save()
+            }
+            assertEquals(2, fixture.editorNotices.pending.value)
+            it.onBackPressedDispatcher.onBackPressed()
+            assertTrue(nav.currentDestination?.hasRoute<FavoritesRoute>() == true)
+            assertEquals(2, fixture.editorNotices.pending.value)
+        }
+
+        route<FavoritesRoute>()
+        compose.waitUntil(8_000) { fixture.editorNotices.pending.value == 1 }
+        compose.onNodeWithText("Данные сохранены").assertIsDisplayed()
+        compose.waitUntil(8_000) { fixture.editorNotices.pending.value == 0 }
+        compose.onNodeWithText("Данные сохранены").assertIsDisplayed()
+        capture("editor-queued-notice-after-back")
+        activity.recreate()
+        route<FavoritesRoute>()
+        compose.onNodeWithText("Данные сохранены").assertDoesNotExist()
+        compose.runOnIdle {
+            assertEquals(1, fixture.writes)
+            assertEquals(2, fixture.updates)
+        }
+    }
+
+    @Test
+    fun editorWarnsAfterReorderingExternalIngredients() {
+        val saved = fixture.original.copy(savedAt = 19L)
+        fixture.rows.value = listOf(saved)
+        start()
+        openSavedEditor(saved.name)
+        val move = hasContentDescription("Переместить «Мята» вверх")
+        compose.onNodeWithTag(EDITOR_FORM_TAG).performScrollToNode(move)
+        compose.onNode(move).performClick()
+        compose.onNodeWithText("Сохранить").performClick()
+        compose.onNodeWithText("Проверьте инструкцию после изменения рецепта.").assertIsDisplayed()
+        assertEditorNotice()
+        compose.runOnIdle {
+            assertEquals(
+                saved.instructions,
+                fixture.rows.value
+                    .single()
+                    .instructions,
+            )
+            assertEquals(
+                saved.ingredients.reversed(),
+                fixture.rows.value
+                    .single()
+                    .ingredients,
+            )
+        }
     }
 
     @Test
@@ -654,6 +699,25 @@ internal class LibraryNavigationTest {
         }
     }
 
+    private fun fillNewEditor(name: String): RecipeEditorViewModel =
+        compose.runOnIdle {
+            editorModel.apply {
+                editName(name)
+                editInstructions("Смешайте.")
+                selectMethod(PreparationMethod.BUILD)
+                listOf("Джин", "Лайм").forEach { product ->
+                    chooseIngredient(null, product, null)
+                    editAmount(
+                        uiState.value.form!!
+                            .ingredients
+                            .last()
+                            .id,
+                        "25",
+                    )
+                }
+            }
+        }
+
     private fun openCreate() {
         section("Избранное")
         gridItem(FAVORITES_LIST_TAG, "Создать рецепт").performClick()
@@ -693,7 +757,7 @@ internal class LibraryNavigationTest {
 
     private fun assertEditorNotice() {
         compose.onNodeWithText("Данные сохранены").assertIsDisplayed()
-        compose.waitUntil(5_000) { editorModel.uiState.value.pendingNotices == 0 }
+        compose.waitUntil(5_000) { fixture.editorNotices.pending.value == 0 }
     }
 
     private fun longRecipe() =
@@ -724,6 +788,7 @@ internal class LibraryNavigationTest {
                             { preferences = preferences.copy(dynamicColors = !preferences.dynamicColors) },
                             {},
                         ),
+                        fixture.editorNotices,
                         controller,
                         constructorModel = { fixtureModel(it, constructor::newModel) },
                         libraryModels =

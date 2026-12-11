@@ -75,7 +75,7 @@ internal class RecipeEditorViewModelTest {
             assertEquals(9, created.ingredients.size)
             assertTrue(state.saved)
             assertFalse(state.dirty)
-            assertEquals(1, state.pendingNotices)
+            assertEquals(1, fixture.editorNotices.pending.value)
 
             model.editName("Новое название")
             model.save()
@@ -99,9 +99,9 @@ internal class RecipeEditorViewModelTest {
                     .single()
                     .savedAt,
             )
-            assertEquals(3, state.pendingNotices)
-            repeat(4) { model.acknowledgeSavedNotice() }
-            assertEquals(0, state.pendingNotices)
+            assertEquals(3, fixture.editorNotices.pending.value)
+            repeat(4) { fixture.editorNotices.acknowledgeDrawn() }
+            assertEquals(0, fixture.editorNotices.pending.value)
         }
 
     @Test
@@ -244,7 +244,7 @@ internal class RecipeEditorViewModelTest {
             model.retryRead()
             model.open(RecipeEditorMode.EditSaved(initial.id))
             assertEquals(draft, state.form)
-            assertEquals(0, state.pendingNotices)
+            assertEquals(0, fixture.editorNotices.pending.value)
             assertTrue(state.dirty)
         }
 
@@ -275,8 +275,84 @@ internal class RecipeEditorViewModelTest {
             assertEquals(RecipeEditorMode.Create, state.mode)
             assertEquals(DomainError.WriteConflict, state.writeError)
             assertEquals(listOf(existing), fixture.rows.value)
-            assertEquals(0, state.pendingNotices)
+            assertEquals(0, fixture.editorNotices.pending.value)
             assertTrue(state.dirty)
+        }
+
+    @Test
+    fun manualCompositionChangePromptsInstructionReview() =
+        runTest(dispatcher) {
+            openNew()
+            val gin = add("Джин", "40")
+            add("Лайм", "20")
+            model.save()
+            runCurrent()
+            assertFalse(state.reviewInstructions)
+            val original = fixture.rows.value.single()
+
+            model.editAmount(gin, "50")
+            model.save()
+            runCurrent()
+            val updated = fixture.rows.value.single()
+            assertTrue(state.reviewInstructions)
+            assertEquals(RecipeSource.MANUAL, updated.source)
+            assertEquals(original.instructions, updated.instructions)
+            assertEquals(PreparationPlan.SequentialPlan, updated.plan)
+        }
+
+    @Test
+    fun externalCompositionChangePromptsInstructionReview() =
+        runTest(dispatcher) {
+            val original = fixture.original.copy(savedAt = 18L)
+            fixture.rows.value = listOf(original)
+            model.open(RecipeEditorMode.EditSaved(original.id))
+            runCurrent()
+            model.editName("Локальная версия")
+            model.save()
+            runCurrent()
+            assertFalse(state.reviewInstructions)
+
+            model.moveIngredient(original.ingredients.last().id, -1)
+            model.save()
+            runCurrent()
+            val updated = fixture.rows.value.single()
+            assertTrue(state.reviewInstructions)
+            assertEquals(RecipeSource.THECOCKTAILDB, updated.source)
+            assertEquals(original.instructions, updated.instructions)
+            assertEquals(original.ingredients.reversed(), updated.ingredients)
+        }
+
+    @Test
+    fun undrawnNoticesRemainQueuedAfterEditorIsClosed() =
+        runTest(dispatcher) {
+            openNew()
+            add("Джин", "40")
+            add("Лайм", "20")
+            model.save()
+            runCurrent()
+            fixture.editorNotices.acknowledgeDrawn()
+            repeat(2) {
+                model.editName("Коктейль ${it + 1}")
+                model.save()
+                runCurrent()
+            }
+            model.viewModelScope.cancel()
+            model = fixture.editorModel()
+            model.open(
+                RecipeEditorMode.EditSaved(
+                    fixture.rows.value
+                        .single()
+                        .id,
+                ),
+            )
+            runCurrent()
+            assertEquals(2, fixture.editorNotices.pending.value)
+            fixture.editorNotices.acknowledgeDrawn()
+            assertEquals(1, fixture.editorNotices.pending.value)
+            fixture.editorNotices.acknowledgeDrawn()
+            assertEquals(0, fixture.editorNotices.pending.value)
+            assertEquals(1, fixture.writes)
+            assertEquals(2, fixture.updates)
         }
 
     private fun openNew() {

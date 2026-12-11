@@ -1,17 +1,13 @@
 package io.github.ra1nyy13.cocktailmaster.presentation.navigation
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavHostController
@@ -23,7 +19,6 @@ import io.github.ra1nyy13.cocktailmaster.presentation.editor.RecipeEditorScreen
 import io.github.ra1nyy13.cocktailmaster.presentation.editor.RecipeEditorViewModel
 import io.github.ra1nyy13.cocktailmaster.presentation.editor.title
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.dialog.CocktailConfirmDialog
-import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.feedback.SavedRecipeSnackbar
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.navigation.MainDestination
 import kotlinx.serialization.Serializable
 
@@ -39,7 +34,7 @@ internal data class EditRecipeRoute(
 
 internal const val REFRESH_SAVED_DETAILS = "refresh-saved-details"
 
-/** Связывает редактор с текущим маршрутом, подтверждением выхода и доставкой уведомлений. */
+/** Связывает редактор с текущим маршрутом, подтверждением выхода. */
 @Composable
 internal fun RecipeEditorDestination(
     entry: NavBackStackEntry,
@@ -51,7 +46,6 @@ internal fun RecipeEditorDestination(
     selectSection: (MainDestination) -> Unit,
 ) {
     val state by model.uiState.collectAsStateWithLifecycle()
-    val lifecycle by entry.lifecycle.currentStateFlow.collectAsState()
     var exitRequest by rememberSaveable { mutableStateOf<String?>(null) }
     var pickerRow by rememberSaveable { mutableStateOf<String?>(null) }
     LaunchedEffect(model, mode) { model.open(mode) }
@@ -81,16 +75,7 @@ internal fun RecipeEditorDestination(
         wideBackTitle = visible.mode.title,
         hideBottomNavigationForIme = true,
     ) {
-        RecipeEditorScreen(visible, model, { pickerRow = it.orEmpty() }) {
-            if (lifecycle == Lifecycle.State.RESUMED && nav.currentBackStackEntry == entry) {
-                SavedRecipeSnackbar(
-                    pending = state.pendingNotices > 0,
-                    canDraw = { entry.lifecycle.currentState == Lifecycle.State.RESUMED && nav.currentBackStackEntry == entry },
-                    onDrawn = model::acknowledgeSavedNotice,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
-        }
+        RecipeEditorScreen(visible, model, chooseIngredient = { pickerRow = it.orEmpty() })
     }
     pickerRow?.let { rowId ->
         EditorIngredientPicker(

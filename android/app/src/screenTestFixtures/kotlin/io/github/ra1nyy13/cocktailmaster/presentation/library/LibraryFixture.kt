@@ -33,6 +33,7 @@ import io.github.ra1nyy13.cocktailmaster.presentation.constructor.fixtureId
 import io.github.ra1nyy13.cocktailmaster.presentation.editor.RecipeEditorViewModel
 import io.github.ra1nyy13.cocktailmaster.presentation.favorites.FavoritesViewModel
 import io.github.ra1nyy13.cocktailmaster.presentation.recipe.RecipeDetailsViewModel
+import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.feedback.RecipeEditorNotices
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
@@ -57,6 +58,7 @@ internal fun externalRecipe(id: String = EXTERNAL_ID): CocktailRecipe =
     )
 
 internal class LibraryFixture {
+    val editorNotices = RecipeEditorNotices()
     val original = externalRecipe()
     val preview = CocktailPreview(EXTERNAL_ID, original.name, null)
     val rows = MutableStateFlow<List<CocktailRecipe>>(emptyList())
@@ -186,6 +188,7 @@ internal class LibraryFixture {
                     override suspend fun getById(id: String) = DomainResult.Success(null)
                 },
             ),
+            editorNotices,
         )
 
     fun detailsModel() =

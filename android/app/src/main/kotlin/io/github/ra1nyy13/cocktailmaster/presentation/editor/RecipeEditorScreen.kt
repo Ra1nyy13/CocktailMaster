@@ -53,7 +53,6 @@ internal fun RecipeEditorScreen(
     state: RecipeEditorUiState,
     model: RecipeEditorViewModel,
     chooseIngredient: (String?) -> Unit,
-    notice: @Composable () -> Unit,
 ) {
     val wide = usesWideLayout()
     val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
@@ -86,7 +85,7 @@ internal fun RecipeEditorScreen(
                         ) {
                             preparationFields(form, state, model)
                         }
-                        EditorFooter(state, model::save, notice)
+                        EditorFooter(state, model::save)
                     }
                 }
             } else {
@@ -99,7 +98,7 @@ internal fun RecipeEditorScreen(
                     ingredientFields(form, state, model, chooseIngredient)
                     preparationFields(form, state, model)
                 }
-                EditorFooter(state, model::save, notice)
+                EditorFooter(state, model::save)
             }
         }
     }
@@ -218,14 +217,12 @@ private fun ReadStatus(
 private fun EditorFooter(
     state: RecipeEditorUiState,
     save: () -> Unit,
-    notice: @Composable () -> Unit,
 ) {
     val focus = LocalFocusManager.current
     Column(
         Modifier.fillMaxWidth().padding(horizontal = Layout.space24, vertical = Layout.space4),
         verticalArrangement = Arrangement.spacedBy(Layout.space4),
     ) {
-        notice()
         if (state.reviewInstructions) {
             Text(
                 stringResource(R.string.editor_review_instructions),

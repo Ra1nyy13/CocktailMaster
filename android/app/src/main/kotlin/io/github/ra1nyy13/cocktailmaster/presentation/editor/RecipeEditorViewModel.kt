@@ -10,13 +10,13 @@ import io.github.ra1nyy13.cocktailmaster.domain.model.ingredient.MeasurementUnit
 import io.github.ra1nyy13.cocktailmaster.domain.model.preparation.PreparationMethod
 import io.github.ra1nyy13.cocktailmaster.domain.model.recipe.CocktailRecipe
 import io.github.ra1nyy13.cocktailmaster.domain.model.recipe.CreateRecipeResult
-import io.github.ra1nyy13.cocktailmaster.domain.model.recipe.RecipeSource
 import io.github.ra1nyy13.cocktailmaster.domain.model.recipe.UpdateRecipeResult
 import io.github.ra1nyy13.cocktailmaster.domain.usecase.constructor.GetIngredientsUseCase
 import io.github.ra1nyy13.cocktailmaster.domain.usecase.favorites.CreateRecipeUseCase
 import io.github.ra1nyy13.cocktailmaster.domain.usecase.favorites.GetSavedRecipeUseCase
 import io.github.ra1nyy13.cocktailmaster.domain.usecase.favorites.UpdateRecipeUseCase
 import io.github.ra1nyy13.cocktailmaster.presentation.recipe.LoadState
+import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.feedback.RecipeEditorNotices
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -33,7 +33,7 @@ internal sealed interface RecipeEditorMode {
     ) : RecipeEditorMode
 }
 
-/** Состояние формы, записи, необязательного справочника и очереди подтверждений. */
+/** Состояние формы, записи и необязательного справочника. */
 internal data class RecipeEditorUiState(
     val mode: RecipeEditorMode,
     val form: RecipeEditorForm? = null,
@@ -45,7 +45,6 @@ internal data class RecipeEditorUiState(
     val writing: Boolean = false,
     val saved: Boolean = false,
     val reviewInstructions: Boolean = false,
-    val pendingNotices: Int = 0,
 )
 
 /** Ведёт форму одного маршрута и сохраняет её через доменные операции с проверкой исходного снимка. */
@@ -57,6 +56,7 @@ internal class RecipeEditorViewModel
         private val update: UpdateRecipeUseCase,
         private val getSaved: GetSavedRecipeUseCase,
         private val getIngredients: GetIngredientsUseCase,
+        private val notices: RecipeEditorNotices,
     ) : ViewModel() {
         private val state = MutableStateFlow(RecipeEditorUiState(RecipeEditorMode.Create))
         val uiState = state.asStateFlow()
@@ -201,9 +201,7 @@ internal class RecipeEditorViewModel
                             when (val updated = result.data) {
                                 is UpdateRecipeResult.Updated -> {
                                     val edit = updated.edit
-                                    val review =
-                                        before.source == RecipeSource.GEMINI && (edit.planInvalidated || edit.shouldReviewInstructions)
-                                    saved(edit.recipe, form, notify = true, review = review)
+                                    saved(edit.recipe, form, notify = true, review = edit.planInvalidated || edit.shouldReviewInstructions)
                                 }
                                 is UpdateRecipeResult.Unchanged -> saved(updated.recipe, form, notify = false)
                             }
@@ -211,11 +209,6 @@ internal class RecipeEditorViewModel
                     }
                 }
             }
-        }
-
-        /** Удаляет одно уведомление из очереди после его первой отрисовки. */
-        fun acknowledgeSavedNotice() {
-            state.update { it.copy(pendingNotices = (it.pendingNotices - 1).coerceAtLeast(0)) }
         }
 
         private fun editIngredient(
@@ -248,6 +241,7 @@ internal class RecipeEditorViewModel
         ) {
             original = recipe
             baseline = form
+            if (notify) notices.enqueue()
             state.update {
                 it.copy(
                     mode = RecipeEditorMode.EditSaved(recipe.id),
@@ -255,7 +249,6 @@ internal class RecipeEditorViewModel
                     writing = false,
                     saved = true,
                     reviewInstructions = it.reviewInstructions || review,
-                    pendingNotices = it.pendingNotices + if (notify) 1 else 0,
                 )
             }
         }

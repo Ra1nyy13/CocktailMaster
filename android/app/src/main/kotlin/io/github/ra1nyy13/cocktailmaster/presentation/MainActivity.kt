@@ -15,6 +15,7 @@ import io.github.ra1nyy13.cocktailmaster.domain.model.settings.AppSettings
 import io.github.ra1nyy13.cocktailmaster.presentation.constructor.RecipeSessionStore
 import io.github.ra1nyy13.cocktailmaster.presentation.navigation.AppNavigation
 import io.github.ra1nyy13.cocktailmaster.presentation.navigation.AppearanceActions
+import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.feedback.RecipeEditorNotices
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.theme.CocktailMasterTheme
 import javax.inject.Inject
 
@@ -25,6 +26,9 @@ class MainActivity : ComponentActivity() {
 
     @Inject
     internal lateinit var sessions: RecipeSessionStore
+
+    @Inject
+    internal lateinit var editorNotices: RecipeEditorNotices
 
     /** Применяет сохранённое оформление и размещает навигацию с учётом системных панелей. */
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -42,6 +46,7 @@ class MainActivity : ComponentActivity() {
                     sessions,
                     state,
                     AppearanceActions(settingsViewModel::toggleTheme, settingsViewModel::toggleDynamicColors, settingsViewModel::retryRead),
+                    editorNotices,
                 )
             }
         }
