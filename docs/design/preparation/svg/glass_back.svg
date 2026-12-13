@@ -1,0 +1,10 @@
+<svg width="300" height="232" viewBox="0 0 300 232" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="glass_back">
+<g id="Glass_Back">
+<path id="Rear wall &#194;&#183; glass tint" opacity="0.22" d="M22 40C35 13 263 11 278 38C277 82 264 155 252 195C249.333 207 240.333 214.333 225 217C175 226 122 225 75 218C60.3333 215.333 51.3333 208.667 48 198C37 158 24 83 22 40Z" fill="#D5D5C8"/>
+<path id="Rear lip &#194;&#183; dark seat" d="M21 43C18 23 72 12 144 11C218 10 280 23 280 41C280 48 268 53 253 54L252 48C266 44 274 42 273 39C265 26 206 20 145 20C79 20 31 30 28 41C30.6667 43.6667 35.3333 45.6667 42 47L40 54C28.6667 51.3333 22.3333 47.6667 21 43Z" fill="#666C62" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" stroke="#24211D"/>
+<path id="Rear lip &#194;&#183; overhead highlight" opacity="0.88" d="M29 36C44 22 93 17 141 17C195 16 253 24 270 34C231 24 182 22 147 22C107 21 57 25 29 36Z" fill="#E7E5D6"/>
+<path id="Rear base refraction" opacity="0.43" d="M48 185C62 196 106 199 154 199C192 199 232 194 253 184L252 200C228 215 78 218 51 203L48 185Z" fill="#9FA699"/>
+</g>
+</g>
+</svg>

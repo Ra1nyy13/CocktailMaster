@@ -1,0 +1,22 @@
+<svg width="338" height="114" viewBox="0 0 338 114" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Knife">
+<g id="Blade">
+<path id="Bar knife &#194;&#183; blade silhouette" d="M123 29C171 27 211 26 256 23C276 21 302 20 326 22C330.667 23.3333 331 26 327 30C314 43 298 50 280 58C252 70 235 77 203 82C176 87 148 90 121 89V67L123 29Z" fill="#A99F90" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round" stroke="#24211D"/>
+<path id="Blade &#194;&#183; deep plane" d="M132 45C161 40 206 37 248 35C269 33 301 32 323 26C313.667 35.3333 302.333 43 289 49C264 58 237 63 213 68C181 74 159 73 132 76V45Z" fill="#776D64"/>
+<path id="Blade &#194;&#183; satin window" d="M134 32C169 31 208 30 242 28C258 27 279 24 304 25C295 28 272 33 259 36L248 39C202 40 168 48 134 50V32Z" fill="#D5CBB9"/>
+<path id="Blade &#194;&#183; irregular reflected tongue" d="M183 32L203 31C196 45 177 56 170 63L155 69L149 70C157 61 168 54 173 47L183 32Z" fill="#E7E5D6"/>
+<path id="Bevel &#194;&#183; bright leading edge" d="M128 81C181 80 211 74 239 69C282 59 310 42 326 28C318 43 296 56 269 65C226 81 181 87 126 86L128 81Z" fill="#E7E5D6"/>
+<path id="Edge &#194;&#183; narrow shadow" d="M129 88C177 89 226 80 265 68C287 61 308 49 319 39" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" stroke="#615B50"/>
+</g>
+<g id="Handle">
+<path id="Handle &#194;&#183; dark burnt wood" d="M14 42C41 40 82 43 111 42C117 40 124 37.3333 132 34C138.667 35.3333 141.667 39.6667 141 47L140 73C137.333 80.3333 132.667 85 126 87C91 84 59 84 20 91C12 91.6667 7.66667 88.3333 7 81V55C7.66667 49.6667 10 45.3333 14 42Z" fill="#674A36" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" stroke="#24211D"/>
+<path id="Grip &#194;&#183; upper warm facet" d="M15 47C49 42 83 47 111 46L132 41C134 43 134.667 45.3333 134 48C115 51 88 55 65 54C40 54 27 56 14 61C12.6666 56.3333 13 51.6667 15 47Z" fill="#A67851"/>
+<path id="Grip &#194;&#183; lower dark facet" d="M11 70C34 66 59 66 85 67C107 69 123 67 138 65C138 73.6667 134.333 80 127 84C94 79 53 83 20 88C14 88 11 85.3333 11 80V70Z" fill="#49362B"/>
+<path id="Grip &#194;&#183; golden grain patch" d="M19 54C33 49 53 52 74 49L82 51L66 56C48 54 35 59 23 59L19 54Z" fill="#C08B60"/>
+<path id="Bolster &#194;&#183; joining collar" d="M118 43L135 35C140.333 35.6667 142.667 39.6667 142 47L140 74C136.667 80 133 83.3333 129 84L117 82C121 71 121 56 118 43Z" fill="#84776B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" stroke="#24211D"/>
+<path id="Bolster &#194;&#183; edge sheen" d="M123 44L133 39C132.333 53 133 64.3333 135 73L129 77C128.333 64.3333 126.333 53.3333 123 44Z" fill="#CDC4B0"/>
+<path id="Pin &#194;&#183; rear" d="M37 59C44 58 47 66 42 71C36 75 30 68 32 63C32.6666 61 34.3333 59.6667 37 59Z" fill="#D5CBB9" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" stroke="#24211D"/>
+<path id="Pin &#194;&#183; front" d="M93 57C100 56 104 65 98 70C91 74 87 68 88 62C88.6666 59.3333 90.3333 57.6667 93 57Z" fill="#D5CBB9" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" stroke="#24211D"/>
+</g>
+</g>
+</svg>

@@ -1,0 +1,21 @@
+<svg width="314" height="118" viewBox="0 0 314 118" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Teaspoon">
+<g id="Teaspoon_Back">
+<path id="Handle &#194;&#183; belly silhouette" d="M15 49C47 48 104 49 161 51C175 51.6667 186.667 49.3333 196 44L207 54L203 77C185 82 169 73 156 74C106 74 58 78 16 73C10.6667 71.6667 8 67.6667 8 61C8 55.6667 10.3333 51.6667 15 49Z" fill="#A99F90" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round" stroke="#24211D"/>
+<path id="Handle &#194;&#183; lower shade" d="M13 64C44 70 113 65 157 66C179 65 186 70 203 68L201 74C188.333 75.3333 173.333 75 156 73L19 74C13.6667 73.3333 11.6667 70 13 64Z" fill="#776D64"/>
+<path id="Handle &#194;&#183; wobbled highlight" d="M21 53C50 52 87 54 116 53L150 54C151.333 56 150.667 57.3333 148 58C103 58 56 60 22 59C19.3333 57.6667 19 55.6667 21 53Z" fill="#E7E5D6"/>
+<path id="Handle &#194;&#183; collar" d="M166 54C177.333 55.3333 187.333 53.6667 196 49C192.667 54.3333 195 58.6667 203 62C191.667 64 181.667 63.6667 173 61L166 54Z" fill="#D5CBB9"/>
+<path id="Spoon bowl &#194;&#183; outer shell" d="M187 58C193 38 215 25 253 24C287 23 305 37 306 57C307 75 290 94 259 98C227 103 199 91 188 74C185.333 68.6667 185 63.3333 187 58Z" fill="#A99F90" stroke-width="3.7" stroke-linecap="round" stroke-linejoin="round" stroke="#24211D"/>
+<path id="Bowl interior &#194;&#183; muted silver" d="M193 57C203 39 223 31 253 30C281 29 300 40 300 56C299 71 282 86 257 90C230 93 201 82 193 69C191 65 191 61 193 57Z" fill="#827569" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke="#24211D"/>
+<path id="Bowl interior &#194;&#183; warm window" d="M204 49C218 39 234 36 248 34C250 47 245 59 238 68C235 76 239 83 235 87C215 82 199 73 197 64C197.667 58.6667 200 53.6667 204 49Z" fill="#B7A896"/>
+<path id="Bowl interior &#194;&#183; dark band" d="M257 33C265.667 32.3333 273.333 33.6667 280 37C276 43.6667 272.333 49 269 53C264 63 258 78 259 89C253 90.3333 246.667 90.3333 240 89C242 80 238 74 244 66C249.333 59.3333 253.667 48.3333 257 33Z" fill="#53504A"/>
+<path id="Bowl interior &#194;&#183; ivory band" d="M282 38C288 40.6667 292.333 44 295 48C289 52 285.667 56.3333 285 61C283 67 277 72 272 76C270 78.6667 268.333 82 267 86L261 88C263 73 269 64 273 55C277.667 50.3333 280.667 44.6667 282 38Z" fill="#DAD1B9"/>
+</g>
+<g id="Teaspoon_Front">
+<path id="Spoon front &#194;&#183; rolled edge" d="M189 64C199 84 232 94 259 90C283 87 298 74 303 61C303 80 283 94 260 98C224 103 199 89 190 75L189 64Z" fill="#A99F90"/>
+<path id="Spoon front &#194;&#183; contour" d="M190 70C198 90 233 99 259 96C283 93 300 79 304 66" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" stroke="#24211D"/>
+<path id="Bowl lip &#194;&#183; highlight" d="M201 82C215 90 236 94 251 93C249 97 219 95 205 87L201 82Z" fill="#E7E5D6"/>
+<path id="Bowl lip &#194;&#183; far highlight" d="M210 37C221.333 31 235 28 251 28C258 29 268 26 273 30C255 29 239 31 227 34L210 37Z" fill="#E7E5D6"/>
+</g>
+</g>
+</svg>

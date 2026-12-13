@@ -1,0 +1,781 @@
+{
+  "schemaVersion": 1,
+  "figmaFile": "https://www.figma.com/design/Apqo6xzIrXXLnYPGV7kjyq",
+  "assetCount": 8,
+  "coordinateConvention": "Origin at the top left. x increases right, y increases down. SVGs are always exported at full frame size.",
+  "assets": {
+    "jigger": {
+      "name": "Jigger",
+      "figmaComponentId": "4:6",
+      "svg": "svg/jigger.svg",
+      "viewBox": [
+        0,
+        0,
+        240,
+        316
+      ],
+      "artBounds": {
+        "space": "local_viewBox",
+        "xyxy": [
+          7.4,
+          4.4,
+          233.6,
+          309.4
+        ],
+        "size": [
+          226.2,
+          305.0
+        ]
+      },
+      "anchorSpace": "normalized_top_left_xy",
+      "anchors": {
+        "pivot": {
+          "xy": [
+            0.5,
+            0.458861
+          ],
+          "viewBoxXY": [
+            120,
+            145
+          ],
+          "figmaMarkerId": "4:287"
+        },
+        "pour_left": {
+          "xy": [
+            0.104167,
+            0.132911
+          ],
+          "viewBoxXY": [
+            25,
+            42
+          ],
+          "figmaMarkerId": "4:290"
+        },
+        "pour_right": {
+          "xy": [
+            0.916667,
+            0.129747
+          ],
+          "viewBoxXY": [
+            220,
+            41
+          ],
+          "figmaMarkerId": "4:293"
+        },
+        "base": {
+          "xy": [
+            0.508333,
+            0.971519
+          ],
+          "viewBoxXY": [
+            122,
+            307
+          ],
+          "figmaMarkerId": "4:296"
+        },
+        "bowl_center": {
+          "xy": [
+            0.495833,
+            0.132911
+          ],
+          "viewBoxXY": [
+            119,
+            42
+          ],
+          "figmaMarkerId": "4:299"
+        }
+      },
+      "masks": {
+        "Jigger_ContentMask": {
+          "path": "M28 37 C42 23 76 16 111 16 C153 15 198 24 215 35 Q223 41 213 51 C193 62 151 66 111 65 C71 64 37 56 29 46 Q25 41 28 37Z",
+          "space": "local_viewBox",
+          "role": "closed_region",
+          "figmaGeometryId": "4:285",
+          "figmaHiddenGroupId": "5:35",
+          "figmaMaskVectorId": "5:36"
+        }
+      },
+      "artLayers": {
+        "Body": "4:7",
+        "Rim_Base": "4:18",
+        "Interior": "4:21",
+        "Front_Rim": "4:29",
+        "Metal_Highlights": "4:33"
+      },
+      "drawOrderBottomToTop": [
+        "jigger_back.svg",
+        "contents / Jigger_ContentMask",
+        "jigger_front.svg"
+      ],
+      "layerSvgExports": {
+        "svg/jigger_back.svg": {
+          "figmaFrameId": "4:41",
+          "layers": [
+            "Body",
+            "Rim_Base",
+            "Interior"
+          ]
+        },
+        "svg/jigger_front.svg": {
+          "figmaFrameId": "4:65",
+          "layers": [
+            "Front_Rim",
+            "Metal_Highlights"
+          ]
+        }
+      }
+    },
+    "glass": {
+      "name": "Glass",
+      "figmaComponentId": "4:78",
+      "svg": "svg/glass.svg",
+      "viewBox": [
+        0,
+        0,
+        300,
+        232
+      ],
+      "artBounds": {
+        "space": "local_viewBox",
+        "xyxy": [
+          18.8,
+          9.6,
+          281.2,
+          227.2
+        ],
+        "size": [
+          262.4,
+          217.6
+        ]
+      },
+      "anchorSpace": "normalized_top_left_xy",
+      "anchors": {
+        "rim_left": {
+          "xy": [
+            0.113333,
+            0.202586
+          ],
+          "viewBoxXY": [
+            34,
+            47
+          ],
+          "figmaMarkerId": "4:333"
+        },
+        "rim_right": {
+          "xy": [
+            0.886667,
+            0.202586
+          ],
+          "viewBoxXY": [
+            266,
+            47
+          ],
+          "figmaMarkerId": "4:336"
+        },
+        "opening_center": {
+          "xy": [
+            0.503333,
+            0.176724
+          ],
+          "viewBoxXY": [
+            151,
+            41
+          ],
+          "figmaMarkerId": "4:339"
+        },
+        "interior_floor": {
+          "xy": [
+            0.5,
+            0.875
+          ],
+          "viewBoxXY": [
+            150,
+            203
+          ],
+          "figmaMarkerId": "4:342"
+        },
+        "base": {
+          "xy": [
+            0.5,
+            0.969828
+          ],
+          "viewBoxXY": [
+            150,
+            225
+          ],
+          "figmaMarkerId": "4:345"
+        },
+        "max_fill_line_left": {
+          "xy": [
+            0.126667,
+            0.297414
+          ],
+          "viewBoxXY": [
+            38,
+            69
+          ],
+          "figmaMarkerId": "4:348"
+        },
+        "max_fill_line_right": {
+          "xy": [
+            0.873333,
+            0.297414
+          ],
+          "viewBoxXY": [
+            262,
+            69
+          ],
+          "figmaMarkerId": "4:351"
+        }
+      },
+      "masks": {
+        "Glass_ContentMask": {
+          "path": "M28 40 C33 28 76 21 143 20 C202 19 258 27 272 40 C270 87 257 151 246 191 Q244 200 227 204 C187 212 111 212 75 204 Q58 202 55 191 C43 155 32 86 28 40Z",
+          "space": "local_viewBox",
+          "role": "closed_region",
+          "figmaGeometryId": "4:329",
+          "figmaHiddenGroupId": "5:37",
+          "figmaMaskVectorId": "5:38"
+        },
+        "Glass_Opening": {
+          "path": "M28 40 C34 28 77 20 145 20 C204 20 259 27 272 40 C264 51 208 60 147 60 C86 60 41 51 28 40Z",
+          "space": "local_viewBox",
+          "role": "closed_region",
+          "figmaGeometryId": "4:331"
+        }
+      },
+      "artLayers": {
+        "Glass_Back": "4:79",
+        "Glass_Front": "4:84",
+        "Glass_Highlights": "4:94"
+      },
+      "drawOrderBottomToTop": [
+        "glass_back.svg",
+        "contents / Glass_ContentMask",
+        "glass_front.svg",
+        "glass_highlights.svg"
+      ],
+      "layerSvgExports": {
+        "svg/glass_back.svg": {
+          "figmaFrameId": "4:103",
+          "layers": [
+            "Glass_Back"
+          ]
+        },
+        "svg/glass_front.svg": {
+          "figmaFrameId": "4:110",
+          "layers": [
+            "Glass_Front"
+          ]
+        },
+        "svg/glass_highlights.svg": {
+          "figmaFrameId": "4:122",
+          "layers": [
+            "Glass_Highlights"
+          ]
+        }
+      }
+    },
+    "teaspoon": {
+      "name": "Teaspoon",
+      "figmaComponentId": "4:132",
+      "svg": "svg/teaspoon.svg",
+      "viewBox": [
+        0,
+        0,
+        314,
+        118
+      ],
+      "artBounds": {
+        "space": "local_viewBox",
+        "xyxy": [
+          6.0,
+          22.0,
+          308.0,
+          101.0
+        ],
+        "size": [
+          302.0,
+          79.0
+        ]
+      },
+      "anchorSpace": "normalized_top_left_xy",
+      "anchors": {
+        "pivot": {
+          "xy": [
+            0.515924,
+            0.533898
+          ],
+          "viewBoxXY": [
+            162,
+            63
+          ],
+          "figmaMarkerId": "4:375"
+        },
+        "pour_edge": {
+          "xy": [
+            0.952229,
+            0.5
+          ],
+          "viewBoxXY": [
+            299,
+            59
+          ],
+          "figmaMarkerId": "4:378"
+        },
+        "bowl_center": {
+          "xy": [
+            0.792994,
+            0.5
+          ],
+          "viewBoxXY": [
+            249,
+            59
+          ],
+          "figmaMarkerId": "4:381"
+        }
+      },
+      "masks": {
+        "Teaspoon_ContentMask": {
+          "path": "M193 57 C203 39 223 31 253 30 C281 29 300 40 300 56 C299 71 282 86 257 90 C230 93 201 82 193 69 Q190 63 193 57Z",
+          "space": "local_viewBox",
+          "role": "closed_region",
+          "figmaGeometryId": "4:373",
+          "figmaHiddenGroupId": "5:39",
+          "figmaMaskVectorId": "5:40"
+        }
+      },
+      "artLayers": {
+        "Teaspoon_Back": "4:133",
+        "Teaspoon_Front": "4:143"
+      },
+      "drawOrderBottomToTop": [
+        "Teaspoon_Back",
+        "contents / Teaspoon_ContentMask",
+        "Teaspoon_Front"
+      ],
+      "layerSvgExports": {}
+    },
+    "bar_spoon": {
+      "name": "BarSpoon",
+      "figmaComponentId": "4:149",
+      "svg": "svg/bar_spoon.svg",
+      "viewBox": [
+        0,
+        0,
+        126,
+        371
+      ],
+      "artBounds": {
+        "space": "local_viewBox",
+        "xyxy": [
+          12.6,
+          4.6,
+          114.2,
+          364.8
+        ],
+        "size": [
+          101.6,
+          360.2
+        ]
+      },
+      "anchorSpace": "normalized_top_left_xy",
+      "anchors": {
+        "bowl_center": {
+          "xy": [
+            0.285714,
+            0.889488
+          ],
+          "viewBoxXY": [
+            36,
+            330
+          ],
+          "figmaMarkerId": "4:416"
+        },
+        "handle_top": {
+          "xy": [
+            0.777778,
+            0.024259
+          ],
+          "viewBoxXY": [
+            98,
+            9
+          ],
+          "figmaMarkerId": "4:419"
+        }
+      },
+      "masks": {
+        "BarSpoon_Bowl": {
+          "path": "M45 298 C55 299 57 315 54 329 C50 344 40 358 30 357 C21 356 17 345 21 330 C24 313 35 301 45 298Z",
+          "space": "local_viewBox",
+          "role": "closed_region",
+          "figmaGeometryId": "4:414"
+        }
+      },
+      "artLayers": {
+        "Handle": "4:150",
+        "Bowl": "4:170"
+      },
+      "drawOrderBottomToTop": [
+        "Handle",
+        "Bowl"
+      ],
+      "layerSvgExports": {}
+    },
+    "muddler": {
+      "name": "Muddler",
+      "figmaComponentId": "4:177",
+      "svg": "svg/muddler.svg",
+      "viewBox": [
+        0,
+        0,
+        134,
+        328
+      ],
+      "artBounds": {
+        "space": "local_viewBox",
+        "xyxy": [
+          13.8,
+          4.0,
+          115.6,
+          323.4
+        ],
+        "size": [
+          101.8,
+          319.4
+        ]
+      },
+      "anchorSpace": "normalized_top_left_xy",
+      "anchors": {
+        "contact": {
+          "xy": [
+            0.492537,
+            0.972561
+          ],
+          "viewBoxXY": [
+            66,
+            319
+          ],
+          "figmaMarkerId": "4:439"
+        },
+        "grip": {
+          "xy": [
+            0.492537,
+            0.192073
+          ],
+          "viewBoxXY": [
+            66,
+            63
+          ],
+          "figmaMarkerId": "4:442"
+        },
+        "pivot": {
+          "xy": [
+            0.5,
+            0.47561
+          ],
+          "viewBoxXY": [
+            67,
+            156
+          ],
+          "figmaMarkerId": "4:445"
+        }
+      },
+      "masks": {
+        "Muddler_ContactFace": {
+          "path": "M22 301 C35 294 51 293 68 294 C91 294 106 297 109 302 C110 308 90 316 67 317 C47 317 26 313 22 307Z",
+          "space": "local_viewBox",
+          "role": "closed_region",
+          "figmaGeometryId": "4:437"
+        }
+      },
+      "artLayers": {
+        "Wood_Body": "4:178",
+        "Contact_Foot": "4:185"
+      },
+      "drawOrderBottomToTop": [
+        "Wood_Body",
+        "Contact_Foot"
+      ],
+      "layerSvgExports": {}
+    },
+    "knife": {
+      "name": "Knife",
+      "figmaComponentId": "4:190",
+      "svg": "svg/knife.svg",
+      "viewBox": [
+        0,
+        0,
+        338,
+        114
+      ],
+      "artBounds": {
+        "space": "local_viewBox",
+        "xyxy": [
+          5.0,
+          19.0,
+          331.8,
+          93.2
+        ],
+        "size": [
+          326.8,
+          74.2
+        ]
+      },
+      "anchorSpace": "normalized_top_left_xy",
+      "anchors": {
+        "pivot": {
+          "xy": [
+            0.363905,
+            0.561404
+          ],
+          "viewBoxXY": [
+            123,
+            64
+          ],
+          "figmaMarkerId": "4:470"
+        },
+        "cutting_heel": {
+          "xy": [
+            0.39645,
+            0.754386
+          ],
+          "viewBoxXY": [
+            134,
+            86
+          ],
+          "figmaMarkerId": "4:473"
+        },
+        "cutting_edge": {
+          "xy": [
+            0.647929,
+            0.692982
+          ],
+          "viewBoxXY": [
+            219,
+            79
+          ],
+          "figmaMarkerId": "4:476"
+        },
+        "tip": {
+          "xy": [
+            0.967456,
+            0.219298
+          ],
+          "viewBoxXY": [
+            327,
+            25
+          ],
+          "figmaMarkerId": "4:479"
+        }
+      },
+      "masks": {
+        "Knife_CuttingEdge": {
+          "path": "M126 88 C177 89 226 80 265 68 C289 60 317 44 327 25",
+          "space": "local_viewBox",
+          "role": "edge_path",
+          "figmaGeometryId": "4:468"
+        }
+      },
+      "artLayers": {
+        "Blade": "4:191",
+        "Handle": "4:198"
+      },
+      "drawOrderBottomToTop": [
+        "Blade",
+        "Handle"
+      ],
+      "layerSvgExports": {}
+    },
+    "cutting_board": {
+      "name": "CuttingBoard",
+      "figmaComponentId": "4:208",
+      "svg": "svg/cutting_board.svg",
+      "viewBox": [
+        0,
+        0,
+        334,
+        219
+      ],
+      "artBounds": {
+        "space": "local_viewBox",
+        "xyxy": [
+          5.4,
+          9.8,
+          328.2,
+          205.4
+        ],
+        "size": [
+          322.8,
+          195.6
+        ]
+      },
+      "anchorSpace": "normalized_top_left_xy",
+      "anchors": {
+        "base": {
+          "xy": [
+            0.505988,
+            0.917808
+          ],
+          "viewBoxXY": [
+            169,
+            201
+          ],
+          "figmaMarkerId": "4:503"
+        },
+        "work_center": {
+          "xy": [
+            0.47006,
+            0.456621
+          ],
+          "viewBoxXY": [
+            157,
+            100
+          ],
+          "figmaMarkerId": "4:506"
+        },
+        "work_front_left": {
+          "xy": [
+            0.11976,
+            0.69863
+          ],
+          "viewBoxXY": [
+            40,
+            153
+          ],
+          "figmaMarkerId": "4:509"
+        },
+        "work_front_right": {
+          "xy": [
+            0.835329,
+            0.684932
+          ],
+          "viewBoxXY": [
+            279,
+            150
+          ],
+          "figmaMarkerId": "4:512"
+        }
+      },
+      "masks": {
+        "Board_WorkArea": {
+          "path": "M38 52 C66 42 107 39 151 37 L238 31 Q260 36 269 53 L289 134 Q288 151 270 155 C213 164 100 173 42 156 Q29 150 29 136Z",
+          "space": "local_viewBox",
+          "role": "closed_region",
+          "figmaGeometryId": "4:501"
+        }
+      },
+      "artLayers": {
+        "Board_Edge": "4:209",
+        "Board_Work_Surface": "4:214"
+      },
+      "drawOrderBottomToTop": [
+        "Board_Edge",
+        "Board_Work_Surface"
+      ],
+      "layerSvgExports": {}
+    },
+    "preparation_bowl": {
+      "name": "PreparationBowl",
+      "figmaComponentId": "4:225",
+      "svg": "svg/preparation_bowl.svg",
+      "viewBox": [
+        0,
+        0,
+        258,
+        163
+      ],
+      "artBounds": {
+        "space": "local_viewBox",
+        "xyxy": [
+          9.4,
+          5.8,
+          248.2,
+          159.0
+        ],
+        "size": [
+          238.8,
+          153.2
+        ]
+      },
+      "anchorSpace": "normalized_top_left_xy",
+      "anchors": {
+        "opening_center": {
+          "xy": [
+            0.492248,
+            0.325153
+          ],
+          "viewBoxXY": [
+            127,
+            53
+          ],
+          "figmaMarkerId": "4:538"
+        },
+        "lip_left": {
+          "xy": [
+            0.089147,
+            0.331288
+          ],
+          "viewBoxXY": [
+            23,
+            54
+          ],
+          "figmaMarkerId": "4:541"
+        },
+        "lip_right": {
+          "xy": [
+            0.910853,
+            0.331288
+          ],
+          "viewBoxXY": [
+            235,
+            54
+          ],
+          "figmaMarkerId": "4:544"
+        },
+        "interior_floor": {
+          "xy": [
+            0.496124,
+            0.515337
+          ],
+          "viewBoxXY": [
+            128,
+            84
+          ],
+          "figmaMarkerId": "4:547"
+        },
+        "base": {
+          "xy": [
+            0.5,
+            0.95092
+          ],
+          "viewBoxXY": [
+            129,
+            155
+          ],
+          "figmaMarkerId": "4:550"
+        }
+      },
+      "masks": {
+        "Bowl_ContentMask": {
+          "path": "M22 48 C35 29 72 18 116 18 C162 16 217 27 234 44 Q242 52 234 61 C221 76 174 86 128 85 C77 84 29 71 22 61 Q19 55 22 48Z",
+          "space": "local_viewBox",
+          "role": "closed_region",
+          "figmaGeometryId": "4:536",
+          "figmaHiddenGroupId": "5:41",
+          "figmaMaskVectorId": "5:42"
+        }
+      },
+      "artLayers": {
+        "Bowl_Back": "4:226",
+        "Bowl_Front": "4:234"
+      },
+      "drawOrderBottomToTop": [
+        "Bowl_Back",
+        "contents / Bowl_ContentMask",
+        "Bowl_Front"
+      ],
+      "layerSvgExports": {}
+    }
+  }
+}

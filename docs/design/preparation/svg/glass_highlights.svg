@@ -1,0 +1,13 @@
+<svg width="300" height="232" viewBox="0 0 300 232" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="glass_highlights">
+<g id="Glass_Highlights">
+<path id="Left wall &#194;&#183; broad highlight" opacity="0.73" d="M41 65C44.3333 67.6667 48.6667 69.3333 54 70C54 82 59 97 60 108L64 127C65 138 69 146 68 156C66 160 63 151 61 146C54 123 49 105 47 87L41 65Z" fill="#F7F1DC"/>
+<path id="Short streak &#194;&#183; hand drawn" opacity="0.73" d="M69 163C71.6667 163.667 73.6667 166 75 170L80 187C78.6667 189.667 77 189.333 75 186L69 169V163Z" fill="#F6F0DF"/>
+<path id="Right side &#194;&#183; ribbon" opacity="0.76" d="M261 64L268 60C265.333 74 262.333 84.6667 259 92L254 115C252 118.333 251 118 251 114L254 94L261 64Z" fill="#E5E3D0"/>
+<path id="Lower heel &#194;&#183; long light" opacity="0.95" d="M66 207C89 209 102 216 135 216L166 218C151.333 221.333 133.333 221.333 112 218C94 218 76 213 66 207Z" fill="#F0EAD3"/>
+<path id="Rim left &#194;&#183; broken glint" opacity="0.91" d="M30 46C53 56 74 57 97 61C93 63 85 63.3333 73 62C57 60 39 55 30 50V46Z" fill="#F4EFDC"/>
+<path id="Rim right &#194;&#183; small glint" opacity="0.89" d="M191 62L221 57C237 55 246 51 258 50C239 59 206 64 191 62Z" fill="#E7E5D6"/>
+<path id="Heel right &#194;&#183; bevel glint" opacity="0.86" d="M212 213C224.667 210.333 234 207 240 203C240 207 236.333 209.667 229 211L216 215L212 213Z" fill="#EFE7D1"/>
+</g>
+</g>
+</svg>

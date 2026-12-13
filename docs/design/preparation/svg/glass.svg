@@ -1,0 +1,30 @@
+<svg width="300" height="232" viewBox="0 0 300 232" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Glass">
+<g id="Glass_Back">
+<path id="Rear wall &#194;&#183; glass tint" opacity="0.22" d="M22 40C35 13 263 11 278 38C277 82 264 155 252 195C249.333 207 240.333 214.333 225 217C175 226 122 225 75 218C60.3333 215.333 51.3333 208.667 48 198C37 158 24 83 22 40Z" fill="#D5D5C8"/>
+<path id="Rear lip &#194;&#183; dark seat" d="M21 43C18 23 72 12 144 11C218 10 280 23 280 41C280 48 268 53 253 54L252 48C266 44 274 42 273 39C265 26 206 20 145 20C79 20 31 30 28 41C30.6667 43.6667 35.3333 45.6667 42 47L40 54C28.6667 51.3333 22.3333 47.6667 21 43Z" fill="#666C62" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" stroke="#24211D"/>
+<path id="Rear lip &#194;&#183; overhead highlight" opacity="0.88" d="M29 36C44 22 93 17 141 17C195 16 253 24 270 34C231 24 182 22 147 22C107 21 57 25 29 36Z" fill="#E7E5D6"/>
+<path id="Rear base refraction" opacity="0.43" d="M48 185C62 196 106 199 154 199C192 199 232 194 253 184L252 200C228 215 78 218 51 203L48 185Z" fill="#9FA699"/>
+</g>
+<g id="Glass_Front">
+<path id="Front wall &#194;&#183; light transmission" opacity="0.18" d="M22 41C28 53 79 65 143 65C207 66 268 54 279 40C276 80 267 139 253 193C251 203 244.667 210 234 214C187 228 104 227 64 216C56.6667 212.667 51.3333 206 48 196C36 156 26 85 22 41Z" fill="#CFD3C3"/>
+<path id="Wall silhouette &#194;&#183; ink" d="M21 42C23 70 27 101 34 137C38 160 42 182 48 199C51.3333 208.333 57.6667 214.333 67 217C108 227 190 229 233 215C243.667 211 250.333 204 253 194C262 164 275 91 279 41" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round" stroke="#24211D"/>
+<path id="Thick base &#194;&#183; glass mass" opacity="0.72" d="M48 192C66 204 107 209 149 208C201 208 236 203 254 192L251 204C246 216 218 222 183 224C144 229 78 225 58 215C52 212.333 48.6667 204.667 48 192Z" fill="#A8AB9B"/>
+<path id="Thick base &#194;&#183; lower dark edge" opacity="0.81" d="M50 204C65 217 118 223 160 221C198 221 239 214 251 202C247.667 211.333 239 216.667 225 218C167 231 78 227 58 213C54.6667 211 52 208 50 204Z" fill="#6C7166"/>
+<path id="Base &#194;&#183; rear refraction line" opacity="0.9" d="M56 199C84 209 125 213 157 212C195 212 235 206 249 199" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" stroke="#EFF0DA"/>
+<path id="Front rim &#194;&#183; glass roll" d="M21 40C23 48 45 53 69 57C121 66 184 65 234 56C260 51 275 45 279 38C285 52 257 59 232 64C179 74 119 74 70 65C35 61 19 53 21 40Z" fill="#ADAA99" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round" stroke="#24211D"/>
+<path id="Front rim &#194;&#183; inner ink" d="M26 44C45 56 94 63 146 64C204 65 259 54 274 43" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" stroke="#24211D"/>
+<path id="Side refraction &#194;&#183; left facets" opacity="0.57" d="M28 52C35 79 36 105 44 133C47 145 49 159 50 174L60 193C50 175 47 153 41 130C35 104 32 77 28 52Z" fill="#7C8377"/>
+<path id="Side refraction &#194;&#183; right facets" opacity="0.54" d="M272 53C267 82 266 106 257 142L250 167C252 148 254 131 259 118C260 94 267 73 269 58L272 53Z" fill="#696F66"/>
+</g>
+<g id="Glass_Highlights">
+<path id="Left wall &#194;&#183; broad highlight" opacity="0.73" d="M41 65C44.3333 67.6667 48.6667 69.3333 54 70C54 82 59 97 60 108L64 127C65 138 69 146 68 156C66 160 63 151 61 146C54 123 49 105 47 87L41 65Z" fill="#F7F1DC"/>
+<path id="Short streak &#194;&#183; hand drawn" opacity="0.73" d="M69 163C71.6667 163.667 73.6667 166 75 170L80 187C78.6667 189.667 77 189.333 75 186L69 169V163Z" fill="#F6F0DF"/>
+<path id="Right side &#194;&#183; ribbon" opacity="0.76" d="M261 64L268 60C265.333 74 262.333 84.6667 259 92L254 115C252 118.333 251 118 251 114L254 94L261 64Z" fill="#E5E3D0"/>
+<path id="Lower heel &#194;&#183; long light" opacity="0.95" d="M66 207C89 209 102 216 135 216L166 218C151.333 221.333 133.333 221.333 112 218C94 218 76 213 66 207Z" fill="#F0EAD3"/>
+<path id="Rim left &#194;&#183; broken glint" opacity="0.91" d="M30 46C53 56 74 57 97 61C93 63 85 63.3333 73 62C57 60 39 55 30 50V46Z" fill="#F4EFDC"/>
+<path id="Rim right &#194;&#183; small glint" opacity="0.89" d="M191 62L221 57C237 55 246 51 258 50C239 59 206 64 191 62Z" fill="#E7E5D6"/>
+<path id="Heel right &#194;&#183; bevel glint" opacity="0.86" d="M212 213C224.667 210.333 234 207 240 203C240 207 236.333 209.667 229 211L216 215L212 213Z" fill="#EFE7D1"/>
+</g>
+</g>
+</svg>
