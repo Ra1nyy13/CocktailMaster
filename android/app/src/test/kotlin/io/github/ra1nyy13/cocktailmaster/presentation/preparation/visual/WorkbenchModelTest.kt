@@ -162,6 +162,20 @@ internal class WorkbenchModelTest {
         assertEquals(AdditionPhase.HOLD, ActionAnimator.addition(AdditionTool.DIRECT, 4_000, 5).phase)
     }
 
+    @Test
+    fun stirringTracesAnEllipseInsideTheGlass() {
+        val first = ActionAnimator.stir(0).first
+        val opposite = ActionAnimator.stir(500).first
+        assertEquals(first.x, opposite.x, 0.01f)
+        assertTrue(first.y > opposite.y)
+        for (elapsed in 0L..SceneTiming.TOTAL step 31) {
+            val (bowl, handle) = ActionAnimator.stir(elapsed)
+            assertTrue(bowl.x in WorkbenchGeometry.INNER_LEFT..WorkbenchGeometry.INNER_RIGHT)
+            assertTrue(bowl.y in WorkbenchGeometry.RIM..WorkbenchGeometry.BASE)
+            assertTrue(handle.y < WorkbenchGeometry.RIM)
+        }
+    }
+
     private fun measured(
         name: String,
         unit: MeasurementUnit,

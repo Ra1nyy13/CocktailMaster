@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -98,7 +99,10 @@ internal fun WorkbenchScene(
                     }
                 val vessel = vesselPath()
                 val flow = scene.addition?.takeIf { it.addition.tool != AdditionTool.DIRECT }?.let { frame?.transfer ?: 0f } ?: 0f
-                drawVessel(scene, deposited, portionPainters, flow, agitation, capProgress, glassLight, vessel)
+                val tilt = if (scene.mixing == MixingMethod.SHAKE && capProgress >= 0.95f) agitation * 7f else 0f
+                rotate(tilt, Offset(180f, 170f)) {
+                    drawVessel(scene, deposited, portionPainters, flow, agitation, capProgress, glassLight, vessel)
+                }
                 if (frame != null && workItem != null) {
                     drawAddition(scene.addition, frame, workItem, vessel)
                 }
@@ -171,11 +175,11 @@ private fun Shelf(
                             Image(painterResource(item.visual.art.drawable), null, Modifier.size(42.dp, 46.dp).alpha(light))
                         }
                         if (status != ShelfStatus.READY) {
-                            Text(
-                                "✓",
-                                Modifier.align(Alignment.BottomEnd).padding(end = Layout.space4),
-                                color = colors.primary,
-                                style = MaterialTheme.typography.labelSmall,
+                            Icon(
+                                painterResource(R.drawable.ic_check),
+                                contentDescription = null,
+                                modifier = Modifier.align(Alignment.BottomEnd).padding(end = Layout.space4).size(12.dp),
+                                tint = colors.primary,
                             )
                         }
                     }
@@ -414,11 +418,9 @@ private fun DrawScope.drawTreatment(
 }
 
 private fun DrawScope.drawStir(elapsed: Long) {
-    val swing = sin(ActionAnimator.fraction(elapsed) * 10f * PI.toFloat())
-    val bowl = Offset(180f + 29f * swing, 181f + 5f * swing)
-    val handle = Offset(199f - 13f * swing, 53f)
-    drawLine(SteelEdge, bowl, handle, 3.8f)
-    drawOval(Steel, bowl - Offset(8f, 2f), Size(16f, 7f))
+    val (bowl, handle) = ActionAnimator.stir(elapsed)
+    drawLine(SteelEdge, bowl.offset(), handle.offset(), 3.8f)
+    drawOval(Steel, bowl.offset() - Offset(8f, 2f), Size(16f, 7f))
 }
 
 private fun DrawScope.drawPieces(

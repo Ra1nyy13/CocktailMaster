@@ -106,6 +106,13 @@ internal object ActionAnimator {
         return AdditionFrame(phase, pose, target, transfer, tool == AdditionTool.DIRECT && pose != null)
     }
 
+    /** Ведёт чашу барной ложки по эллипсу внутри ёмкости, рукоять остаётся над краем. */
+    fun stir(elapsed: Long): Pair<ScenePoint, ScenePoint> {
+        val angle = fraction(elapsed) * 10f * PI.toFloat()
+        val swing = sin(angle)
+        return ScenePoint(180f + 29f * swing, 181f + 5f * kotlin.math.cos(angle)) to ScenePoint(199f - 13f * swing, 53f)
+    }
+
     /** Возвращает точку капли или частицы с гарантированным началом и концом в заданных опорах. */
     fun particle(
         start: ScenePoint,
