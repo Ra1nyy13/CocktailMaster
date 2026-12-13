@@ -1,6 +1,7 @@
 package io.github.ra1nyy13.cocktailmaster.presentation.preparation.visual
 
 import kotlin.math.PI
+import kotlin.math.cos
 import kotlin.math.sin
 
 /** Калибруемые интервалы прототипа в миллисекундах. */
@@ -14,100 +15,151 @@ internal object SceneTiming {
     const val SHAKE_UNCAP = 750L
 }
 
-/** Опорная точка инструмента и поворот вокруг неё. */
-internal data class ToolPose(
-    val anchor: ScenePoint,
-    val degrees: Float,
-)
-
-/** Геометрия рабочей зоны и отверстия рабочей ёмкости. */
-internal object WorkbenchGeometry {
-    const val WIDTH = 360f
-    const val HEIGHT = 230f
-    const val RIM = 126f
-    const val BASE = 215f
-    const val LEFT = 106f
-    const val RIGHT = 254f
-    const val INNER_LEFT = 127f
-    const val INNER_RIGHT = 233f
-    val landing = ScenePoint(181f, 179f)
-
-    /** Размещает твёрдые порции внутри ёмкости в координатах, устойчивых к перемотке. */
-    fun restingPortion(slot: Int): ScenePoint = ScenePoint(143f + (slot % 4) * 25f, 197f - ((slot / 4) % 3) * 12f)
-}
-
-/** Текущая фаза переноса. Значения времени используются также при диагностической перемотке. */
+/** Текущая фаза переноса с общим положением инструмента и содержимого. */
 internal enum class AdditionPhase { READ, APPROACH, TRANSFER, RETREAT, HOLD }
 
-/** Детерминированный кадр ADD с общим положением инструмента и его потока. */
+/** Совмещает видимый инструмент или копию ингредиента с прогрессом переноса. */
 internal data class AdditionFrame(
     val phase: AdditionPhase,
-    val pose: ToolPose?,
+    val toolPose: SceneTransform?,
+    val copy: ScenePoint?,
     val target: ScenePoint,
     val transfer: Float,
-    val displayingCopy: Boolean,
+    val opacity: Float,
 )
 
-/** Вычисляет движения и точки контакта независимо от Compose и частоты кадров. */
-internal object ActionAnimator {
-    private val launch = ScenePoint(102f, 87f)
-    private val overhead = ScenePoint(174f, 81f)
-    private val aboveOpening = ScenePoint(178f, 90f)
+/** Струя пересекает отверстие, затем достигает текущей поверхности или внутреннего дна. */
+internal data class PourTrajectory(
+    val lip: ScenePoint,
+    val opening: ScenePoint,
+    val contact: ScenePoint,
+)
 
-    /** Вычисляет фазы и траекторию. Точка вылета совпадает с опорной точкой края инструмента. */
+/** Вычисляет перемещение и контакт независимо от Compose и частоты кадров. */
+internal object ActionAnimator {
+    /** Строит кадр из опор инструмента, ёмкости и исходного положения порции. */
     fun addition(
         tool: AdditionTool,
         elapsed: Long,
+        vessel: WorkbenchVessel,
         slot: Int,
+        origin: ScenePoint,
     ): AdditionFrame {
         val time = elapsed.coerceIn(0L, SceneTiming.TOTAL)
-        val startTransfer = SceneTiming.READ + SceneTiming.APPROACH
-        val endTransfer = startTransfer + SceneTiming.TRANSFER
-        val endRetreat = endTransfer + SceneTiming.RETREAT
+        val start = SceneTiming.READ + SceneTiming.APPROACH
+        val end = start + SceneTiming.TRANSFER
+        val advance = fraction(time - SceneTiming.READ, SceneTiming.APPROACH)
+        val transfer = fraction(time - start, SceneTiming.TRANSFER)
+        val retreat = fraction(time - end, SceneTiming.RETREAT)
         val phase =
             when {
                 time < SceneTiming.READ -> AdditionPhase.READ
-                time < startTransfer -> AdditionPhase.APPROACH
-                time < endTransfer -> AdditionPhase.TRANSFER
-                time < endRetreat -> AdditionPhase.RETREAT
+                time < start -> AdditionPhase.APPROACH
+                time < end -> AdditionPhase.TRANSFER
+                time < end + SceneTiming.RETREAT -> AdditionPhase.RETREAT
                 else -> AdditionPhase.HOLD
             }
-        val advance = fraction(time - SceneTiming.READ, SceneTiming.APPROACH)
-        val transfer = fraction(time - startTransfer, SceneTiming.TRANSFER)
-        val retreat = fraction(time - endTransfer, SceneTiming.RETREAT)
-        val target = if (tool == AdditionTool.DIRECT) WorkbenchGeometry.restingPortion(slot) else WorkbenchGeometry.landing
-        val pose =
+        val target = vessel.restingPortion(slot)
+        val height = vessel.opening.y - 24f
+        val above = ScenePoint(vessel.opening.x, height)
+        val active = phase == AdditionPhase.APPROACH || phase == AdditionPhase.TRANSFER || phase == AdditionPhase.RETREAT
+        val opacity =
             when (phase) {
-                AdditionPhase.READ, AdditionPhase.HOLD -> null
-                AdditionPhase.APPROACH ->
-                    ToolPose(
-                        between(launch, if (tool == AdditionTool.DIRECT) aboveOpening else overhead, ease(advance)),
-                        0f,
-                    )
-                AdditionPhase.TRANSFER ->
-                    if (tool == AdditionTool.DIRECT) {
-                        ToolPose(between(aboveOpening, target, ease(transfer)), transfer * 25f)
-                    } else {
-                        ToolPose(overhead, (if (tool == AdditionTool.JIGGER) 52f else 38f) * ease((transfer * 7f).coerceAtMost(1f)))
-                    }
-                AdditionPhase.RETREAT ->
-                    if (tool == AdditionTool.DIRECT) {
-                        null
-                    } else {
-                        ToolPose(between(overhead, launch, ease(retreat)), (if (tool == AdditionTool.JIGGER) 52f else 38f) * (1f - retreat))
-                    }
+                AdditionPhase.APPROACH -> ease((advance * 4f).coerceAtMost(1f))
+                AdditionPhase.RETREAT -> 1f - ease(retreat)
+                AdditionPhase.TRANSFER -> 1f
+                else -> 0f
             }
-        return AdditionFrame(phase, pose, target, transfer, tool == AdditionTool.DIRECT && pose != null)
+        val copy =
+            if (tool == AdditionTool.DIRECT) {
+                when (phase) {
+                    AdditionPhase.APPROACH -> liftFromCounter(origin, above, vessel, advance)
+                    AdditionPhase.TRANSFER ->
+                        if (transfer < 0.40f) {
+                            lerp(above, ScenePoint(above.x, vessel.opening.y), ease(transfer / 0.40f))
+                        } else {
+                            lerp(ScenePoint(above.x, vessel.opening.y), target, ease((transfer - 0.40f) / 0.60f))
+                        }
+                    else -> null
+                }
+            } else {
+                null
+            }
+        val toolPose =
+            if (active && tool != AdditionTool.DIRECT) {
+                val turn =
+                    when (phase) {
+                        AdditionPhase.APPROACH -> ease(advance)
+                        AdditionPhase.RETREAT -> 1f - ease(retreat)
+                        else -> 1f
+                    }
+                pouringTool(tool, above, vessel, turn)
+            } else {
+                null
+            }
+        return AdditionFrame(phase, toolPose, copy, target, transfer, opacity)
     }
 
-    /** Ведёт чашу барной ложки по эллипсу внутри ёмкости, рукоять остаётся над краем. */
-    fun stir(elapsed: Long): Pair<ScenePoint, ScenePoint> {
+    private fun liftFromCounter(
+        origin: ScenePoint,
+        above: ScenePoint,
+        vessel: WorkbenchVessel,
+        progress: Float,
+    ): ScenePoint {
+        val side = if (origin.x <= above.x) vessel.rimLeft.x - 16f else vessel.rimRight.x + 16f
+        val outside = ScenePoint(side, origin.y)
+        val up = ScenePoint(side, above.y)
+        return when {
+            progress < 0.25f -> lerp(origin, outside, ease(progress / 0.25f))
+            progress < 0.72f -> lerp(outside, up, ease((progress - 0.25f) / 0.47f))
+            else -> lerp(up, above, ease((progress - 0.72f) / 0.28f))
+        }
+    }
+
+    private fun pouringTool(
+        tool: AdditionTool,
+        above: ScenePoint,
+        vessel: WorkbenchVessel,
+        turn: Float,
+    ): SceneTransform {
+        val jigger = tool == AdditionTool.JIGGER
+        val asset = if (jigger) PreparationAssetGeometry.jigger else PreparationAssetGeometry.teaspoon
+        val lip = asset.anchor(if (jigger) "pour_right" else "pour_edge")
+        val scale = if (jigger) 0.18f else 0.27f
+        val entry = ScenePoint(if (jigger) 103f else 107f, if (jigger) 13f else 46f)
+        val aimed = above.copy(x = above.x - 7f)
+        val position = lerp(entry, aimed, turn)
+        val pose = SceneTransform(asset, lip, position, scale, turn * if (jigger) 112f else 39f)
+        val nearestRim = if (vessel.shaker) vessel.opening.y - 6f else vessel.transform.visibleBounds().top
+        val overflow = (pose.visibleBounds().bottom - nearestRim + 3f).coerceAtLeast(0f)
+        return pose.copy(targetAnchor = position.copy(y = position.y - overflow))
+    }
+
+    /** Совмещает фактический край вылива с отверстием и точкой контакта жидкости. */
+    fun pour(
+        pose: SceneTransform,
+        vessel: WorkbenchVessel,
+        fill: Float,
+    ): PourTrajectory {
+        val lip = pose.place(pose.localAnchor)
+        return PourTrajectory(lip, ScenePoint(lip.x, vessel.opening.y), ScenePoint(lip.x, vessel.surface(fill)))
+    }
+
+    /** Учитывает время пролёта первой капли до начала подъёма уровня. */
+    fun landed(transfer: Float): Float = ((transfer - 0.12f) / 0.88f).coerceIn(0f, 1f)
+
+    /** Ведёт чашу барной ложки по эллипсу внутри ёмкости. */
+    fun stir(
+        elapsed: Long,
+        vessel: WorkbenchVessel,
+    ): SceneTransform {
         val angle = fraction(elapsed) * 10f * PI.toFloat()
-        val swing = sin(angle)
-        return ScenePoint(180f + 29f * swing, 181f + 5f * kotlin.math.cos(angle)) to ScenePoint(199f - 13f * swing, 53f)
+        val asset = PreparationAssetGeometry.barSpoon
+        val target = ScenePoint(vessel.opening.x + 17f * sin(angle), vessel.floor.y - 16f + 4f * cos(angle))
+        return SceneTransform(asset, asset.anchor("bowl_center"), target, 0.31f, 7f * sin(angle))
     }
 
-    /** Возвращает точку капли или частицы с гарантированным началом и концом в заданных опорах. */
+    /** Возвращает промежуточную точку капли или частицы между двумя опорами. */
     fun particle(
         start: ScenePoint,
         end: ScenePoint,
@@ -115,30 +167,30 @@ internal object ActionAnimator {
         spread: Float,
     ): ScenePoint {
         val t = fraction.coerceIn(0f, 1f)
-        val position = between(start, end, t)
+        val position = lerp(start, end, t)
         return position.copy(x = position.x + spread * sin(PI.toFloat() * t))
     }
 
-    /** За время активной фазы выполняет заданное число циклов движения до точки контакта. */
+    /** За время активной фазы выполняет заданное число циклов до контакта. */
     fun pulse(
         elapsed: Long,
         times: Int,
     ): Float {
         val progress = fraction(elapsed - SceneTiming.READ, SceneTiming.APPROACH + SceneTiming.TRANSFER + SceneTiming.RETREAT)
-        return ((1f - kotlin.math.cos(progress * 2f * PI.toFloat() * times)) / 2f)
+        return ((1f - cos(progress * 2f * PI.toFloat() * times)) / 2f)
     }
 
-    /** Остаток порции в инструменте и результат переливания имеют один общий источник прогресса. */
+    /** Преобразует время в ограниченный относительный прогресс. */
     fun fraction(
         elapsed: Long,
         duration: Long = SceneTiming.TOTAL,
     ): Float = (elapsed.toFloat() / duration).coerceIn(0f, 1f)
 
-    private fun between(
+    private fun lerp(
         from: ScenePoint,
         to: ScenePoint,
         t: Float,
-    ) = ScenePoint(from.x + (to.x - from.x) * t, from.y + (to.y - from.y) * t)
+    ) = from + (to - from) * t
 
     private fun ease(t: Float) = t * t * (3f - 2f * t)
 }

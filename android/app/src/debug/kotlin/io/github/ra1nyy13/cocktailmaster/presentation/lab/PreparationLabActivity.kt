@@ -44,6 +44,7 @@ internal class PreparationLabActivity : ComponentActivity() {
                     step = intent.getIntExtra("step", -1),
                     frame = intent.getIntExtra("frame", -1),
                     dark = dark,
+                    initialGeometry = intent.getBooleanExtra("geometry", false),
                     changeTheme = { dark = !dark },
                 )
             }

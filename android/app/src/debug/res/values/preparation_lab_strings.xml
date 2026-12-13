@@ -15,6 +15,7 @@
     <string name="lab_next">Следующий</string>
     <string name="lab_plan">Полный план</string>
     <string name="lab_diagnostic">Диагностика</string>
+    <string name="lab_geometry">Опоры и маски</string>
     <string name="lab_frame">Кадр %1$d мс</string>
     <string name="lab_plan_item">%1$d. %2$s</string>
     <string name="lab_gallery_item">%1$s · %2$s</string>

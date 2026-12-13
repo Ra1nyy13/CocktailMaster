@@ -134,45 +134,62 @@ internal class WorkbenchModelTest {
 
     @Test
     fun additionKeepsToolAboveVesselAndStreamsFromLipIntoInterior() {
-        for (tool in listOf(AdditionTool.JIGGER, AdditionTool.SPOON)) {
-            for (time in 1_800L..3_599L step 23) {
-                val frame = ActionAnimator.addition(tool, time, 0)
-                val lip = assertNotNull(frame.pose).anchor
-                assertTrue(lip.y + 23f < WorkbenchGeometry.RIM)
-                assertTrue(frame.target.y in WorkbenchGeometry.RIM..WorkbenchGeometry.BASE)
-                assertTrue(frame.target.x in WorkbenchGeometry.INNER_LEFT..WorkbenchGeometry.INNER_RIGHT)
-                assertEquals(lip, ActionAnimator.particle(lip, frame.target, 0f, 4f))
-                assertEquals(frame.target.x, ActionAnimator.particle(lip, frame.target, 1f, 4f).x, 0.001f)
+        for (shaker in listOf(false, true)) {
+            val vessel = WorkbenchVessel(shaker)
+            val limit = if (shaker) vessel.opening.y - 6f else vessel.transform.visibleBounds().top
+            for (tool in listOf(AdditionTool.JIGGER, AdditionTool.SPOON)) {
+                for (time in SceneTiming.READ until SceneTiming.TOTAL - SceneTiming.HOLD step 23) {
+                    val frame = ActionAnimator.addition(tool, time, vessel, 0, ScenePoint(42f, 200f))
+                    val instrument = assertNotNull(frame.toolPose)
+                    assertTrue(instrument.visibleBounds().bottom < limit, "$tool $time")
+                    val flow = ActionAnimator.pour(instrument, vessel, 0.4f)
+                    assertEquals(instrument.place(instrument.localAnchor), flow.lip)
+                    if (frame.phase == AdditionPhase.TRANSFER) {
+                        assertTrue(flow.opening.x in vessel.rimLeft.x..vessel.rimRight.x)
+                        assertTrue(flow.opening.y < flow.contact.y)
+                    }
+                    assertEquals(flow.lip, ActionAnimator.particle(flow.lip, flow.contact, 0f, 4f))
+                    assertEquals(flow.contact.x, ActionAnimator.particle(flow.lip, flow.contact, 1f, 4f).x, 0.001f)
+                }
             }
         }
     }
 
     @Test
     fun directCopyDescendsThroughOpeningAndLandsAtItsPersistentPosition() {
-        assertEquals(AdditionPhase.READ, ActionAnimator.addition(AdditionTool.DIRECT, 1_199, 5).phase)
-        assertEquals(AdditionPhase.APPROACH, ActionAnimator.addition(AdditionTool.DIRECT, 1_200, 5).phase)
-        assertEquals(AdditionPhase.TRANSFER, ActionAnimator.addition(AdditionTool.DIRECT, 1_800, 5).phase)
-        val midpoint = assertNotNull(ActionAnimator.addition(AdditionTool.DIRECT, 2_700, 5).pose).anchor
-        assertTrue(midpoint.x in WorkbenchGeometry.INNER_LEFT..WorkbenchGeometry.INNER_RIGHT)
-        assertTrue(midpoint.y >= WorkbenchGeometry.RIM)
-        val landed = ActionAnimator.addition(AdditionTool.DIRECT, 3_600, 5)
-        assertEquals(WorkbenchGeometry.restingPortion(5), landed.target)
-        assertFalse(landed.displayingCopy)
-        assertEquals(1f, landed.transfer)
-        assertEquals(AdditionPhase.HOLD, ActionAnimator.addition(AdditionTool.DIRECT, 4_000, 5).phase)
+        val vessel = WorkbenchVessel(false)
+        val origin = ScenePoint(140f, 194f)
+
+        fun frame(elapsed: Long) = ActionAnimator.addition(AdditionTool.DIRECT, elapsed, vessel, 5, origin)
+        val start = SceneTiming.READ + SceneTiming.APPROACH
+        val end = start + SceneTiming.TRANSFER
+        assertEquals(AdditionPhase.READ, frame(SceneTiming.READ - 1).phase)
+        assertEquals(AdditionPhase.APPROACH, frame(SceneTiming.READ).phase)
+        assertEquals(origin, frame(SceneTiming.READ).copy)
+        assertEquals(AdditionPhase.TRANSFER, frame(start).phase)
+        val crossing = assertNotNull(frame(start + SceneTiming.TRANSFER * 2 / 5).copy)
+        assertEquals(vessel.opening, crossing)
+        assertTrue(assertNotNull(frame(end - 1).copy).y > crossing.y)
+        assertEquals(vessel.restingPortion(5), frame(end).target)
+        assertEquals(null, frame(end).copy)
+        assertEquals(1f, frame(end).transfer)
+        assertEquals(AdditionPhase.HOLD, frame(end + SceneTiming.RETREAT).phase)
     }
 
     @Test
     fun stirringTracesAnEllipseInsideTheGlass() {
-        val first = ActionAnimator.stir(0).first
-        val opposite = ActionAnimator.stir(500).first
+        val vessel = WorkbenchVessel(false)
+        val first = ActionAnimator.stir(0, vessel).targetAnchor
+        val opposite = ActionAnimator.stir(SceneTiming.TOTAL / 10, vessel).targetAnchor
         assertEquals(first.x, opposite.x, 0.01f)
         assertTrue(first.y > opposite.y)
         for (elapsed in 0L..SceneTiming.TOTAL step 31) {
-            val (bowl, handle) = ActionAnimator.stir(elapsed)
-            assertTrue(bowl.x in WorkbenchGeometry.INNER_LEFT..WorkbenchGeometry.INNER_RIGHT)
-            assertTrue(bowl.y in WorkbenchGeometry.RIM..WorkbenchGeometry.BASE)
-            assertTrue(handle.y < WorkbenchGeometry.RIM)
+            val pose = ActionAnimator.stir(elapsed, vessel)
+            val bowl = pose.place(pose.geometry.anchor("bowl_center"))
+            val handle = pose.place(pose.geometry.anchor("handle_top"))
+            assertTrue(bowl.x in vessel.rimLeft.x..vessel.rimRight.x)
+            assertTrue(bowl.y in vessel.opening.y..vessel.floor.y)
+            assertTrue(handle.y < vessel.opening.y)
         }
     }
 

@@ -58,6 +58,13 @@ internal data class SceneTransform(
         return targetAnchor + ScenePoint(delta.x * cos(angle) - delta.y * sin(angle), delta.x * sin(angle) + delta.y * cos(angle))
     }
 
+    /** Возвращает точку сцены в исходный viewBox без потери масштаба и поворота. */
+    fun unplace(scene: ScenePoint): ScenePoint {
+        val angle = -degrees * PI.toFloat() / 180f
+        val delta = (scene - targetAnchor) * (1f / scale)
+        return localAnchor + ScenePoint(delta.x * cos(angle) - delta.y * sin(angle), delta.x * sin(angle) + delta.y * cos(angle))
+    }
+
     /** Возвращает охватывающий прямоугольник видимого силуэта после преобразования. */
     fun visibleBounds(): SceneBounds {
         val bounds = geometry.bounds

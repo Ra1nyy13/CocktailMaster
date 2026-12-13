@@ -78,12 +78,14 @@ internal fun PreparationLab(
     step: Int = -1,
     frame: Int = -1,
     dark: Boolean = true,
+    initialGeometry: Boolean = false,
     changeTheme: () -> Unit = {},
 ) {
     val state by model.uiState.collectAsStateWithLifecycle()
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     var panel by rememberSaveable { mutableStateOf<Panel?>(null) }
     var diagnostic by rememberSaveable { mutableStateOf(frame >= 0) }
+    var geometry by rememberSaveable { mutableStateOf(initialGeometry) }
     var preset by rememberSaveable { mutableStateOf(initial.preset) }
     var action by rememberSaveable { mutableStateOf(initial.action) }
     var ingredient by rememberSaveable { mutableStateOf(initial.ingredient) }
@@ -143,9 +145,16 @@ internal fun PreparationLab(
                     if (current.invalid) {
                         Text(stringResource(R.string.preparation_invalid))
                     } else {
-                        LabPlayback(current, compact, model, diagnostic, { diagnostic = !diagnostic }) {
-                            updatePanel(if (panel == Panel.PLAN) null else Panel.PLAN)
-                        }
+                        LabPlayback(
+                            current,
+                            compact,
+                            model,
+                            diagnostic,
+                            geometry,
+                            toggleDiagnostic = { diagnostic = !diagnostic },
+                            toggleGeometry = { geometry = !geometry },
+                            togglePlan = { updatePanel(if (panel == Panel.PLAN) null else Panel.PLAN) },
+                        )
                     }
                 }
                 if (wide && panel == Panel.PLAN) {
@@ -192,7 +201,9 @@ private fun LabPlayback(
     compact: Boolean,
     model: PreparationViewModel,
     diagnostic: Boolean,
+    geometry: Boolean,
     toggleDiagnostic: () -> Unit,
+    toggleGeometry: () -> Unit,
     togglePlan: () -> Unit,
 ) {
     val builder = remember(state.recipe, state.steps) { SceneStateBuilder(state.recipe.ingredients, state.steps, labRegistry) }
@@ -233,9 +244,10 @@ private fun LabPlayback(
         WorkbenchScene(
             scene,
             state.elapsedMillis,
-            Modifier.widthIn(max = if (compact) 216.dp else 540.dp).fillMaxWidth(),
+            Modifier.widthIn(max = if (compact) 300.dp else 540.dp).fillMaxWidth(),
             cap,
             shakeProgress,
+            showGeometry = diagnostic && geometry,
         )
     }
 
@@ -287,6 +299,7 @@ private fun LabPlayback(
             LabControl(R.string.lab_diagnostic, toggleDiagnostic, Modifier.weight(1f))
         }
         if (diagnostic) {
+            FilterChip(geometry, toggleGeometry, { Text(stringResource(R.string.lab_geometry)) })
             Text(stringResource(R.string.lab_frame, state.elapsedMillis))
             Slider(
                 value = state.elapsedMillis.coerceIn(0L, SceneTiming.TOTAL).toFloat(),
