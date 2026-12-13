@@ -323,7 +323,10 @@ internal class LibraryNavigationTest {
         compose.onNodeWithText("Приготовить").performClick()
         route<PreparationRoute>()
         compose.onNodeWithText(saved.name).assertIsDisplayed()
-        compose.runOnIdle { assertNull(constructor.sessions.find(saved.id)) }
+        compose.runOnIdle {
+            assertNull(constructor.sessions.find(saved.id))
+            assertEquals(listOf(saved.id, saved.id), fixture.localReads)
+        }
         back()
         route<SavedRecipeRoute>()
         compose.onNodeWithText("Редактировать").performScrollTo().assertIsEnabled()
@@ -339,7 +342,7 @@ internal class LibraryNavigationTest {
         compose.runOnIdle {
             assertEquals(1, fixture.deletes)
             assertEquals(2, fixture.subscriptions)
-            assertEquals(listOf(saved.id, saved.id), fixture.localReads)
+            assertEquals(listOf(saved.id, saved.id, saved.id), fixture.localReads)
             assertTrue(fixture.externalReads.isEmpty())
         }
     }
@@ -766,6 +769,12 @@ internal class LibraryNavigationTest {
         compose.runOnIdle { maxHeight = 340.dp }
         awaitShake()
         compose.waitUntil(5_000) { fixture.shakes.activeListeners == 1 }
+        compose.onNodeWithText("Пропустить приготовление").performClick()
+        compose.waitUntil(5_000) { fixture.shakes.activeListeners == 0 }
+        fixture.shakes.emit()
+        compose.onNodeWithText("Продолжить приготовление").performClick()
+        compose.waitUntil(5_000) { fixture.shakes.activeListeners == 1 }
+        compose.onNodeWithText("0 из 6").performScrollTo().assertIsDisplayed()
         compose
             .onNodeWithText("Пропустить встряхивание")
             .performScrollTo()
@@ -801,6 +810,7 @@ internal class LibraryNavigationTest {
         route<PreparationRoute>()
         skipPreparation()
         compose.onNode(hasText("Каталог") and hasClickAction()).assertIsSelected()
+        compose.onNodeWithText("Подробнее").assertIsDisplayed()
         capture("preparation-result-light")
         compose.runOnIdle { fixture.writeError = DomainError.Storage }
         compose.onNodeWithText("Сохранить рецепт").performScrollTo().performClick()
@@ -808,7 +818,7 @@ internal class LibraryNavigationTest {
         compose.onNodeWithText("Данные сохранены").assertDoesNotExist()
         capture("preparation-result-error")
         compose.runOnIdle { fixture.writeError = null }
-        compose.onNodeWithText("Повторить").performScrollTo().performClick()
+        compose.onNodeWithText("Повторить сохранение").performScrollTo().performClick()
         compose.onNodeWithText("Сохранено").performScrollTo().assertIsNotEnabled()
         assertEditorNotice()
         compose.runOnIdle {
@@ -831,6 +841,28 @@ internal class LibraryNavigationTest {
         back()
         route<ExternalRecipeRoute>()
         compose.runOnIdle { assertNull(constructor.sessions.find(fixture.original.id)) }
+    }
+
+    @Test
+    fun resultSaveWaitsForVisibleFrameAndDoesNotReplayOnNextRoute() {
+        val gate = CompletableDeferred<Unit>()
+        fixture.beforeWrite = { gate.await() }
+        start(preparationClock = ElapsedClock { 0 })
+        section("Каталог")
+        openExternal()
+        compose.onNodeWithText("Приготовить").performClick()
+        skipPreparation()
+        compose.onNodeWithText("Сохранить рецепт").performScrollTo().performClick()
+        activity.moveToState(Lifecycle.State.CREATED)
+        gate.complete(Unit)
+        compose.waitUntil(5_000) { fixture.editorNotices.pending.value == 1 }
+        activity.moveToState(Lifecycle.State.RESUMED)
+        assertEditorNotice()
+        compose.onNodeWithText("Подробнее").performScrollTo().performClick()
+        rotate(landscape = true)
+        route<PreparedDetailsRoute>()
+        compose.onNodeWithText("Данные сохранены").assertDoesNotExist()
+        compose.runOnIdle { assertEquals(1, fixture.writes) }
     }
 
     @Test

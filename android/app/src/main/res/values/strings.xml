@@ -195,6 +195,7 @@
     <string name="preparation_invalid">Не удалось построить шаги приготовления.</string>
     <string name="result_title">Коктейль готов</string>
     <string name="result_save">Сохранить рецепт</string>
+    <string name="result_retry_save">Повторить сохранение</string>
     <string name="result_repeat">Повторить приготовление</string>
     <string name="result_details">Подробнее</string>
     <string name="recipe_generated_source">Рецепт Gemini</string>

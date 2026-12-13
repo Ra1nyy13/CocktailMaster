@@ -36,12 +36,13 @@ internal fun ResultScreen(
 ) {
     BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         val wide = maxWidth >= 600.dp
+        val compact = maxHeight < 560.dp
         Column(
             Modifier
                 .widthIn(max = 960.dp)
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(Layout.space24),
+                .padding(horizontal = Layout.space24, vertical = Layout.space12),
             verticalArrangement = Arrangement.spacedBy(Layout.space12),
         ) {
             Text(stringResource(R.string.result_title), style = MaterialTheme.typography.headlineSmall)
@@ -51,7 +52,8 @@ internal fun ResultScreen(
                     ResultActions(recipe, state, save, repeat, details, Modifier.weight(1.15f))
                 }
             } else {
-                PreparationScene(1f, Modifier.fillMaxWidth().heightIn(max = 260.dp))
+                val sceneWidth = if (compact) 208.dp else 364.dp
+                PreparationScene(1f, Modifier.align(Alignment.CenterHorizontally).widthIn(max = sceneWidth).fillMaxWidth())
                 ResultActions(recipe, state, save, repeat, details, Modifier.fillMaxWidth())
             }
         }
@@ -76,9 +78,12 @@ private fun ResultActions(
                 ResultSaveState.NotSaved -> R.string.result_save
                 ResultSaveState.Saving -> R.string.recipe_saving
                 ResultSaveState.Saved -> R.string.saved
-                is ResultSaveState.Error -> R.string.retry
+                is ResultSaveState.Error -> R.string.result_retry_save
             }
         CocktailButton(stringResource(label), save, Modifier.fillMaxWidth(), enabled = !writing && state != ResultSaveState.Saved)
+        if (state is ResultSaveState.Error) {
+            CocktailSnackbar(stringResource(R.string.recipe_save_error), true, Modifier.fillMaxWidth())
+        }
         CocktailButton(
             stringResource(R.string.result_repeat),
             repeat,
@@ -87,8 +92,5 @@ private fun ResultActions(
             enabled = !writing,
         )
         CocktailButton(stringResource(R.string.result_details), details, kind = ButtonKind.Text, enabled = !writing)
-        if (state is ResultSaveState.Error) {
-            CocktailSnackbar(stringResource(R.string.recipe_save_error), true, Modifier.fillMaxWidth())
-        }
     }
 }

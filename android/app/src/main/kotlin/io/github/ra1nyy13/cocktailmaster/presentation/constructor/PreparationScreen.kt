@@ -116,6 +116,7 @@ private fun OrdinaryPreparation(
     }
     BoxWithConstraints(modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
         val wide = maxWidth >= 560.dp
+        val compact = maxHeight < 320.dp
         Column(
             Modifier
                 .widthIn(max = 960.dp)
@@ -131,8 +132,9 @@ private fun OrdinaryPreparation(
                     StepDescription(state, Modifier.weight(1f))
                 }
             } else {
+                if (compact) StepDescription(state)
                 visual(Modifier.fillMaxWidth().heightIn(max = 260.dp))
-                StepDescription(state)
+                if (!compact) StepDescription(state)
             }
         }
     }

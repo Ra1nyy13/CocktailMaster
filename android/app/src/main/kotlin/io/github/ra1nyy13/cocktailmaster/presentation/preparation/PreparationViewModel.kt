@@ -62,6 +62,7 @@ internal data class PreparationUiState(
             }
 }
 
+/** Возвращает длительность анимации ингредиента или экранного смешивания. */
 internal fun PreparationStep.durationMillis(): Long =
     when (this) {
         is PreparationStep.IngredientStep -> if (action == IngredientAction.ADD) 1_200L else 1_500L
