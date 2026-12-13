@@ -206,12 +206,12 @@ private fun ActivePreparation(
     close: () -> Unit,
     fromConstructor: Boolean,
 ) {
-    val shake by model.shake.collectAsStateWithLifecycle()
+    val playback by model.uiState.collectAsStateWithLifecycle()
     LaunchedEffect(entry, model, recipe) {
         model.open(recipe)
         entry.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) { model.observeWhileResumed() }
     }
-    PreparationScreen(recipe, close, fromConstructor, shake, model::startShake, model::shakeOnScreen, model::skipShake)
+    PreparationScreen(recipe, close, fromConstructor, playback?.shake, model::shakeOnScreen, model::skipShake)
 }
 
 @Composable

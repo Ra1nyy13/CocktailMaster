@@ -15,7 +15,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import io.github.ra1nyy13.cocktailmaster.R
 import io.github.ra1nyy13.cocktailmaster.domain.model.recipe.CocktailRecipe
-import io.github.ra1nyy13.cocktailmaster.presentation.preparation.ShakePhase
 import io.github.ra1nyy13.cocktailmaster.presentation.preparation.ShakeStage
 import io.github.ra1nyy13.cocktailmaster.presentation.preparation.ShakeUiState
 import io.github.ra1nyy13.cocktailmaster.presentation.recipe.RecipeSections
@@ -30,7 +29,6 @@ internal fun PreparationScreen(
     onBack: () -> Unit,
     fromConstructor: Boolean,
     shake: ShakeUiState?,
-    onStartShake: () -> Unit,
     onScreenShake: () -> Unit,
     onSkipShake: () -> Unit,
 ) {
@@ -44,7 +42,7 @@ internal fun PreparationScreen(
         ) {
             val back = if (fromConstructor) R.string.back_to_constructor else R.string.recipe_back
             CocktailButton(stringResource(back), onBack, kind = ButtonKind.Outline)
-            if (shake != null && shake.phase != ShakePhase.NotStarted) {
+            if (shake != null) {
                 ShakeStage(recipe.name, shake, onScreenShake, onSkipShake, Modifier.weight(1f))
             } else {
                 Column(
@@ -52,9 +50,6 @@ internal fun PreparationScreen(
                     verticalArrangement = Arrangement.spacedBy(Layout.space16),
                 ) {
                     Text(recipe.name, style = MaterialTheme.typography.headlineSmall)
-                    if (shake != null) {
-                        CocktailButton(stringResource(R.string.shake_start), onStartShake)
-                    }
                     RecipeSections(recipe)
                 }
             }

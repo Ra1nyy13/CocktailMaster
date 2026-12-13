@@ -31,6 +31,7 @@ import io.github.ra1nyy13.cocktailmaster.domain.usecase.favorites.UpdateRecipeUs
 import io.github.ra1nyy13.cocktailmaster.domain.usecase.preparation.BuildPreparationSequenceUseCase
 import io.github.ra1nyy13.cocktailmaster.domain.usecase.preparation.ObserveShakingUseCase
 import io.github.ra1nyy13.cocktailmaster.presentation.catalog.CatalogViewModel
+import io.github.ra1nyy13.cocktailmaster.presentation.constructor.ElapsedClock
 import io.github.ra1nyy13.cocktailmaster.presentation.constructor.fixtureId
 import io.github.ra1nyy13.cocktailmaster.presentation.editor.RecipeEditorViewModel
 import io.github.ra1nyy13.cocktailmaster.presentation.favorites.FavoritesViewModel
@@ -196,7 +197,15 @@ internal class LibraryFixture {
             editorNotices,
         )
 
-    fun preparationModel() = PreparationViewModel(BuildPreparationSequenceUseCase(), ObserveShakingUseCase(shakes))
+    fun preparationModel() =
+        PreparationViewModel(
+            BuildPreparationSequenceUseCase(),
+            ObserveShakingUseCase(shakes),
+            ElapsedClock {
+                System.nanoTime() /
+                    1_000_000L
+            },
+        )
 
     fun detailsModel() =
         RecipeDetailsViewModel(
