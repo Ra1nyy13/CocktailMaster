@@ -105,6 +105,7 @@ internal fun PreparationLab(
         BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding()) {
             val wide = maxWidth >= 780.dp
             val compact = maxHeight < 485.dp
+            val sideBySide = compact && maxWidth >= 520.dp
 
             fun updatePanel(next: Panel?) {
                 panel = next
@@ -129,17 +130,30 @@ internal fun PreparationLab(
                         .padding(vertical = Layout.space8),
                     verticalArrangement = Arrangement.spacedBy(Layout.space8),
                 ) {
-                    Row(
-                        Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(stringResource(R.string.lab_title), style = MaterialTheme.typography.titleLarge)
-                        TextButton(onClick = changeTheme) { Text(stringResource(if (dark) R.string.lab_light else R.string.lab_dark)) }
-                    }
-                    Row(Modifier.horizontalScroll(rememberScrollState())) {
-                        TextButton(onClick = { updatePanel(Panel.CONFIGURE) }) { Text(stringResource(R.string.lab_configure)) }
-                        TextButton(onClick = { updatePanel(Panel.GALLERY) }) { Text(stringResource(R.string.lab_gallery)) }
+                    if (sideBySide) {
+                        Row(
+                            Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(stringResource(R.string.lab_title), style = MaterialTheme.typography.titleLarge)
+                            Row(Modifier.horizontalScroll(rememberScrollState())) {
+                                LabScenarioActions({ updatePanel(Panel.CONFIGURE) }, { updatePanel(Panel.GALLERY) })
+                                ThemeAction(dark, changeTheme)
+                            }
+                        }
+                    } else {
+                        Row(
+                            Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(stringResource(R.string.lab_title), style = MaterialTheme.typography.titleLarge)
+                            ThemeAction(dark, changeTheme)
+                        }
+                        Row(Modifier.horizontalScroll(rememberScrollState())) {
+                            LabScenarioActions({ updatePanel(Panel.CONFIGURE) }, { updatePanel(Panel.GALLERY) })
+                        }
                     }
 
                     if (current.invalid) {
@@ -148,6 +162,7 @@ internal fun PreparationLab(
                         LabPlayback(
                             current,
                             compact,
+                            sideBySide,
                             model,
                             diagnostic,
                             geometry,
@@ -196,9 +211,27 @@ internal fun PreparationLab(
 }
 
 @Composable
+private fun LabScenarioActions(
+    configure: () -> Unit,
+    gallery: () -> Unit,
+) {
+    TextButton(onClick = configure) { Text(stringResource(R.string.lab_configure)) }
+    TextButton(onClick = gallery) { Text(stringResource(R.string.lab_gallery)) }
+}
+
+@Composable
+private fun ThemeAction(
+    dark: Boolean,
+    changeTheme: () -> Unit,
+) {
+    TextButton(onClick = changeTheme) { Text(stringResource(if (dark) R.string.lab_light else R.string.lab_dark)) }
+}
+
+@Composable
 private fun LabPlayback(
     state: PreparationUiState,
     compact: Boolean,
+    sideBySide: Boolean,
     model: PreparationViewModel,
     diagnostic: Boolean,
     geometry: Boolean,
@@ -220,6 +253,41 @@ private fun LabPlayback(
         }
     val shakeProgress =
         if (state.diagnostic && shake != null) phase else (shake?.count ?: 0).toFloat() / REQUIRED_SHAKES
+    val stage: @Composable (Modifier) -> Unit = { stageModifier ->
+        WorkbenchScene(
+            scene,
+            state.elapsedMillis,
+            stageModifier,
+            cap,
+            shakeProgress,
+            showGeometry = diagnostic && geometry,
+        )
+    }
+    val controls: @Composable () -> Unit = {
+        LabPlaybackControls(state, model, diagnostic, geometry, toggleDiagnostic, toggleGeometry, togglePlan)
+    }
+    if (sideBySide) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Layout.space12)) {
+            stage(Modifier.width(242.dp))
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Layout.space8)) {
+                LabStageHeading(state, compact = true)
+                controls()
+            }
+        }
+    } else {
+        LabStageHeading(state, compact)
+        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+            stage(Modifier.widthIn(max = if (compact) 300.dp else 540.dp).fillMaxWidth())
+        }
+        controls()
+    }
+}
+
+@Composable
+private fun LabStageHeading(
+    state: PreparationUiState,
+    compact: Boolean,
+) {
     if (state.finished) {
         Text(stringResource(R.string.result_title), style = MaterialTheme.typography.headlineSmall)
     } else {
@@ -240,17 +308,19 @@ private fun LabPlayback(
             if (amount != null) Text(amount, style = MaterialTheme.typography.titleLarge)
         }
     }
-    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-        WorkbenchScene(
-            scene,
-            state.elapsedMillis,
-            Modifier.widthIn(max = if (compact) 300.dp else 540.dp).fillMaxWidth(),
-            cap,
-            shakeProgress,
-            showGeometry = diagnostic && geometry,
-        )
-    }
+}
 
+@Composable
+private fun LabPlaybackControls(
+    state: PreparationUiState,
+    model: PreparationViewModel,
+    diagnostic: Boolean,
+    geometry: Boolean,
+    toggleDiagnostic: () -> Unit,
+    toggleGeometry: () -> Unit,
+    togglePlan: () -> Unit,
+) {
+    val shake = state.shake
     if (shake != null && !state.diagnostic && (state.shakerClosed || shake.phase == ShakePhase.Complete)) {
         ShakeStage(
             state.recipe.name,

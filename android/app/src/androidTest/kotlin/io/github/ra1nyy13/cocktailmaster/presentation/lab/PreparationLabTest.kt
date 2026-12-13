@@ -105,11 +105,12 @@ internal class PreparationLabTest {
 
     @Test
     fun diagnosticFrameSurvivesRotationAndThemeChange() {
-        start(frame = 0)
+        start(LabOptions(preset = LabPreset.EIGHT), frame = 0)
         compose.onNodeWithTag("lab-frame").performScrollTo().performSemanticsAction(SemanticsActions.SetProgress) { it(2_710f) }
         assertEquals(2_710L, state.elapsedMillis)
         activity.onActivity { it.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE }
         compose.waitUntil(10_000) { orientation == Configuration.ORIENTATION_LANDSCAPE }
+        compose.onNodeWithTag("shelf-${state.recipe.ingredients.last().id}").assertIsDisplayed()
         compose.onNodeWithText("Светлая тема").performScrollTo().performClick()
         compose.onNodeWithTag("lab-frame").performScrollTo().assertIsDisplayed()
         assertTrue(state.diagnostic)
