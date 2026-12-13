@@ -74,7 +74,7 @@ internal class PreparationLabTest {
         start()
         val ids = state.recipe.ingredients.map { it.id }
         focus(ids[0])
-        compose.onNodeWithText("Пошагово").performScrollTo().performClick()
+        compose.onNodeWithText("Пошагово").performScrollTo().assertIsSelected()
         elapse(SceneTiming.TOTAL)
         compose.waitUntil(5_000) { state.awaiting }
         focus(ids[0])

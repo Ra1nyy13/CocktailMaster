@@ -1,6 +1,9 @@
 package io.github.ra1nyy13.cocktailmaster.presentation.preparation
 
 import androidx.lifecycle.viewModelScope
+import io.github.ra1nyy13.cocktailmaster.domain.model.ingredient.IngredientAction
+import io.github.ra1nyy13.cocktailmaster.domain.model.preparation.MixingMethod
+import io.github.ra1nyy13.cocktailmaster.domain.model.preparation.PreparationStep
 import io.github.ra1nyy13.cocktailmaster.domain.usecase.preparation.BuildPreparationSequenceUseCase
 import io.github.ra1nyy13.cocktailmaster.domain.usecase.preparation.ObserveShakingUseCase
 import io.github.ra1nyy13.cocktailmaster.presentation.constructor.ElapsedClock
@@ -48,53 +51,65 @@ internal class WorkbenchPlaybackTest {
     }
 
     @Test
-    fun automaticUsesFiveSecondsAndManualWaitsBeforeNext() =
+    fun manualWaitsByDefaultAndAutomaticStillAdvancesAtFourSeconds() =
         runTest(dispatcher) {
             model.open(recipe, PlaybackProfile.WORKBENCH)
+            assertEquals(PlaybackMode.MANUAL, state.mode)
             backgroundScope.launch { model.observeWhileResumed() }
-            tick(SceneTiming.TOTAL - 1)
-            assertEquals(0, state.index)
+            tick(3_999)
+            assertFalse(state.awaiting)
             tick(1)
-            assertEquals(1, state.index)
-            model.setMode(PlaybackMode.MANUAL)
-            tick(SceneTiming.TOTAL)
             assertTrue(state.awaiting)
             tick(20_000)
-            assertEquals(1, state.index)
+            assertEquals(0, state.index)
             model.setMode(PlaybackMode.AUTOMATIC)
             runCurrent()
+            assertEquals(1, state.index)
+            tick(3_999)
+            assertEquals(1, state.index)
+            tick(1)
             assertEquals(2, state.index)
         }
+
+    @Test
+    fun workbenchDurationsFollowTheSelectedAction() {
+        val ingredient = recipe.ingredients.first().id
+        assertEquals(4_000L, SceneTiming.duration(PreparationStep.IngredientStep(ingredient, IngredientAction.ADD)))
+        listOf(IngredientAction.SQUEEZE, IngredientAction.SLICE, IngredientAction.MUDDLE).forEach {
+            assertEquals(3_500L, SceneTiming.duration(PreparationStep.IngredientStep(ingredient, it)))
+        }
+        assertEquals(4_000L, SceneTiming.duration(PreparationStep.MixingStep(MixingMethod.STIR)))
+    }
 
     @Test
     fun pauseRewindAndReplayInvalidateThePriorTimer() =
         runTest(dispatcher) {
             model.open(recipe, PlaybackProfile.WORKBENCH)
             backgroundScope.launch { model.observeWhileResumed() }
-            tick(4_999)
+            tick(3_999)
             model.togglePause()
             tick(20_000)
-            assertEquals(4_999L, state.elapsedMillis)
+            assertEquals(3_999L, state.elapsedMillis)
             val original = state.run
             model.selectStep(1)
             runCurrent()
             assertTrue(state.run > original)
             assertEquals(PlaybackMode.MANUAL, state.mode)
             assertEquals(0L, state.elapsedMillis)
-            tick(4_900)
+            tick(3_900)
             model.replayStep()
             tick(100)
             assertTrue(state.elapsedMillis in 64L..100L)
             assertFalse(state.awaiting)
             model.selectStep(0)
-            model.scrub(3_600)
+            model.scrub(3_000)
             val frame = state.run
             tick(20_000)
             assertTrue(state.diagnostic)
-            assertEquals(3_600L, state.elapsedMillis)
+            assertEquals(3_000L, state.elapsedMillis)
             assertEquals(frame, state.run)
             model.togglePause()
-            tick(1_400)
+            tick(1_000)
             assertTrue(state.awaiting)
         }
 

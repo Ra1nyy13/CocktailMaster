@@ -1,18 +1,32 @@
 package io.github.ra1nyy13.cocktailmaster.presentation.preparation.visual
 
+import io.github.ra1nyy13.cocktailmaster.domain.model.ingredient.IngredientAction
+import io.github.ra1nyy13.cocktailmaster.domain.model.preparation.MixingMethod
+import io.github.ra1nyy13.cocktailmaster.domain.model.preparation.PreparationStep
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
 
 /** Калибруемые интервалы прототипа в миллисекундах. */
 internal object SceneTiming {
-    const val READ = 1_200L
-    const val APPROACH = 600L
-    const val TRANSFER = 1_800L
+    const val READ = 1_000L
+    const val APPROACH = 500L
+    const val TRANSFER = 1_500L
     const val RETREAT = 400L
-    const val HOLD = 1_000L
+    const val HOLD = 600L
     const val TOTAL = READ + APPROACH + TRANSFER + RETREAT + HOLD
+    const val TREATMENT = 3_500L
+    const val STIR = 4_000L
+    const val SHAKE_PREVIEW = 5_000L
     const val SHAKE_UNCAP = 750L
+    const val TREATMENT_MOTION = TREATMENT - READ - HOLD
+
+    /** Возвращает длительность действия лаборатории или диапазон предпросмотра SHAKE. */
+    fun duration(step: PreparationStep): Long =
+        when (step) {
+            is PreparationStep.IngredientStep -> if (step.action == IngredientAction.ADD) TOTAL else TREATMENT
+            is PreparationStep.MixingStep -> if (step.method == MixingMethod.STIR) STIR else SHAKE_PREVIEW
+        }
 }
 
 /** Текущая фаза переноса с общим положением инструмента и содержимого. */
@@ -153,7 +167,7 @@ internal object ActionAnimator {
         elapsed: Long,
         vessel: WorkbenchVessel,
     ): SceneTransform {
-        val angle = fraction(elapsed) * 10f * PI.toFloat()
+        val angle = fraction(elapsed, SceneTiming.STIR) * 10f * PI.toFloat()
         val asset = PreparationAssetGeometry.barSpoon
         val target = ScenePoint(vessel.opening.x + 17f * sin(angle), vessel.floor.y - 16f + 4f * cos(angle))
         return SceneTransform(asset, asset.anchor("bowl_center"), target, 0.31f, 7f * sin(angle))
@@ -176,7 +190,7 @@ internal object ActionAnimator {
         elapsed: Long,
         times: Int,
     ): Float {
-        val progress = fraction(elapsed - SceneTiming.READ, SceneTiming.APPROACH + SceneTiming.TRANSFER + SceneTiming.RETREAT)
+        val progress = fraction(elapsed - SceneTiming.READ, SceneTiming.TREATMENT_MOTION)
         return ((1f - cos(progress * 2f * PI.toFloat() * times)) / 2f)
     }
 

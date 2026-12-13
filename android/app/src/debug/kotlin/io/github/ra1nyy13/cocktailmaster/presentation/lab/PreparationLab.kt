@@ -209,7 +209,7 @@ private fun LabPlayback(
     val builder = remember(state.recipe, state.steps) { SceneStateBuilder(state.recipe.ingredients, state.steps, labRegistry) }
     val scene = remember(builder, state.index) { builder.at(state.index) }
     val shake = state.shake
-    val phase = ActionAnimator.fraction(state.elapsedMillis)
+    val phase = ActionAnimator.fraction(state.elapsedMillis, state.actionDuration)
     val cap =
         when {
             shake == null -> 0f
@@ -302,9 +302,9 @@ private fun LabPlayback(
             FilterChip(geometry, toggleGeometry, { Text(stringResource(R.string.lab_geometry)) })
             Text(stringResource(R.string.lab_frame, state.elapsedMillis))
             Slider(
-                value = state.elapsedMillis.coerceIn(0L, SceneTiming.TOTAL).toFloat(),
+                value = state.elapsedMillis.coerceIn(0L, state.actionDuration).toFloat(),
                 onValueChange = { model.scrub(it.toLong()) },
-                valueRange = 0f..SceneTiming.TOTAL.toFloat(),
+                valueRange = 0f..state.actionDuration.toFloat(),
                 modifier = Modifier.testTag("lab-frame"),
             )
         }

@@ -60,7 +60,7 @@ internal data class PreparationUiState(
     val confirmSkip: Boolean = false,
     val invalid: Boolean = false,
     val profile: PlaybackProfile = PlaybackProfile.STANDARD,
-    val mode: PlaybackMode = PlaybackMode.AUTOMATIC,
+    val mode: PlaybackMode = if (profile == PlaybackProfile.WORKBENCH) PlaybackMode.MANUAL else PlaybackMode.AUTOMATIC,
     val paused: Boolean = false,
     val modalPlan: Boolean = false,
     val awaiting: Boolean = false,
@@ -71,7 +71,9 @@ internal data class PreparationUiState(
     val finished get() = !invalid && index == steps.size
     val canPlay get() = !paused && !modalPlan && !confirmSkip
     val canUseShake get() = canPlay && !diagnostic && (profile == PlaybackProfile.STANDARD || shakerClosed)
-    val actionDuration get() = if (profile == PlaybackProfile.WORKBENCH) SceneTiming.TOTAL else step?.durationMillis() ?: 1L
+    val actionDuration get() =
+        step?.let { if (profile == PlaybackProfile.WORKBENCH) SceneTiming.duration(it) else it.durationMillis() }
+            ?: 1L
     val ingredient
         get() =
             (step as? PreparationStep.IngredientStep)?.let { action ->

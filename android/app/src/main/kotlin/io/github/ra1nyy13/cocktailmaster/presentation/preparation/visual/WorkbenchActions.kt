@@ -103,7 +103,7 @@ internal fun DrawScope.drawWorkbenchActions(
     val mixing = scene.mixing != null
     val agitation =
         when (scene.mixing) {
-            MixingMethod.STIR -> sin(ActionAnimator.fraction(frame.elapsed) * 10f * PI.toFloat())
+            MixingMethod.STIR -> sin(ActionAnimator.fraction(frame.elapsed, SceneTiming.STIR) * 10f * PI.toFloat())
             MixingMethod.SHAKE -> sin(frame.shakeProgress * 12f * PI.toFloat())
             null -> 0f
         }
@@ -382,8 +382,7 @@ private fun DrawScope.drawPieces(
     }
 }
 
-private fun treatmentProgress(elapsed: Long): Float =
-    ActionAnimator.fraction(elapsed - SceneTiming.READ, SceneTiming.APPROACH + SceneTiming.TRANSFER)
+private fun treatmentProgress(elapsed: Long): Float = ActionAnimator.fraction(elapsed - SceneTiming.READ, SceneTiming.TREATMENT_MOTION)
 
 private fun vesselMuddler(
     scene: SceneStep,
