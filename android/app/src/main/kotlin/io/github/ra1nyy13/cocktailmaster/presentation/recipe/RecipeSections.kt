@@ -43,8 +43,9 @@ internal fun RecipeSections(recipe: CocktailRecipe) {
     }
 }
 
+/** Форматирует точную, исходную текстовую или неизвестную меру. */
 @Composable
-private fun quantityLabel(quantity: IngredientQuantity): String =
+internal fun quantityLabel(quantity: IngredientQuantity): String =
     when (quantity) {
         is IngredientQuantity.Measured -> {
             val unit =

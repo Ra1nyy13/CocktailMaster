@@ -48,7 +48,8 @@ internal fun BarScene(
 
 private val primarySlots = listOf(0.23f to 0.85f, 0.75f to 0.85f, 0.73f to 0.59f)
 
-private enum class IngredientArt(
+/** Связывает группы ингредиентов с локальными векторами стойки. */
+internal enum class IngredientArt(
     val drawable: Int,
     val widthFraction: Float,
 ) {
@@ -58,10 +59,13 @@ private enum class IngredientArt(
     Generic(R.drawable.art_bar_generic, 0.12f),
 }
 
-private fun ingredientArt(key: String?): IngredientArt =
+/** Выбирает локальную графику по ключу или простому имени ингредиента. */
+internal fun ingredientArt(key: String?): IngredientArt =
     when (key?.trim()?.lowercase()) {
-        "gin", "rum", "vodka", "whiskey", "tequila", "tonic", "soda" -> IngredientArt.Bottle
-        "lime", "lemon", "orange", "grapefruit" -> IngredientArt.Citrus
-        "mint", "basil", "rosemary" -> IngredientArt.Herb
+        "gin", "rum", "vodka", "whiskey", "tequila", "tonic", "soda",
+        "джин", "ром", "водка", "виски", "текила", "тоник",
+        -> IngredientArt.Bottle
+        "lime", "lemon", "orange", "grapefruit", "лайм", "лимон", "апельсин", "грейпфрут" -> IngredientArt.Citrus
+        "mint", "basil", "rosemary", "мята", "базилик", "розмарин" -> IngredientArt.Herb
         else -> IngredientArt.Generic
     }

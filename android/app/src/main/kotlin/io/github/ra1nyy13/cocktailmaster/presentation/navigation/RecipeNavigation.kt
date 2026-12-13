@@ -211,7 +211,7 @@ private fun ActivePreparation(
         model.open(recipe)
         entry.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) { model.observeWhileResumed() }
     }
-    PreparationScreen(recipe, close, fromConstructor, playback?.shake, model::shakeOnScreen, model::skipShake)
+    PreparationScreen(playback, model, close, fromConstructor)
 }
 
 @Composable
