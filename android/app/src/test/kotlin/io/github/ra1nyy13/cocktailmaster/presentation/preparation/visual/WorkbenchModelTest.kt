@@ -141,9 +141,12 @@ internal class WorkbenchModelTest {
                 for (time in SceneTiming.READ until SceneTiming.TOTAL - SceneTiming.HOLD step 23) {
                     val frame = ActionAnimator.addition(tool, time, vessel, 0, ScenePoint(42f, 200f))
                     val instrument = assertNotNull(frame.toolPose)
-                    assertTrue(instrument.visibleBounds().bottom < limit, "$tool $time")
+                    val bounds = instrument.visibleBounds()
+                    assertTrue(bounds.top >= 3.99f, "$tool $time above the scene")
+                    assertTrue(bounds.bottom < limit, "$tool $time intersects the vessel")
                     val flow = ActionAnimator.pour(instrument, vessel, 0.4f)
-                    assertEquals(instrument.place(instrument.localAnchor), flow.lip)
+                    val edge = instrument.geometry.anchor(if (tool == AdditionTool.JIGGER) "pour_right" else "pour_edge")
+                    assertEquals(instrument.place(edge), flow.lip)
                     if (frame.phase == AdditionPhase.TRANSFER) {
                         assertTrue(flow.opening.x in vessel.rimLeft.x..vessel.rimRight.x)
                         assertTrue(flow.opening.y < flow.contact.y)

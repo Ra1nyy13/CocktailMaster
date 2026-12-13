@@ -35,8 +35,8 @@ internal class WorkbenchLayout(
 
     companion object {
         const val WIDTH = 360f
-        const val WORK_BOTTOM = 160f
-        private const val FIRST_SUPPORT = 202f
+        const val WORK_BOTTOM = 172f
+        private const val FIRST_SUPPORT = 214f
         private const val ROW_PITCH = 58f
         private const val LABEL_SPACE = 30f
     }

@@ -138,15 +138,21 @@ internal object ActionAnimator {
     ): SceneTransform {
         val jigger = tool == AdditionTool.JIGGER
         val asset = if (jigger) PreparationAssetGeometry.jigger else PreparationAssetGeometry.teaspoon
-        val lip = asset.anchor(if (jigger) "pour_right" else "pour_edge")
-        val scale = if (jigger) 0.18f else 0.27f
+        val lip = pourEdge(asset)
+        val pivot = asset.anchor("pivot")
+        val scale = if (jigger) 0.165f else 0.24f
+        val angle = if (jigger) 112f else 39f
         val entry = ScenePoint(if (jigger) 103f else 107f, if (jigger) 13f else 46f)
         val aimed = above.copy(x = above.x - 7f)
-        val position = lerp(entry, aimed, turn)
-        val pose = SceneTransform(asset, lip, position, scale, turn * if (jigger) 112f else 39f)
+        val from = entry - SceneTransform(asset, pivot, ScenePoint(0f, 0f), scale).place(lip)
+        val to = aimed - SceneTransform(asset, pivot, ScenePoint(0f, 0f), scale, angle).place(lip)
+        val position = lerp(from, to, turn)
+        val pose = SceneTransform(asset, pivot, position, scale, turn * angle)
         val nearestRim = if (vessel.shaker) vessel.opening.y - 6f else vessel.transform.visibleBounds().top
-        val overflow = (pose.visibleBounds().bottom - nearestRim + 3f).coerceAtLeast(0f)
-        return pose.copy(targetAnchor = position.copy(y = position.y - overflow))
+        val bounds = pose.visibleBounds()
+        val topClearance = 4f - bounds.top
+        val rimClearance = nearestRim - 3f - bounds.bottom
+        return pose.copy(targetAnchor = position.copy(y = position.y + 0f.coerceIn(topClearance, rimClearance)))
     }
 
     /** Совмещает фактический край вылива с отверстием и точкой контакта жидкости. */
@@ -155,9 +161,12 @@ internal object ActionAnimator {
         vessel: WorkbenchVessel,
         fill: Float,
     ): PourTrajectory {
-        val lip = pose.place(pose.localAnchor)
+        val lip = pose.place(pourEdge(pose.geometry))
         return PourTrajectory(lip, ScenePoint(lip.x, vessel.opening.y), ScenePoint(lip.x, vessel.surface(fill)))
     }
+
+    private fun pourEdge(asset: AssetGeometry): ScenePoint =
+        asset.anchor(if (asset == PreparationAssetGeometry.jigger) "pour_right" else "pour_edge")
 
     /** Учитывает время пролёта первой капли до начала подъёма уровня. */
     fun landed(transfer: Float): Float = ((transfer - 0.12f) / 0.88f).coerceIn(0f, 1f)
