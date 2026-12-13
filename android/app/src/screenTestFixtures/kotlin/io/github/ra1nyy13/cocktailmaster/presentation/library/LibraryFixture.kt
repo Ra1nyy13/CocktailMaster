@@ -186,20 +186,24 @@ internal class LibraryFixture {
     fun favoritesModel() = FavoritesViewModel(ObserveFavoritesUseCase(local))
 
     /** Подключает редактор к тому же локальному хранилищу и управляемому справочнику. */
-    fun editorModel(generateId: () -> String = InternalId::generate) =
-        RecipeEditorViewModel(
-            CreateRecipeUseCase(local, generateId = generateId),
-            UpdateRecipeUseCase(local),
-            GetSavedRecipeUseCase(local),
-            GetIngredientsUseCase(
-                object : IngredientCatalogRepository {
-                    override suspend fun getAll() = ingredients
+    fun editorModel(
+        sessions: RecipeSessionStore = RecipeSessionStore(),
+        generateId: () -> String = InternalId::generate,
+    ) = RecipeEditorViewModel(
+        CreateRecipeUseCase(local, generateId = generateId),
+        UpdateRecipeUseCase(local),
+        GetSavedRecipeUseCase(local),
+        GetIngredientsUseCase(
+            object : IngredientCatalogRepository {
+                override suspend fun getAll() = ingredients
 
-                    override suspend fun getById(id: String) = DomainResult.Success(null)
-                },
-            ),
-            editorNotices,
-        )
+                override suspend fun getById(id: String) = DomainResult.Success(null)
+            },
+        ),
+        editorNotices,
+        AddToFavoritesUseCase(local),
+        sessions,
+    )
 
     suspend fun externalOriginal(): ImportedRecipe =
         checkNotNull((GetExternalRecipeUseCase(catalog)(EXTERNAL_ID) as? DomainResult.Success)?.data)

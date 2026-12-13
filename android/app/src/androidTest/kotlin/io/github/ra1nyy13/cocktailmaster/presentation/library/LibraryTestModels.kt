@@ -16,7 +16,7 @@ internal fun LibraryFixture.routeModels(
     catalog = { fixtureModel(it, ::catalogModel) },
     favorites = { fixtureModel(it, ::favoritesModel) },
     details = { fixtureModel(it, ::detailsModel) },
-    editor = { entry -> fixtureModel(entry) { editorModel() } },
+    editor = { entry -> fixtureModel(entry) { editorModel(sessions) } },
     preparation = { entry -> fixtureModel(entry) { preparationModel(clock) } },
     session = { entry -> fixtureModel(entry) { sessionModel(sessions) } },
     result = { entry -> fixtureModel(entry) { resultModel(sessions) } },

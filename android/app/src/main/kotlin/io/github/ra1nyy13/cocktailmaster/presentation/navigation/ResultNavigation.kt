@@ -12,7 +12,9 @@ import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavHostController
 import androidx.navigation.toRoute
 import io.github.ra1nyy13.cocktailmaster.domain.model.recipe.CocktailRecipe
+import io.github.ra1nyy13.cocktailmaster.domain.model.recipe.RecipeSource
 import io.github.ra1nyy13.cocktailmaster.presentation.SettingsUiState
+import io.github.ra1nyy13.cocktailmaster.presentation.editor.RecipeEditorMode
 import io.github.ra1nyy13.cocktailmaster.presentation.preparation.PreparationViewModel
 import io.github.ra1nyy13.cocktailmaster.presentation.preparation.ResultSaveState
 import io.github.ra1nyy13.cocktailmaster.presentation.preparation.ResultScreen
@@ -31,6 +33,10 @@ internal data object PreparedDetailsRoute
 /** Редактирует сохранённую версию, оставаясь внутри графа. */
 @Serializable
 internal data object EditPreparedSavedRoute
+
+/** Открывает форму несохранённого оригинала Gemini. */
+@Serializable
+internal data object EditGeneratedRoute
 
 /** Показывает результат и сохраняет оригинал в той же сессии. */
 @Composable
@@ -117,6 +123,7 @@ internal fun PreparedDetailsDestination(
                 session.load.collect { current ->
                     val recipe = (current as? LoadState.Content)?.value
                     if (recipe?.savedAt != null) model.showSavedSnapshot(recipe)
+                    if (current == LoadState.Empty && route.source != PreparationSource.SAVED) nav.closePreparation(entry)
                 }
             }
             model.uiState.collect { state ->
@@ -137,7 +144,12 @@ internal fun PreparedDetailsDestination(
             when (val current = load) {
                 is LoadState.Content -> {
                     val recipe = current.value
-                    val details = if (recipe.savedAt != null) RecipeDetails.Saved(recipe) else RecipeDetails.Temporary(recipe)
+                    val details =
+                        if (recipe.savedAt != null) {
+                            RecipeDetails.Saved(recipe)
+                        } else {
+                            RecipeDetails.Temporary(recipe, canEdit = recipe.source == RecipeSource.GEMINI)
+                        }
                     LoadState.Content(details)
                 }
                 LoadState.Empty -> LoadState.Empty
@@ -154,13 +166,67 @@ internal fun PreparedDetailsDestination(
                 confirmDelete = model::deleteConfirmed,
                 cancelDelete = model::cancelDelete,
                 edit = {
-                    if (model.uiState.value.load is LoadState.Content && !model.uiState.value.writing) {
-                        nav.openFrom(entry, EditPreparedSavedRoute)
+                    if (!model.uiState.value.writing) {
+                        when ((content as? LoadState.Content)?.value) {
+                            is RecipeDetails.Saved -> nav.openFrom(entry, EditPreparedSavedRoute)
+                            is RecipeDetails.Temporary -> nav.openFrom(entry, EditGeneratedRoute)
+                            else -> Unit
+                        }
                     }
                 },
                 prepare = { if (!model.uiState.value.writing) nav.repeatPreparation(entry, playback, it.recipe) },
             ),
         )
+    }
+}
+
+/** Загружает оригинал или восстановленную локальную запись перед открытием формы Gemini. */
+@Composable
+internal fun GeneratedEditorDestination(
+    entry: NavBackStackEntry,
+    nav: NavHostController,
+    library: LibraryModels,
+    settings: SettingsUiState,
+    appearance: AppearanceActions,
+    selectSection: (MainDestination) -> Unit,
+) {
+    val owner = remember(entry) { nav.getBackStackEntry<PreparationGraph>() }
+    val route = remember(owner) { owner.toRoute<PreparationGraph>() }
+    val session = library.session(owner)
+    val load by session.load.collectAsStateWithLifecycle()
+    LaunchedEffect(session, route) { session.open(route) }
+    when (val current = load) {
+        is LoadState.Content -> {
+            val mode =
+                if (current.value.savedAt ==
+                    null
+                ) {
+                    RecipeEditorMode.EditGenerated(route.recipeId)
+                } else {
+                    RecipeEditorMode.EditSaved(route.recipeId)
+                }
+            RecipeEditorDestination(
+                entry,
+                mode,
+                library.editor(entry),
+                nav,
+                settings,
+                appearance,
+                { section ->
+                    nav.popBackStack<PreparationGraph>(inclusive = true)
+                    selectSection(section)
+                },
+                activeSection = route.source.section,
+            )
+        }
+        else -> {
+            val close: () -> Unit = { nav.closePreparation(entry) }
+            BackHandler(onBack = close)
+            LaunchedEffect(entry, current) {
+                if (current == LoadState.Empty) entry.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) { close() }
+            }
+            PreparationLoadStatus(current, close, session::refresh)
+        }
     }
 }
 

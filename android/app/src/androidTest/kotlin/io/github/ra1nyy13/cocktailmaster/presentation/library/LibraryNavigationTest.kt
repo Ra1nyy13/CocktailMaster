@@ -58,6 +58,7 @@ import io.github.ra1nyy13.cocktailmaster.domain.model.preparation.PreparationMet
 import io.github.ra1nyy13.cocktailmaster.domain.model.preparation.PreparationPlan
 import io.github.ra1nyy13.cocktailmaster.domain.model.preparation.PreparationStep
 import io.github.ra1nyy13.cocktailmaster.domain.model.recipe.CocktailRecipe
+import io.github.ra1nyy13.cocktailmaster.domain.model.recipe.ImportedRecipe
 import io.github.ra1nyy13.cocktailmaster.domain.model.recipe.RecipeSource
 import io.github.ra1nyy13.cocktailmaster.domain.model.settings.AppSettings
 import io.github.ra1nyy13.cocktailmaster.presentation.SettingsUiState
@@ -65,6 +66,7 @@ import io.github.ra1nyy13.cocktailmaster.presentation.catalog.CATALOG_LIST_TAG
 import io.github.ra1nyy13.cocktailmaster.presentation.constructor.ConstructorFixture
 import io.github.ra1nyy13.cocktailmaster.presentation.constructor.ElapsedClock
 import io.github.ra1nyy13.cocktailmaster.presentation.constructor.fixtureId
+import io.github.ra1nyy13.cocktailmaster.presentation.constructor.ingredientList
 import io.github.ra1nyy13.cocktailmaster.presentation.editor.EDITOR_FORM_TAG
 import io.github.ra1nyy13.cocktailmaster.presentation.editor.RecipeEditorViewModel
 import io.github.ra1nyy13.cocktailmaster.presentation.favorites.FAVORITES_LIST_TAG
@@ -72,11 +74,13 @@ import io.github.ra1nyy13.cocktailmaster.presentation.navigation.AppNavigation
 import io.github.ra1nyy13.cocktailmaster.presentation.navigation.AppearanceActions
 import io.github.ra1nyy13.cocktailmaster.presentation.navigation.CatalogRoute
 import io.github.ra1nyy13.cocktailmaster.presentation.navigation.CreateRecipeRoute
+import io.github.ra1nyy13.cocktailmaster.presentation.navigation.EditGeneratedRoute
 import io.github.ra1nyy13.cocktailmaster.presentation.navigation.EditPreparedSavedRoute
 import io.github.ra1nyy13.cocktailmaster.presentation.navigation.EditRecipeRoute
 import io.github.ra1nyy13.cocktailmaster.presentation.navigation.ExternalRecipeRoute
 import io.github.ra1nyy13.cocktailmaster.presentation.navigation.FavoritesRoute
 import io.github.ra1nyy13.cocktailmaster.presentation.navigation.LibraryModels
+import io.github.ra1nyy13.cocktailmaster.presentation.navigation.PreparationGraph
 import io.github.ra1nyy13.cocktailmaster.presentation.navigation.PreparationRoute
 import io.github.ra1nyy13.cocktailmaster.presentation.navigation.PreparedDetailsRoute
 import io.github.ra1nyy13.cocktailmaster.presentation.navigation.ResultRoute
@@ -89,6 +93,7 @@ import io.github.ra1nyy13.cocktailmaster.presentation.ui.theme.CocktailMasterThe
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -849,6 +854,61 @@ internal class LibraryNavigationTest {
         compose.runOnIdle {
             assertEquals(1, fixture.updates)
             assertTrue(fixture.externalReads.isEmpty())
+        }
+    }
+
+    @Test
+    fun generatedEditorKeepsOriginalUntilFirstSaveAndRepeatsUpdatedRoomVersion() {
+        start(preparationClock = ElapsedClock { 0 })
+        val recipe =
+            runBlocking {
+                val result = constructor.generationUseCase(ingredientList.take(2).map { it.id })
+                (result as DomainResult.Success<ImportedRecipe>).data
+            }
+        compose.runOnIdle { nav.navigate(PreparationGraph(constructor.sessions.save(recipe))) }
+        route<PreparationRoute>()
+        skipPreparation()
+        compose.onNodeWithText("Подробнее").performScrollTo().performClick()
+        route<PreparedDetailsRoute>()
+        compose.onNodeWithText("Редактировать").performScrollTo().performClick()
+        route<EditGeneratedRoute>()
+        editorField("Название").performTextReplacement("Мой рецепт Gemini")
+        activity.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        compose.onNodeWithText("Выйти без сохранения?").assertIsDisplayed()
+        compose.onNodeWithText("Отмена").performClick()
+        rotate(landscape = true)
+        route<EditGeneratedRoute>()
+        capture("preparation-gemini-editor-landscape")
+        compose.runOnIdle {
+            assertEquals(
+                "Мой рецепт Gemini",
+                editorModel.uiState.value.form
+                    ?.name,
+            )
+            assertEquals(recipe.recipe, constructor.sessions.current(recipe.recipe.id))
+        }
+        compose.onNodeWithText("Сохранить").performClick()
+        compose.onNodeWithText("Сохранено").assertIsNotEnabled()
+        assertEditorNotice()
+        route<EditGeneratedRoute>()
+        compose.onNodeWithContentDescription("Назад").performClick()
+        route<PreparedDetailsRoute>()
+        compose.onNodeWithText("Мой рецепт Gemini").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Приготовить").performClick()
+        route<PreparationRoute>()
+        compose.onNodeWithText("Мой рецепт Gemini").performScrollTo().assertIsDisplayed()
+        skipPreparation()
+        compose.onNodeWithText("Сохранено").performScrollTo().assertIsNotEnabled()
+        capture("preparation-gemini-result-landscape")
+        compose.runOnIdle {
+            assertEquals(1, constructor.generations.size)
+            assertEquals(1, fixture.writes)
+            assertEquals(
+                recipe.recipe.id,
+                fixture.rows.value
+                    .single()
+                    .id,
+            )
         }
     }
 

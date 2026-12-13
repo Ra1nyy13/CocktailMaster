@@ -269,6 +269,16 @@ internal fun AppNavigation(
                             navigateSection,
                         )
                     }
+                    composable<EditGeneratedRoute> { entry ->
+                        GeneratedEditorDestination(
+                            entry,
+                            navController,
+                            library.value,
+                            currentSettings.value,
+                            currentAppearance.value,
+                            navigateSection,
+                        )
+                    }
                     composable<EditPreparedSavedRoute> { entry ->
                         val owner = remember(entry) { navController.getBackStackEntry<PreparationGraph>() }
                         val route = remember(owner) { owner.toRoute<PreparationGraph>() }
