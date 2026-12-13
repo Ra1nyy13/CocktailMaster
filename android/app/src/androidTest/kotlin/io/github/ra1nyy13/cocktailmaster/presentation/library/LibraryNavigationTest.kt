@@ -75,6 +75,7 @@ import io.github.ra1nyy13.cocktailmaster.presentation.navigation.ExternalRecipeR
 import io.github.ra1nyy13.cocktailmaster.presentation.navigation.FavoritesRoute
 import io.github.ra1nyy13.cocktailmaster.presentation.navigation.LibraryModels
 import io.github.ra1nyy13.cocktailmaster.presentation.navigation.PreparationRoute
+import io.github.ra1nyy13.cocktailmaster.presentation.navigation.ResultRoute
 import io.github.ra1nyy13.cocktailmaster.presentation.navigation.SavedRecipeRoute
 import io.github.ra1nyy13.cocktailmaster.presentation.recipe.LoadState
 import io.github.ra1nyy13.cocktailmaster.presentation.recipe.RECIPE_DETAILS_TAG
@@ -703,9 +704,9 @@ internal class LibraryNavigationTest {
     @Test
     fun sensorFollowsResumedShakeStageAndKeepsProgressAcrossRotation() {
         start()
-        openSavedPreparation()
         compose.runOnIdle { assertEquals(0, fixture.shakes.registrations) }
-        compose.onNodeWithText("Начать встряхивание").performClick()
+        openSavedPreparation()
+        awaitShake()
         compose.waitUntil(5_000) { fixture.shakes.activeListeners == 1 }
         capture("shake-ready-dark")
         compose.runOnIdle { repeat(2) { fixture.shakes.emit() } }
@@ -723,8 +724,7 @@ internal class LibraryNavigationTest {
         compose.waitUntil(5_000) { fixture.shakes.registrations >= 3 && fixture.shakes.activeListeners == 1 }
         capture("shake-partial-landscape")
         compose.runOnIdle { repeat(4) { fixture.shakes.emit(5f) } }
-        compose.onNodeWithText("Готово").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("Встряхнуть на экране").performScrollTo().assertIsNotEnabled()
+        awaitResult()
         compose.waitUntil(5_000) { fixture.shakes.activeListeners == 0 }
         compose.runOnIdle { assertEquals(1, fixture.shakes.peakListeners) }
         capture("shake-complete-landscape")
@@ -737,7 +737,7 @@ internal class LibraryNavigationTest {
         fixture.shakes.failure = ShakeObservationFailure.SensorUnavailable
         start(dark = false)
         openSavedPreparation()
-        compose.onNodeWithText("Начать встряхивание").performClick()
+        awaitShake()
         compose.onNodeWithText("Датчик движения недоступен. Используйте экранную кнопку.").performScrollTo().assertIsDisplayed()
         capture("shake-unavailable-light")
 
@@ -745,10 +745,7 @@ internal class LibraryNavigationTest {
         compose.onNodeWithText("Встряхиваем…").performScrollTo().assertIsNotEnabled()
         capture("shake-screen-light")
         activity.recreate()
-        route<PreparationRoute>()
-        compose.waitUntil(7_000) { compose.onAllNodes(hasText("6 из 6")).fetchSemanticsNodes().isNotEmpty() }
-        compose.onNodeWithText("Готово").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("Встряхнуть на экране").performScrollTo().assertIsNotEnabled()
+        awaitResult()
         compose.runOnIdle { assertEquals(1, fixture.shakes.registrations) }
         capture("shake-complete-light")
     }
@@ -758,27 +755,34 @@ internal class LibraryNavigationTest {
         start()
         openSavedPreparation()
         compose.runOnIdle { maxHeight = 340.dp }
-        compose.onNodeWithText("Начать встряхивание").performScrollTo().performClick()
+        awaitShake()
         compose.waitUntil(5_000) { fixture.shakes.activeListeners == 1 }
         compose
             .onNodeWithText("Пропустить встряхивание")
             .performScrollTo()
             .assertIsDisplayed()
             .performClick()
-        route<PreparationRoute>()
-        compose.onNodeWithText("Готово").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("Пропустить встряхивание").performScrollTo().assertIsNotEnabled()
+        awaitResult()
         compose.waitUntil(5_000) { fixture.shakes.activeListeners == 0 }
         capture("shake-compact")
         compose.onNodeWithText("Назад").performClick()
         route<SavedRecipeRoute>()
 
         compose.onNodeWithText("Приготовить").performClick()
-        compose.onNodeWithText("Начать встряхивание").performScrollTo().performClick()
+        awaitShake()
         compose.waitUntil(5_000) { fixture.shakes.activeListeners == 1 }
         back()
         route<SavedRecipeRoute>()
         compose.waitUntil(5_000) { fixture.shakes.activeListeners == 0 }
+    }
+
+    private fun awaitShake() {
+        compose.waitUntil(8_000) { compose.onAllNodes(hasText("Встряхиваем коктейль")).fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    private fun awaitResult() {
+        compose.waitUntil(8_000) { compose.onAllNodes(hasText("Коктейль готов")).fetchSemanticsNodes().isNotEmpty() }
+        route<ResultRoute>()
     }
 
     private fun openSavedPreparation() {
@@ -862,7 +866,7 @@ internal class LibraryNavigationTest {
 
     private fun start(dark: Boolean = true) {
         preferences = AppSettings(darkTheme = dark)
-        val library = fixture.routeModels()
+        val library = fixture.routeModels(constructor.sessions)
         ConstructorTestActivity.testContent = {
             val controller = rememberNavController()
             val current = LocalConfiguration.current.orientation
@@ -898,6 +902,7 @@ internal class LibraryNavigationTest {
                                     model
                                 },
                                 preparation = library.preparation,
+                                session = library.session,
                             ),
                     )
                 }

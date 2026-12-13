@@ -193,4 +193,5 @@
     <string name="preparation_skip_confirm">К результату</string>
     <string name="preparation_skip_cancel">Продолжить приготовление</string>
     <string name="preparation_invalid">Не удалось построить шаги приготовления.</string>
+    <string name="result_title">Коктейль готов</string>
 </resources>

@@ -5,16 +5,21 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavBackStackEntry
+import io.github.ra1nyy13.cocktailmaster.presentation.constructor.ElapsedClock
+import io.github.ra1nyy13.cocktailmaster.presentation.constructor.RecipeSessionStore
 import io.github.ra1nyy13.cocktailmaster.presentation.navigation.LibraryModels
 
-internal fun LibraryFixture.routeModels() =
-    LibraryModels(
-        catalog = { fixtureModel(it, ::catalogModel) },
-        favorites = { fixtureModel(it, ::favoritesModel) },
-        details = { fixtureModel(it, ::detailsModel) },
-        editor = { entry -> fixtureModel(entry) { editorModel() } },
-        preparation = { fixtureModel(it, ::preparationModel) },
-    )
+internal fun LibraryFixture.routeModels(
+    sessions: RecipeSessionStore,
+    clock: ElapsedClock? = null,
+) = LibraryModels(
+    catalog = { fixtureModel(it, ::catalogModel) },
+    favorites = { fixtureModel(it, ::favoritesModel) },
+    details = { fixtureModel(it, ::detailsModel) },
+    editor = { entry -> fixtureModel(entry) { editorModel() } },
+    preparation = { entry -> fixtureModel(entry) { preparationModel(clock) } },
+    session = { entry -> fixtureModel(entry) { sessionModel(sessions) } },
+)
 
 @Composable
 internal inline fun <reified T : ViewModel> fixtureModel(

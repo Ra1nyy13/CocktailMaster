@@ -1,7 +1,6 @@
 package io.github.ra1nyy13.cocktailmaster.presentation.navigation
 
 import androidx.activity.compose.BackHandler
-import androidx.annotation.Keep
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -81,17 +80,6 @@ internal data class SavedRecipeRoute(
     val recipeId: String,
 )
 
-/** Определяет источник данных на общем маршруте приготовления. */
-@Keep
-@Serializable
-internal enum class PreparationSource { CONSTRUCTOR, EXTERNAL, SAVED }
-
-@Serializable
-internal data class PreparationRoute(
-    val recipeId: String,
-    val source: PreparationSource = PreparationSource.CONSTRUCTOR,
-)
-
 /** Собирает разделы, подробности, редактор и общий маршрут приготовления. */
 @Composable
 internal fun AppNavigation(
@@ -121,7 +109,7 @@ internal fun AppNavigation(
                                 model.uiState.collect { current ->
                                     val ready = current.generation as? GenerationState.Ready ?: return@collect
                                     if (navController.currentBackStackEntry == entry) {
-                                        navController.navigate(PreparationRoute(ready.recipeId)) { launchSingleTop = true }
+                                        navController.navigate(PreparationGraph(ready.recipeId)) { launchSingleTop = true }
                                         model.recipeOpened(ready.recipeId)
                                     }
                                 }
@@ -257,15 +245,22 @@ internal fun AppNavigation(
                         navigateSection,
                     )
                 }
-                composable<PreparationRoute> { entry ->
-                    PreparationDestination(
-                        entry,
-                        navController,
-                        sessions,
-                        modelForEntry.value,
-                        library.value.details,
-                        library.value.preparation,
-                    )
+                navigation<PreparationGraph>(startDestination = PreparationRoute) {
+                    composable<PreparationRoute> { entry ->
+                        PreparationDestination(entry, navController, modelForEntry.value, library.value)
+                    }
+                    composable<ResultRoute> { entry ->
+                        val close: () -> Unit = { navController.closePreparation(entry) }
+                        BackHandler(onBack = close)
+                        PreparationStatus(
+                            close,
+                        ) {
+                            androidx.compose.material3.Text(
+                                androidx.compose.ui.res
+                                    .stringResource(R.string.result_title),
+                            )
+                        }
+                    }
                 }
             }
         }

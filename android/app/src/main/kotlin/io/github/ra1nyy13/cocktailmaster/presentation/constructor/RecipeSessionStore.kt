@@ -2,30 +2,60 @@ package io.github.ra1nyy13.cocktailmaster.presentation.constructor
 
 import dagger.hilt.android.scopes.ActivityRetainedScoped
 import io.github.ra1nyy13.cocktailmaster.domain.model.identity.InternalId
+import io.github.ra1nyy13.cocktailmaster.domain.model.recipe.CocktailRecipe
 import io.github.ra1nyy13.cocktailmaster.domain.model.recipe.ImportedRecipe
 import javax.inject.Inject
 
-/** Хранит исходный рецепт генерации или импорта до выхода с экрана приготовления. */
+/** Хранит оригинал и используемый снимок до окончательного выхода из сценария. */
 @ActivityRetainedScoped
 internal class RecipeSessionStore
     @Inject
     constructor() {
-        private var current: ImportedRecipe? = null
+        private data class Session(
+            val original: ImportedRecipe?,
+            val current: CocktailRecipe,
+        )
 
-        /** Сохраняет неизменённый экземпляр Domain и возвращает идентификатор для маршрута. */
+        private val sessions = mutableMapOf<String, Session>()
+        private val owners = mutableMapOf<String, Any>()
+
+        /** Начинает сессию с неизменённого результата генерации или импорта. */
         fun save(recipe: ImportedRecipe): String {
-            current = recipe
-            return recipe.recipe.id
+            val id = recipe.recipe.id
+            val key = checkNotNull(InternalId.canonical(id))
+            owners.remove(key)
+            sessions[key] = Session(recipe, recipe.recipe)
+            return id
         }
 
         /** Возвращает исходный рецепт для указанного UUID. */
-        fun find(id: String): ImportedRecipe? {
-            val key = InternalId.canonical(id) ?: return null
-            return current?.takeIf { InternalId.canonical(it.recipe.id) == key }
+        fun find(id: String): ImportedRecipe? = InternalId.canonical(id)?.let(sessions::get)?.original
+
+        /** Возвращает снимок, используемый при показе и повторе. */
+        fun current(id: String): CocktailRecipe? = InternalId.canonical(id)?.let(sessions::get)?.current
+
+        /** Обновляет снимок из локальной записи, сохраняя исходный ImportedRecipe. */
+        fun useSaved(recipe: CocktailRecipe) {
+            val id = checkNotNull(InternalId.canonical(recipe.id))
+            sessions[id] = Session(sessions[id]?.original, recipe)
         }
 
-        /** Завершает просмотр указанного рецепта, освобождая его из памяти. */
+        /** Закрепляет за графом право на освобождение текущей сессии. */
+        fun acquire(id: String): Any = Any().also { owner -> InternalId.canonical(id)?.let { owners[it] = owner } }
+
+        /** Освобождает данные, если граф по-прежнему владеет этой сессией. */
+        fun release(
+            id: String,
+            owner: Any,
+        ) {
+            val key = InternalId.canonical(id) ?: return
+            if (owners[key] === owner) finish(key)
+        }
+
+        /** Освобождает данные отменённой или завершённой сессии. */
         fun finish(id: String) {
-            if (find(id) != null) current = null
+            val key = InternalId.canonical(id) ?: return
+            owners.remove(key)
+            sessions.remove(key)
         }
     }

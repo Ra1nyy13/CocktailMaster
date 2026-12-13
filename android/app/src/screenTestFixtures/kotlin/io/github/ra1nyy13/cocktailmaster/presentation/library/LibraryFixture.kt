@@ -32,10 +32,12 @@ import io.github.ra1nyy13.cocktailmaster.domain.usecase.preparation.BuildPrepara
 import io.github.ra1nyy13.cocktailmaster.domain.usecase.preparation.ObserveShakingUseCase
 import io.github.ra1nyy13.cocktailmaster.presentation.catalog.CatalogViewModel
 import io.github.ra1nyy13.cocktailmaster.presentation.constructor.ElapsedClock
+import io.github.ra1nyy13.cocktailmaster.presentation.constructor.RecipeSessionStore
 import io.github.ra1nyy13.cocktailmaster.presentation.constructor.fixtureId
 import io.github.ra1nyy13.cocktailmaster.presentation.editor.RecipeEditorViewModel
 import io.github.ra1nyy13.cocktailmaster.presentation.favorites.FavoritesViewModel
 import io.github.ra1nyy13.cocktailmaster.presentation.preparation.FakeShakeDetector
+import io.github.ra1nyy13.cocktailmaster.presentation.preparation.PreparationSessionViewModel
 import io.github.ra1nyy13.cocktailmaster.presentation.preparation.PreparationViewModel
 import io.github.ra1nyy13.cocktailmaster.presentation.recipe.RecipeDetailsViewModel
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.feedback.RecipeEditorNotices
@@ -197,14 +199,13 @@ internal class LibraryFixture {
             editorNotices,
         )
 
-    fun preparationModel() =
+    fun sessionModel(sessions: RecipeSessionStore) = PreparationSessionViewModel(sessions, GetSavedRecipeUseCase(local))
+
+    fun preparationModel(clock: ElapsedClock? = null) =
         PreparationViewModel(
             BuildPreparationSequenceUseCase(),
             ObserveShakingUseCase(shakes),
-            ElapsedClock {
-                System.nanoTime() /
-                    1_000_000L
-            },
+            clock ?: ElapsedClock { System.nanoTime() / 1_000_000L },
         )
 
     fun detailsModel() =
