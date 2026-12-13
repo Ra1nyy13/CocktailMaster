@@ -50,7 +50,13 @@ internal fun ShakeStage(
     onScreenShake: () -> Unit,
     onSkip: () -> Unit,
     modifier: Modifier = Modifier,
+    showIllustration: Boolean = true,
+    controlsEnabled: Boolean = true,
 ) {
+    if (!showIllustration) {
+        ShakeControls(state, onScreenShake, onSkip, modifier, controlsEnabled)
+        return
+    }
     BoxWithConstraints(modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
         val wide = maxWidth >= 560.dp
         val compact = maxHeight < 480.dp
@@ -70,11 +76,11 @@ internal fun ShakeStage(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     ShakeIllustration(recipeName, state, illustrationHeight, Modifier.weight(1f))
-                    ShakeControls(state, onScreenShake, onSkip, Modifier.weight(1.25f))
+                    ShakeControls(state, onScreenShake, onSkip, Modifier.weight(1.25f), controlsEnabled)
                 }
             } else {
                 ShakeIllustration(recipeName, state, illustrationHeight, Modifier.fillMaxWidth())
-                ShakeControls(state, onScreenShake, onSkip, Modifier.fillMaxWidth())
+                ShakeControls(state, onScreenShake, onSkip, Modifier.fillMaxWidth(), controlsEnabled)
             }
         }
     }
@@ -148,6 +154,7 @@ private fun ShakeControls(
     onScreenShake: () -> Unit,
     onSkip: () -> Unit,
     modifier: Modifier,
+    enabled: Boolean,
 ) {
     val progress by animateFloatAsState(state.count / REQUIRED_SHAKES.toFloat(), tween(180), label = "shake-progress")
     val description = stringResource(R.string.shake_progress, state.count, REQUIRED_SHAKES)
@@ -189,14 +196,14 @@ private fun ShakeControls(
             stringResource(if (mixing) R.string.shake_screen_working else R.string.shake_screen_action),
             onScreenShake,
             Modifier.fillMaxWidth(),
-            enabled = state.phase == ShakePhase.Listening,
+            enabled = enabled && state.phase == ShakePhase.Listening,
         )
         CocktailButton(
             stringResource(R.string.shake_skip),
             onSkip,
             Modifier.fillMaxWidth(),
             kind = ButtonKind.Outline,
-            enabled = !complete,
+            enabled = enabled && !complete,
         )
     }
 }
