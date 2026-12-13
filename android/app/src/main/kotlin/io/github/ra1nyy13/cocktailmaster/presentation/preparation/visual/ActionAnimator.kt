@@ -14,12 +14,6 @@ internal object SceneTiming {
     const val SHAKE_UNCAP = 750L
 }
 
-/** Координаты в системе сцены 360 × 230. */
-internal data class ScenePoint(
-    val x: Float,
-    val y: Float,
-)
-
 /** Опорная точка инструмента и поворот вокруг неё. */
 internal data class ToolPose(
     val anchor: ScenePoint,
