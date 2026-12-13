@@ -250,16 +250,43 @@ internal fun AppNavigation(
                         PreparationDestination(entry, navController, modelForEntry.value, library.value)
                     }
                     composable<ResultRoute> { entry ->
-                        val close: () -> Unit = { navController.closePreparation(entry) }
-                        BackHandler(onBack = close)
-                        PreparationStatus(
-                            close,
-                        ) {
-                            androidx.compose.material3.Text(
-                                androidx.compose.ui.res
-                                    .stringResource(R.string.result_title),
-                            )
-                        }
+                        ResultDestination(
+                            entry,
+                            navController,
+                            library.value,
+                            currentSettings.value,
+                            currentAppearance.value,
+                            navigateSection,
+                        )
+                    }
+                    composable<PreparedDetailsRoute> { entry ->
+                        PreparedDetailsDestination(
+                            entry,
+                            navController,
+                            library.value,
+                            currentSettings.value,
+                            currentAppearance.value,
+                            navigateSection,
+                        )
+                    }
+                    composable<EditPreparedSavedRoute> { entry ->
+                        val owner = remember(entry) { navController.getBackStackEntry<PreparationGraph>() }
+                        val route = remember(owner) { owner.toRoute<PreparationGraph>() }
+                        val session = library.value.session(owner)
+                        LaunchedEffect(session, route) { session.open(route) }
+                        RecipeEditorDestination(
+                            entry,
+                            RecipeEditorMode.EditSaved(route.recipeId),
+                            library.value.editor(entry),
+                            navController,
+                            currentSettings.value,
+                            currentAppearance.value,
+                            { section ->
+                                navController.popBackStack<PreparationGraph>(inclusive = true)
+                                navigateSection(section)
+                            },
+                            activeSection = route.source.section,
+                        )
                     }
                 }
             }

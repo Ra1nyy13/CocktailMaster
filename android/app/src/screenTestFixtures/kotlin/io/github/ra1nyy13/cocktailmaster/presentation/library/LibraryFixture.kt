@@ -12,6 +12,7 @@ import io.github.ra1nyy13.cocktailmaster.domain.model.ingredient.RecipeIngredien
 import io.github.ra1nyy13.cocktailmaster.domain.model.preparation.PreparationPlan
 import io.github.ra1nyy13.cocktailmaster.domain.model.recipe.CocktailRecipe
 import io.github.ra1nyy13.cocktailmaster.domain.model.recipe.CreateRecipeResult
+import io.github.ra1nyy13.cocktailmaster.domain.model.recipe.ImportedRecipe
 import io.github.ra1nyy13.cocktailmaster.domain.model.recipe.RecipeSource
 import io.github.ra1nyy13.cocktailmaster.domain.model.recipe.RecipeWriteStatus
 import io.github.ra1nyy13.cocktailmaster.domain.repository.CocktailCatalogRepository
@@ -39,6 +40,7 @@ import io.github.ra1nyy13.cocktailmaster.presentation.favorites.FavoritesViewMod
 import io.github.ra1nyy13.cocktailmaster.presentation.preparation.FakeShakeDetector
 import io.github.ra1nyy13.cocktailmaster.presentation.preparation.PreparationSessionViewModel
 import io.github.ra1nyy13.cocktailmaster.presentation.preparation.PreparationViewModel
+import io.github.ra1nyy13.cocktailmaster.presentation.preparation.ResultViewModel
 import io.github.ra1nyy13.cocktailmaster.presentation.recipe.RecipeDetailsViewModel
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.feedback.RecipeEditorNotices
 import kotlinx.coroutines.flow.Flow
@@ -198,6 +200,12 @@ internal class LibraryFixture {
             ),
             editorNotices,
         )
+
+    suspend fun externalOriginal(): ImportedRecipe =
+        checkNotNull((GetExternalRecipeUseCase(catalog)(EXTERNAL_ID) as? DomainResult.Success)?.data)
+
+    fun resultModel(sessions: RecipeSessionStore) =
+        ResultViewModel(sessions, AddToFavoritesUseCase(local), FindSavedExternalRecipeUseCase(local), editorNotices)
 
     fun sessionModel(sessions: RecipeSessionStore) = PreparationSessionViewModel(sessions, GetSavedRecipeUseCase(local))
 

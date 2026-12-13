@@ -44,6 +44,7 @@ internal fun RecipeEditorDestination(
     settings: SettingsUiState,
     appearance: AppearanceActions,
     selectSection: (MainDestination) -> Unit,
+    activeSection: MainDestination = MainDestination.Favorites,
 ) {
     val state by model.uiState.collectAsStateWithLifecycle()
     var exitRequest by rememberSaveable { mutableStateOf<String?>(null) }
@@ -67,7 +68,7 @@ internal fun RecipeEditorDestination(
 
     BackHandler { requestExit(null) }
     PrimarySection(
-        MainDestination.Favorites,
+        activeSection,
         settings,
         appearance,
         ::requestExit,

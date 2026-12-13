@@ -123,15 +123,22 @@ internal fun PreparationLoadStatus(
     close: () -> Unit,
     retry: () -> Unit,
 ) {
-    PreparationStatus(close) {
-        when (load) {
-            LoadState.Loading ->
-                ContentState(ContentStatus.Loading, stringResource(R.string.recipe_details_loading), Modifier.fillMaxWidth())
-            LoadState.Empty ->
-                ContentState(ContentStatus.Empty, stringResource(R.string.recipe_details_missing), Modifier.fillMaxWidth())
-            is LoadState.Error -> RecipeLoadError(load.cause, R.string.recipe_details_error, retry)
-            is LoadState.Content -> Unit
-        }
+    PreparationStatus(close) { PreparationLoadContent(load, retry) }
+}
+
+/** Показывает состояние снимка внутри экрана с собственным возвратом. */
+@Composable
+internal fun PreparationLoadContent(
+    load: LoadState<*>,
+    retry: () -> Unit,
+) {
+    when (load) {
+        LoadState.Loading ->
+            ContentState(ContentStatus.Loading, stringResource(R.string.recipe_details_loading), Modifier.fillMaxWidth())
+        LoadState.Empty ->
+            ContentState(ContentStatus.Empty, stringResource(R.string.recipe_details_missing), Modifier.fillMaxWidth())
+        is LoadState.Error -> RecipeLoadError(load.cause, R.string.recipe_details_error, retry)
+        is LoadState.Content -> Unit
     }
 }
 

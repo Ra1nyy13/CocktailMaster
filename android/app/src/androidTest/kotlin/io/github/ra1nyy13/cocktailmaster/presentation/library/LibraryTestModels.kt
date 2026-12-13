@@ -19,6 +19,7 @@ internal fun LibraryFixture.routeModels(
     editor = { entry -> fixtureModel(entry) { editorModel() } },
     preparation = { entry -> fixtureModel(entry) { preparationModel(clock) } },
     session = { entry -> fixtureModel(entry) { sessionModel(sessions) } },
+    result = { entry -> fixtureModel(entry) { resultModel(sessions) } },
 )
 
 @Composable

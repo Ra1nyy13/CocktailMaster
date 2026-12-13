@@ -23,6 +23,7 @@ import io.github.ra1nyy13.cocktailmaster.presentation.editor.RecipeEditorViewMod
 import io.github.ra1nyy13.cocktailmaster.presentation.favorites.FavoritesViewModel
 import io.github.ra1nyy13.cocktailmaster.presentation.preparation.PreparationSessionViewModel
 import io.github.ra1nyy13.cocktailmaster.presentation.preparation.PreparationViewModel
+import io.github.ra1nyy13.cocktailmaster.presentation.preparation.ResultViewModel
 import io.github.ra1nyy13.cocktailmaster.presentation.recipe.DetailsSource
 import io.github.ra1nyy13.cocktailmaster.presentation.recipe.RecipeDetails
 import io.github.ra1nyy13.cocktailmaster.presentation.recipe.RecipeDetailsActions
@@ -39,6 +40,7 @@ internal class LibraryModels(
     val editor: @Composable (NavBackStackEntry) -> RecipeEditorViewModel = { hiltViewModel(it) },
     val preparation: @Composable (NavBackStackEntry) -> PreparationViewModel = { hiltViewModel(it) },
     val session: @Composable (NavBackStackEntry) -> PreparationSessionViewModel = { hiltViewModel(it) },
+    val result: @Composable (NavBackStackEntry) -> ResultViewModel = { hiltViewModel(it) },
 )
 
 /** Соединяет состояние подробностей с навигацией, подтверждением удаления и показом Snackbar. */
@@ -105,8 +107,9 @@ internal fun RecipeDetailsDestination(
                                     entry.savedStateHandle[REFRESH_SAVED_DETAILS] = true
                                     PreparationGraph(details.recipe.id, PreparationSource.SAVED)
                                 }
+                                is RecipeDetails.Temporary -> null
                             }
-                        nav.openFrom(entry, route)
+                        if (route != null) nav.openFrom(entry, route)
                     }
                 },
             )
