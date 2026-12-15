@@ -56,16 +56,18 @@ internal class PreparationViewModelTest {
             for (method in listOf(PreparationMethod.STIR, PreparationMethod.BUILD, null)) {
                 val unsupported = model(detector)
                 unsupported.open(recipe.copy(method = method))
+                unsupported.setMode(PlaybackMode.AUTOMATIC)
                 val playback = backgroundScope.launch { unsupported.observeWhileResumed() }
-                tick(5_400)
+                tick(12_000)
                 assertTrue(checkNotNull(unsupported.uiState.value).finished)
                 assertNull(unsupported.uiState.value?.shake)
                 assertEquals(0, detector.registrations)
                 playback.cancel()
             }
             model.open(recipe)
+            model.setMode(PlaybackMode.AUTOMATIC)
             backgroundScope.launch { model.observeWhileResumed() }
-            tick(2_399)
+            tick(8_749)
             assertEquals(0, detector.registrations)
             tick(1)
             assertEquals(1, detector.activeListeners)
@@ -83,6 +85,11 @@ internal class PreparationViewModelTest {
             }
             detector.emit(1.51f)
             runCurrent()
+            assertEquals(ShakePhase.Complete, shake.phase)
+            assertEquals(0, detector.activeListeners)
+            tick(749)
+            assertEquals(2, state.index)
+            tick(1)
             assertTrue(state.finished)
             assertEquals(0, detector.activeListeners)
             detector.emit(3f)
@@ -140,7 +147,9 @@ internal class PreparationViewModelTest {
             assertEquals(ShakePhase.Complete, shake.phase)
             assertEquals(2, state.index)
             backgroundScope.launch { model.observeWhileResumed() }
-            runCurrent()
+            tick(749)
+            assertEquals(2, state.index)
+            tick(1)
             assertTrue(state.finished)
             assertEquals(1, detector.registrations)
         }
@@ -149,14 +158,17 @@ internal class PreparationViewModelTest {
     fun skippingPhysicalMixingReleasesSensorAndCompletesOnlyTheStage() =
         runTest(dispatcher) {
             openStructured(MixingMethod.SHAKE)
-            tick(2_700)
+            tick(4_250)
             assertEquals(1, detector.activeListeners)
             model.skipShake()
             runCurrent()
+            assertEquals(ShakePhase.Complete, shake.phase)
+            assertEquals(0, detector.activeListeners)
+            tick(750)
             assertEquals(2, state.index)
             assertEquals(IngredientAction.SLICE, (state.step as PreparationStep.IngredientStep).action)
             assertEquals(0, detector.activeListeners)
-            tick(1_500)
+            tick(4_250)
             assertEquals(0, shake.count)
             assertEquals(2, detector.registrations)
         }
@@ -182,10 +194,18 @@ internal class PreparationViewModelTest {
                 val preparation = model(unavailable)
                 val playback = backgroundScope.launch { preparation.observeWhileResumed() }
                 preparation.open(recipe)
-                tick(2_400)
+                preparation.setMode(PlaybackMode.AUTOMATIC)
+                tick(8_750)
                 assertEquals(ShakeUiState(sensorFailure = failure), preparation.uiState.value?.shake)
                 preparation.shakeOnScreen()
                 tick(3_000)
+                assertEquals(
+                    ShakePhase.Complete,
+                    preparation.uiState.value
+                        ?.shake
+                        ?.phase,
+                )
+                tick(750)
                 assertTrue(checkNotNull(preparation.uiState.value).finished)
                 assertEquals(1, unavailable.registrations)
                 assertEquals(0, unavailable.activeListeners)
@@ -201,7 +221,7 @@ internal class PreparationViewModelTest {
             assertEquals(expected, state.steps)
             expected.forEachIndexed { index, step ->
                 assertEquals(step, state.step)
-                val duration = listOf(1_500L, 3_000L, 1_500L, 3_000L, 1_200L, 1_200L, 1_500L)[index]
+                val duration = listOf(3_500L, 4_000L, 3_500L, 4_000L, 4_000L, 4_000L, 3_500L)[index]
                 tick(duration - 1)
                 assertEquals(index, state.index)
                 tick(1)
@@ -214,18 +234,18 @@ internal class PreparationViewModelTest {
     fun partialTimerPausesInBackgroundAndInSkipDialog() =
         runTest(dispatcher) {
             val (_, playback) = openStructured(MixingMethod.STIR)
-            tick(1_700)
+            tick(3_700)
             assertEquals(1, state.index)
             playback.cancel()
             tick(8_000)
-            assertEquals(200, state.elapsedMillis)
+            assertEquals(200L, state.elapsedMillis)
             backgroundScope.launch { model.observeWhileResumed() }
             tick(600)
             model.requestSkip()
             tick(6_000)
-            assertEquals(800, state.elapsedMillis)
+            assertEquals(800L, state.elapsedMillis)
             model.cancelSkip()
-            tick(2_199)
+            tick(3_199)
             assertEquals(1, state.index)
             tick(1)
             assertEquals(2, state.index)
@@ -251,7 +271,7 @@ internal class PreparationViewModelTest {
             tick(3_000)
             assertTrue(state.finished)
             model.restart(recipe)
-            tick(1_199)
+            tick(3_999)
             assertEquals(0, state.index)
         }
 
@@ -264,8 +284,9 @@ internal class PreparationViewModelTest {
 
     private fun TestScope.startStage(): Job {
         model.open(recipe)
+        model.setMode(PlaybackMode.AUTOMATIC)
         val playback = backgroundScope.launch { model.observeWhileResumed() }
-        tick(2_400)
+        tick(8_750)
         return playback
     }
 
@@ -284,6 +305,7 @@ internal class PreparationViewModelTest {
             )
         val preparation = if (method == MixingMethod.SHAKE) PreparationMethod.SHAKE else PreparationMethod.STIR
         model.open(generated.copy(method = preparation, plan = PreparationPlan.StructuredPlan(steps)))
+        model.setMode(PlaybackMode.AUTOMATIC)
         val playback = backgroundScope.launch { model.observeWhileResumed() }
         runCurrent()
         return steps to playback

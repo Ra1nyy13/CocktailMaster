@@ -22,8 +22,6 @@ import io.github.ra1nyy13.cocktailmaster.domain.model.preparation.MixingMethod
 import kotlin.math.PI
 import kotlin.math.sin
 
-private val Guide = Color(0xFF72DAD1)
-
 /** Кадр рабочей зоны с единым состоянием ёмкости и переноса. */
 internal data class WorkbenchFrame(
     val elapsed: Long,
@@ -32,7 +30,6 @@ internal data class WorkbenchFrame(
     val deposited: List<DepositedPortion>,
     val lid: Float,
     val shakeProgress: Float,
-    val showGeometry: Boolean,
 )
 
 /** Векторные слои и разобранные контуры, общие для отрисовки и диагностики. */
@@ -79,6 +76,9 @@ internal fun rememberWorkbenchArt(vessel: WorkbenchVessel): WorkbenchArt {
     return WorkbenchArt(painters, paths)
 }
 
+/** Дополнительный слой, получающий те же преобразования, маски и опоры, что и сцена. */
+internal typealias WorkbenchOverlay = DrawScope.(WorkbenchArt, SceneTransform, List<String>, List<ScenePoint>) -> Unit
+
 /** Рисует ёмкость, исходные материалы и инструменты в согласованном порядке слоёв. */
 internal fun DrawScope.drawWorkbenchActions(
     scene: SceneStep,
@@ -86,6 +86,7 @@ internal fun DrawScope.drawWorkbenchActions(
     art: WorkbenchArt,
     ingredients: Map<WorkbenchIngredientArt, Painter>,
     accent: Color,
+    overlay: WorkbenchOverlay?,
 ) {
     val vessel = frame.vessel
     val pose = vessel.transform
@@ -206,8 +207,8 @@ internal fun DrawScope.drawWorkbenchActions(
             }
         }
     }
-    if (focusPainter != null) drawTreatment(scene, frame, art, focusPainter, ingredients)
-    if (frame.showGeometry) drawGuides(art, frame, pour, stir ?: muddle)
+    if (focusPainter != null) drawTreatment(scene, frame, art, focusPainter, ingredients, overlay)
+    if (overlay != null) drawOverlay(art, frame, pour, stir ?: muddle, overlay)
 }
 
 private fun DrawScope.drawLayer(
@@ -217,6 +218,23 @@ private fun DrawScope.drawLayer(
     alpha: Float = 1f,
     colorFilter: ColorFilter? = null,
 ) = drawAsset(art.painters.getValue(layer), pose, alpha, colorFilter)
+
+/** Показывает неподвижный стакан теми же слоями и маской, что и при приготовлении. */
+internal fun DrawScope.drawStillGlass(
+    vessel: WorkbenchVessel,
+    art: WorkbenchArt,
+    color: Color?,
+) {
+    val pose = vessel.transform
+    drawVesselShadow(vessel, null)
+    drawLayer(art, R.drawable.art_prep_glass_back, pose)
+    if (color != null) {
+        val liquid = vessel.liquidSurface(vessel.surface(0.74f), 0f)
+        clipInScene(pose, art.path(vessel.contentMask)) { drawLiquid(vessel, liquid, liquid.path(), color) }
+    }
+    drawLayer(art, R.drawable.art_prep_glass_front, pose)
+    drawLayer(art, R.drawable.art_prep_glass_highlights, pose)
+}
 
 private fun DrawScope.drawVesselShadow(
     vessel: WorkbenchVessel,
@@ -448,6 +466,7 @@ private fun DrawScope.drawTreatment(
     art: WorkbenchArt,
     painter: Painter,
     ingredients: Map<WorkbenchIngredientArt, Painter>,
+    overlay: WorkbenchOverlay?,
 ) {
     val elapsed = frame.elapsed
     if (elapsed < SceneTiming.READ) return
@@ -457,7 +476,7 @@ private fun DrawScope.drawTreatment(
     val motion = ActionAnimator.pulse(elapsed, 2)
     when (scene.action) {
         IngredientAction.SQUEEZE -> drawSqueeze(art, item, painter, color, progress, motion)
-        IngredientAction.SLICE -> drawSlice(art, item, ingredients, color, progress, motion, frame.showGeometry)
+        IngredientAction.SLICE -> drawSlice(art, item, ingredients, color, progress, motion, overlay)
         IngredientAction.MUDDLE ->
             if (!scene.muddleInVessel) {
                 val bowl = treatmentBowl()
@@ -473,11 +492,8 @@ private fun DrawScope.drawTreatment(
                 val tool = if (progress < 1f) muddlerAt(contact, motion) else null
                 if (tool != null) drawLayer(art, R.drawable.art_prep_muddler, tool)
                 drawLayer(art, R.drawable.art_prep_bowl_front, bowl)
-                if (frame.showGeometry) {
-                    drawOutline(art, bowl, "Bowl_ContentMask")
-                    drawMark(contact)
-                    if (tool != null) drawMark(tool.place(tool.geometry.anchor("contact")))
-                }
+                overlay?.invoke(this, art, bowl, listOf(bowl.geometry.mask("Bowl_ContentMask")), listOf(contact))
+                if (tool != null) overlay?.invoke(this, art, tool, emptyList(), listOf(tool.place(tool.geometry.anchor("contact"))))
             }
         null, IngredientAction.ADD -> Unit
     }
@@ -530,7 +546,7 @@ private fun DrawScope.drawSlice(
     color: Color,
     progress: Float,
     motion: Float,
-    diagnostic: Boolean,
+    overlay: WorkbenchOverlay?,
 ) {
     val board = PreparationAssetGeometry.cuttingBoard
     val work = SceneTransform(board, board.anchor("base"), ScenePoint(64f, WorkbenchLayout.WORK_BOTTOM - 8f), 0.31f)
@@ -558,54 +574,45 @@ private fun DrawScope.drawSlice(
                 -14f * (1f - motion),
             )
         drawLayer(art, R.drawable.art_prep_knife, blade)
-        if (diagnostic) {
-            drawOutline(art, blade, "Knife_CuttingEdge")
-            drawMark(blade.place(knife.anchor("tip")))
-            drawMark(blade.place(knife.anchor("pivot")))
-        }
+        overlay?.invoke(
+            this,
+            art,
+            blade,
+            listOf(knife.mask("Knife_CuttingEdge")),
+            listOf(blade.place(knife.anchor("tip")), blade.place(knife.anchor("pivot"))),
+        )
     }
-    if (diagnostic) drawOutline(art, work, "Board_WorkArea")
+    overlay?.invoke(this, art, work, listOf(board.mask("Board_WorkArea")), emptyList())
 }
 
-private fun DrawScope.drawGuides(
+private fun DrawScope.drawOverlay(
     art: WorkbenchArt,
     frame: WorkbenchFrame,
     pour: PourTrajectory?,
     mixingTool: SceneTransform?,
+    overlay: WorkbenchOverlay,
 ) {
     val vessel = frame.vessel
-    withAssetTransform(vessel.transform) {
-        drawPath(art.path(vessel.contentMask), Guide.copy(alpha = 0.75f), style = Stroke(1.6f))
-        drawPath(art.path(vessel.openingMask), Guide.copy(alpha = 0.80f), style = Stroke(1.6f))
-    }
-    drawLine(Guide.copy(alpha = 0.5f), vessel.maxFillLeft.offset(), vessel.maxFillRight.offset(), 0.65f)
-    listOf(vessel.rimLeft, vessel.rimRight, vessel.floor, vessel.transform.targetAnchor).forEach { drawMark(it) }
-    if (pour != null) {
-        drawMark(pour.lip)
-        drawMark(pour.opening)
-        drawMark(pour.contact)
-    }
+    val contacts = listOf(vessel.rimLeft, vessel.rimRight, vessel.floor, vessel.transform.targetAnchor)
+    val flow = if (pour == null) emptyList() else listOf(pour.lip, pour.opening, pour.contact)
+    overlay(art, vessel.transform, listOf(vessel.contentMask, vessel.openingMask), contacts + flow)
     frame.addition?.toolPose?.let { tool ->
         val mask = if (tool.geometry == PreparationAssetGeometry.jigger) "Jigger_ContentMask" else "Teaspoon_ContentMask"
-        drawOutline(art, tool, mask)
-        tool.geometry.anchors.values
-            .forEach { drawMark(tool.place(it)) }
+        overlay(
+            art,
+            tool,
+            listOf(tool.geometry.mask(mask)),
+            tool.geometry.anchors.values
+                .map(tool::place),
+        )
     }
     mixingTool?.let { tool ->
-        tool.geometry.anchors.values
-            .forEach { drawMark(tool.place(it)) }
+        overlay(
+            art,
+            tool,
+            emptyList(),
+            tool.geometry.anchors.values
+                .map(tool::place),
+        )
     }
-}
-
-private fun DrawScope.drawOutline(
-    art: WorkbenchArt,
-    pose: SceneTransform,
-    mask: String,
-) {
-    withAssetTransform(pose) { drawPath(art.path(pose.geometry.mask(mask)), Guide, style = Stroke(2.4f)) }
-}
-
-private fun DrawScope.drawMark(point: ScenePoint) {
-    drawCircle(Guide, 2.2f, point.offset())
-    drawCircle(Color(0xFF1E3231), 2.2f, point.offset(), style = Stroke(0.7f))
 }

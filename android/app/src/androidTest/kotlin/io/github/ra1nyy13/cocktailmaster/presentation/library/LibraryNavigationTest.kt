@@ -736,7 +736,7 @@ internal class LibraryNavigationTest {
         compose.waitUntil(5_000) { fixture.shakes.registrations >= 3 && fixture.shakes.activeListeners == 1 }
         capture("shake-partial-landscape")
         compose.runOnIdle { repeat(4) { fixture.shakes.emit(5f) } }
-        awaitResult()
+        finishManualMixing()
         compose.waitUntil(5_000) { fixture.shakes.activeListeners == 0 }
         compose.runOnIdle { assertEquals(1, fixture.shakes.peakListeners) }
         capture("shake-complete-landscape")
@@ -757,7 +757,7 @@ internal class LibraryNavigationTest {
         compose.onNodeWithText("Встряхиваем…").performScrollTo().assertIsNotEnabled()
         capture("shake-screen-light")
         activity.recreate()
-        awaitResult()
+        finishManualMixing()
         compose.runOnIdle { assertEquals(1, fixture.shakes.registrations) }
         capture("shake-complete-light")
     }
@@ -769,7 +769,8 @@ internal class LibraryNavigationTest {
         compose.runOnIdle { maxHeight = 340.dp }
         awaitShake()
         compose.waitUntil(5_000) { fixture.shakes.activeListeners == 1 }
-        compose.onNodeWithText("Пропустить приготовление").performClick()
+        compose.onNodeWithText("Пропустить приготовление").assertIsDisplayed().performClick()
+        compose.onNodeWithText("Перейти к результату?").assertIsDisplayed()
         compose.waitUntil(5_000) { fixture.shakes.activeListeners == 0 }
         fixture.shakes.emit()
         compose.onNodeWithText("Продолжить приготовление").performClick()
@@ -780,7 +781,7 @@ internal class LibraryNavigationTest {
             .performScrollTo()
             .assertIsDisplayed()
             .performClick()
-        awaitResult()
+        finishManualMixing()
         compose.waitUntil(5_000) { fixture.shakes.activeListeners == 0 }
         capture("shake-compact")
         compose.onNodeWithText("Назад").performClick()
@@ -951,7 +952,16 @@ internal class LibraryNavigationTest {
     }
 
     private fun awaitShake() {
-        compose.waitUntil(8_000) { compose.onAllNodes(hasText("Встряхиваем коктейль")).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("Полный план").performScrollTo().performClick()
+        compose.onNodeWithTag("preparation-step-2").performScrollTo().performClick()
+        compose.waitUntil(8_000) { compose.onAllNodes(hasText("Пропустить встряхивание")).fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    private fun finishManualMixing() {
+        compose.waitUntil(8_000) { compose.onAllNodes(hasText("К результату")).fetchSemanticsNodes().isNotEmpty() }
+        route<PreparationRoute>()
+        compose.onNodeWithText("К результату").performScrollTo().performClick()
+        awaitResult()
     }
 
     private fun awaitResult() {

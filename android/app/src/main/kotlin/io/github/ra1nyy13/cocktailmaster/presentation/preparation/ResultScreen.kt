@@ -16,10 +16,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.ra1nyy13.cocktailmaster.R
 import io.github.ra1nyy13.cocktailmaster.domain.model.recipe.CocktailRecipe
+import io.github.ra1nyy13.cocktailmaster.presentation.preparation.visual.WorkbenchStillLife
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.button.ButtonKind
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.button.CocktailButton
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.feedback.CocktailSnackbar
@@ -48,16 +50,21 @@ internal fun ResultScreen(
             Text(stringResource(R.string.result_title), style = MaterialTheme.typography.headlineSmall)
             if (wide) {
                 Row(horizontalArrangement = Arrangement.spacedBy(Layout.space24)) {
-                    PreparationScene(1f, Modifier.weight(1f).heightIn(max = 260.dp))
+                    ResultArtwork(Modifier.weight(1f).heightIn(max = 260.dp))
                     ResultActions(recipe, state, save, repeat, details, Modifier.weight(1.15f))
                 }
             } else {
                 val sceneWidth = if (compact) 208.dp else 364.dp
-                PreparationScene(1f, Modifier.align(Alignment.CenterHorizontally).widthIn(max = sceneWidth).fillMaxWidth())
+                ResultArtwork(Modifier.align(Alignment.CenterHorizontally).widthIn(max = sceneWidth).fillMaxWidth())
                 ResultActions(recipe, state, save, repeat, details, Modifier.fillMaxWidth())
             }
         }
     }
+}
+
+@Composable
+private fun ResultArtwork(modifier: Modifier) {
+    WorkbenchStillLife(modifier, drinkColor = Color(0xFFCAB186))
 }
 
 @Composable

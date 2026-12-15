@@ -26,6 +26,7 @@ import androidx.compose.ui.graphics.Matrix
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.testTag
@@ -49,7 +50,7 @@ internal fun WorkbenchScene(
     modifier: Modifier = Modifier,
     capProgress: Float = 0f,
     shakeProgress: Float = 0f,
-    showGeometry: Boolean = false,
+    overlay: WorkbenchOverlay? = null,
 ) {
     val layout = remember(scene.shelf) { WorkbenchLayout(scene.shelf) }
     val vessel = remember(scene.shaker) { WorkbenchVessel(scene.shaker) }
@@ -87,10 +88,11 @@ internal fun WorkbenchScene(
                 drawCounterSurface(counter, layout.surface)
                 drawWorkbenchActions(
                     scene,
-                    WorkbenchFrame(elapsed, frame, vessel, deposited, capProgress, motion, showGeometry),
+                    WorkbenchFrame(elapsed, frame, vessel, deposited, capProgress, motion),
                     approvedArt,
                     painters,
                     surfaces.primary,
+                    overlay,
                 )
                 scene.shelf.forEach { item ->
                     val status = item.shelfStatus(shelfPortions)
@@ -133,6 +135,36 @@ internal fun WorkbenchScene(
                     overflow = TextOverflow.Ellipsis,
                     textAlign = TextAlign.Center,
                 )
+            }
+        }
+    }
+}
+
+/** Отрисовывает неподвижную стойку, стакан и модели в выделенной области. */
+@Composable
+internal fun WorkbenchStillLife(
+    modifier: Modifier = Modifier,
+    models: Map<String, WorkbenchIngredientArt> = emptyMap(),
+    drinkColor: Color? = null,
+) {
+    val layout = remember(models) { WorkbenchLayout(models) }
+    val vessel = remember { WorkbenchVessel(shaker = false) }
+    val art = rememberWorkbenchArt(vessel)
+    val counter =
+        painterResource(if (LocalDarkTheme.current) R.drawable.art_prep_bar_counter_dark else R.drawable.art_prep_bar_counter_light)
+    val ingredients = models.values.distinct().associateWith { painterResource(it.drawable) }
+    Canvas(
+        modifier
+            .aspectRatio(WorkbenchLayout.WIDTH / layout.height)
+            .clip(MaterialTheme.shapes.large)
+            .background(MaterialTheme.colorScheme.surfaceVariant),
+    ) {
+        val fit = minOf(size.width / WorkbenchLayout.WIDTH, size.height / layout.height)
+        translate(left = (size.width - WorkbenchLayout.WIDTH * fit) / 2f, top = (size.height - layout.height * fit) / 2f) {
+            scale(fit, fit, Offset.Zero) {
+                drawCounterSurface(counter, layout.surface)
+                drawStillGlass(vessel, art, drinkColor)
+                models.forEach { (id, model) -> drawCounterModel(layout.slots.getValue(id), ingredients.getValue(model), 1f, null) }
             }
         }
     }

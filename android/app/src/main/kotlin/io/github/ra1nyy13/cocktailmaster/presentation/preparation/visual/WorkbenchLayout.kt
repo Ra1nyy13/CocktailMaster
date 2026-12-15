@@ -65,9 +65,12 @@ internal class CounterSurface(
 
 /** Раскладывает строки рецепта по глубине стойки с отдельным пространством для инструментов. */
 internal class WorkbenchLayout(
-    ingredients: List<ShelfIngredient>,
+    ingredients: Map<String, WorkbenchIngredientArt>,
 ) {
-    private val rows = ingredients.chunked(4)
+    /** Расставляет модели по идентификаторам строк рецепта. */
+    constructor(ingredients: List<ShelfIngredient>) : this(ingredients.associate { it.row.id to it.visual.art })
+
+    private val rows = ingredients.entries.chunked(4)
     val surface = CounterSurface(FIRST_SUPPORT + (rows.size - 1).coerceAtLeast(0) * ROW_PITCH + LABEL_SPACE)
     val height get() = surface.height
     val slots =
@@ -78,12 +81,11 @@ internal class WorkbenchLayout(
                 val span = surface.widthAt(support)
                 val left = span.start + 9f
                 val width = (span.endInclusive - 9f - left) / items.size
-                items.forEachIndexed { column, item ->
-                    val asset = item.visual.art
+                items.forEachIndexed { column, (id, asset) ->
                     val geometry = asset.geometry
                     val scale = minOf(asset.displayHeight / geometry.bounds.height, 40f / geometry.bounds.width) * (0.84f + 0.16f * depth)
                     val target = ScenePoint(left + (column + 0.5f) * width, support)
-                    put(item.row.id, CounterSlot(SceneTransform(geometry, geometry.anchor("base"), target, scale), width - 4f))
+                    put(id, CounterSlot(SceneTransform(geometry, geometry.anchor("base"), target, scale), width - 4f))
                 }
             }
         }

@@ -26,7 +26,7 @@ import androidx.navigation.NavHostController
 import androidx.navigation.toRoute
 import io.github.ra1nyy13.cocktailmaster.R
 import io.github.ra1nyy13.cocktailmaster.presentation.constructor.ConstructorViewModel
-import io.github.ra1nyy13.cocktailmaster.presentation.constructor.PreparationScreen
+import io.github.ra1nyy13.cocktailmaster.presentation.preparation.PreparationScreen
 import io.github.ra1nyy13.cocktailmaster.presentation.recipe.LoadState
 import io.github.ra1nyy13.cocktailmaster.presentation.recipe.RecipeLoadError
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.button.ButtonKind

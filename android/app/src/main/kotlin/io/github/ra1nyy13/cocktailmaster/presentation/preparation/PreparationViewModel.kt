@@ -7,7 +7,6 @@ import io.github.ra1nyy13.cocktailmaster.domain.device.ShakeObservationException
 import io.github.ra1nyy13.cocktailmaster.domain.device.ShakeObservationFailure
 import io.github.ra1nyy13.cocktailmaster.domain.error.DomainResult
 import io.github.ra1nyy13.cocktailmaster.domain.model.identity.InternalId
-import io.github.ra1nyy13.cocktailmaster.domain.model.ingredient.IngredientAction
 import io.github.ra1nyy13.cocktailmaster.domain.model.preparation.MixingMethod
 import io.github.ra1nyy13.cocktailmaster.domain.model.preparation.PreparationStep
 import io.github.ra1nyy13.cocktailmaster.domain.model.recipe.CocktailRecipe
@@ -23,6 +22,7 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.takeWhile
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -43,9 +43,6 @@ internal data class ShakeUiState(
     val sensorFailure: ShakeObservationFailure? = null,
 )
 
-/** Параметры обычного сценария и экспериментальной рабочей сцены. */
-internal enum class PlaybackProfile { STANDARD, WORKBENCH }
-
 /** Режим перехода к следующему шагу по завершении анимации. */
 internal enum class PlaybackMode { AUTOMATIC, MANUAL }
 
@@ -59,34 +56,23 @@ internal data class PreparationUiState(
     val shake: ShakeUiState? = steps.firstOrNull().initialShake(),
     val confirmSkip: Boolean = false,
     val invalid: Boolean = false,
-    val profile: PlaybackProfile = PlaybackProfile.STANDARD,
-    val mode: PlaybackMode = if (profile == PlaybackProfile.WORKBENCH) PlaybackMode.MANUAL else PlaybackMode.AUTOMATIC,
+    val mode: PlaybackMode = PlaybackMode.MANUAL,
     val paused: Boolean = false,
     val modalPlan: Boolean = false,
     val awaiting: Boolean = false,
-    val diagnostic: Boolean = false,
     val shakerClosed: Boolean = false,
 ) {
     val step get() = steps.getOrNull(index)
     val finished get() = !invalid && index == steps.size
     val canPlay get() = !paused && !modalPlan && !confirmSkip
-    val canUseShake get() = canPlay && !diagnostic && (profile == PlaybackProfile.STANDARD || shakerClosed)
-    val actionDuration get() =
-        step?.let { if (profile == PlaybackProfile.WORKBENCH) SceneTiming.duration(it) else it.durationMillis() }
-            ?: 1L
+    val canUseShake get() = canPlay && shakerClosed
+    val actionDuration get() = step?.let(SceneTiming::duration) ?: 1L
     val ingredient
         get() =
             (step as? PreparationStep.IngredientStep)?.let { action ->
                 recipe.ingredients.firstOrNull { InternalId.canonical(it.id) == InternalId.canonical(action.recipeIngredientId) }
             }
 }
-
-/** Возвращает длительность анимации ингредиента или экранного смешивания. */
-internal fun PreparationStep.durationMillis(): Long =
-    when (this) {
-        is PreparationStep.IngredientStep -> if (action == IngredientAction.ADD) 1_200L else 1_500L
-        is PreparationStep.MixingStep -> if (method == MixingMethod.STIR) 3_000L else SCREEN_SHAKE_MILLIS
-    }
 
 private fun PreparationStep?.initialShake(): ShakeUiState? =
     if (this == PreparationStep.MixingStep(MixingMethod.SHAKE)) ShakeUiState() else null
@@ -122,36 +108,29 @@ internal class PreparationViewModel
         private var screenJob: Job? = null
 
         /** Начинает шаги после первой загрузки снимка. */
-        fun open(
-            recipe: CocktailRecipe,
-            profile: PlaybackProfile = PlaybackProfile.STANDARD,
-        ) {
-            if (state.value == null) restart(recipe, profile)
+        fun open(recipe: CocktailRecipe) {
+            if (state.value == null) restart(recipe)
         }
 
         /** Строит последовательность выбранной версии рецепта и начинает с первого шага. */
-        fun restart(
-            recipe: CocktailRecipe,
-            profile: PlaybackProfile = state.value?.profile ?: PlaybackProfile.STANDARD,
-        ) {
+        fun restart(recipe: CocktailRecipe) {
             screenJob?.cancel()
             run++
             state.value =
                 when (val built = buildSequence(recipe)) {
-                    is DomainResult.Success -> PreparationUiState(recipe, built.data, run, profile = profile)
-                    is DomainResult.Failure -> PreparationUiState(recipe, emptyList(), run, invalid = true, profile = profile)
+                    is DomainResult.Success -> PreparationUiState(recipe, built.data, run)
+                    is DomainResult.Failure -> PreparationUiState(recipe, emptyList(), run, invalid = true)
                 }
         }
 
         /** Приостанавливает ввод или продолжает выбранный шаг с сохранённой позиции. */
         fun togglePause() {
-            state.update { current ->
-                current?.copy(
-                    paused = !current.paused,
-                    diagnostic = false,
-                    elapsedMillis = if (current.diagnostic && current.shake != null) 0L else current.elapsedMillis,
-                )
-            }
+            state.update { it?.copy(paused = !it.paused) }
+        }
+
+        /** Приостанавливает текущий шаг с сохранением прогресса. */
+        fun pause() {
+            state.update { it?.copy(paused = true) }
         }
 
         /** Переключает режим перехода между шагами. */
@@ -181,26 +160,13 @@ internal class PreparationViewModel
             val current = state.value ?: return
             if (current.step == null) return
             if (current.index == current.steps.lastIndex && !current.awaiting) return
-            seek(current, current.index + 1, PlaybackMode.MANUAL)
+            seek(current, current.index + 1, current.mode)
         }
 
-        /** Удерживает выбранный диагностический кадр. Прокрутка SHAKE освобождает датчик. */
-        fun scrub(elapsed: Long) {
+        /** Возвращает предыдущий шаг, сохраняя режим воспроизведения. */
+        fun previousStep() {
             val current = state.value ?: return
-            if (current.profile != PlaybackProfile.WORKBENCH || current.step == null) return
-            screenJob?.cancel()
-            run++
-            state.value =
-                current.copy(
-                    run = run,
-                    mode = PlaybackMode.MANUAL,
-                    paused = true,
-                    diagnostic = true,
-                    awaiting = current.shake == null && elapsed >= current.actionDuration,
-                    elapsedMillis = elapsed.coerceIn(0L, current.actionDuration),
-                    shake = current.step.initialShake(),
-                    shakerClosed = false,
-                )
+            if (current.index > 0) seek(current, current.index - 1, current.mode)
         }
 
         private fun seek(
@@ -220,7 +186,6 @@ internal class PreparationViewModel
                     paused = false,
                     modalPlan = false,
                     awaiting = false,
-                    diagnostic = false,
                     shakerClosed = false,
                 )
         }
@@ -241,12 +206,10 @@ internal class PreparationViewModel
                         when {
                             awaiting -> next(key)
                             phase == null -> playTimer(key, current.actionDuration)
-                            phase == ShakePhase.Listening && current.profile == PlaybackProfile.WORKBENCH && !closed ->
+                            phase == ShakePhase.Listening && !closed ->
                                 playTimer(key, SceneTiming.SHAKE_UNCAP, closingShaker = true)
                             phase == ShakePhase.Listening && failure == null -> listen(key)
-                            phase == ShakePhase.Complete && current.profile == PlaybackProfile.WORKBENCH ->
-                                playTimer(key, SceneTiming.SHAKE_UNCAP)
-                            phase == ShakePhase.Complete -> next(key)
+                            phase == ShakePhase.Complete -> playTimer(key, SceneTiming.SHAKE_UNCAP)
                         }
                     }
             }
@@ -262,7 +225,8 @@ internal class PreparationViewModel
             screenJob =
                 viewModelScope.launch {
                     state
-                        .map { it?.key == key && it.canUseShake && it.shake?.phase == ShakePhase.OnScreen }
+                        .takeWhile { it?.key == key && it.shake?.phase == ShakePhase.OnScreen }
+                        .map { it?.canPlay == true }
                         .distinctUntilChanged()
                         .collectLatest { mixing -> if (mixing) playTimer(key, SCREEN_SHAKE_MILLIS, shake.count) }
                 }
@@ -319,7 +283,7 @@ internal class PreparationViewModel
         private fun PreparationUiState.completedShake() =
             copy(
                 shake = checkNotNull(shake).copy(phase = ShakePhase.Complete, count = REQUIRED_SHAKES),
-                elapsedMillis = if (profile == PlaybackProfile.WORKBENCH) 0L else elapsedMillis,
+                elapsedMillis = 0L,
             )
 
         private suspend fun playTimer(
@@ -371,7 +335,7 @@ internal class PreparationViewModel
             val complete = elapsed == duration && allowComplete
             val count = initialShakes + ((REQUIRED_SHAKES - initialShakes) * elapsed / duration).toInt()
             return current.copy(
-                elapsedMillis = if (complete && current.profile == PlaybackProfile.WORKBENCH) 0L else elapsed,
+                elapsedMillis = if (complete) 0L else elapsed,
                 shake =
                     shake.copy(
                         phase = if (complete) ShakePhase.Complete else ShakePhase.OnScreen,

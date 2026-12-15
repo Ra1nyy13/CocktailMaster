@@ -53,7 +53,7 @@ internal class WorkbenchPlaybackTest {
     @Test
     fun manualWaitsByDefaultAndAutomaticStillAdvancesAtFourSeconds() =
         runTest(dispatcher) {
-            model.open(recipe, PlaybackProfile.WORKBENCH)
+            model.open(recipe)
             assertEquals(PlaybackMode.MANUAL, state.mode)
             backgroundScope.launch { model.observeWhileResumed() }
             tick(3_999)
@@ -84,7 +84,7 @@ internal class WorkbenchPlaybackTest {
     @Test
     fun pauseRewindAndReplayInvalidateThePriorTimer() =
         runTest(dispatcher) {
-            model.open(recipe, PlaybackProfile.WORKBENCH)
+            model.open(recipe)
             backgroundScope.launch { model.observeWhileResumed() }
             tick(3_999)
             model.togglePause()
@@ -102,10 +102,12 @@ internal class WorkbenchPlaybackTest {
             assertTrue(state.elapsedMillis in 64L..100L)
             assertFalse(state.awaiting)
             model.selectStep(0)
-            model.scrub(3_000)
+            runCurrent()
+            tick(3_000)
+            model.pause()
             val frame = state.run
             tick(20_000)
-            assertTrue(state.diagnostic)
+            assertTrue(state.paused)
             assertEquals(3_000L, state.elapsedMillis)
             assertEquals(frame, state.run)
             model.togglePause()
@@ -116,7 +118,7 @@ internal class WorkbenchPlaybackTest {
     @Test
     fun planReleasesSensorAndScreenShakeFinishesInBackground() =
         runTest(dispatcher) {
-            model.open(recipe, PlaybackProfile.WORKBENCH)
+            model.open(recipe)
             model.selectStep(2)
             val foreground = backgroundScope.launch { model.observeWhileResumed() }
             tick(SceneTiming.SHAKE_UNCAP - 1)
@@ -153,20 +155,20 @@ internal class WorkbenchPlaybackTest {
         }
 
     @Test
-    fun diagnosticShakeDoesNotStartHardwareAndReopenGetsFreshInput() =
+    fun pausedShakeRetainsProgressAndReplayGetsFreshInput() =
         runTest(dispatcher) {
-            model.open(recipe, PlaybackProfile.WORKBENCH)
+            model.open(recipe)
             model.selectStep(2)
             backgroundScope.launch { model.observeWhileResumed() }
             tick(SceneTiming.SHAKE_UNCAP)
             detector.emit()
             runCurrent()
-            model.scrub(2_500)
+            model.pause()
             tick(5_000)
             assertEquals(0, detector.activeListeners)
-            assertTrue(state.diagnostic)
-            assertEquals(0, state.shake?.count)
-            model.togglePause()
+            assertTrue(state.paused)
+            assertEquals(1, state.shake?.count)
+            model.replayStep()
             tick(SceneTiming.SHAKE_UNCAP)
             assertEquals(1, detector.activeListeners)
             assertEquals(0, state.shake?.count)

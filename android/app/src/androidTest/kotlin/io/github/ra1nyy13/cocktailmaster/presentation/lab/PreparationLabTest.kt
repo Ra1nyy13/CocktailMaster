@@ -99,20 +99,20 @@ internal class PreparationLabTest {
     fun openingPlanUsesWindowWidthAndSelectingAStepEntersManualMode() {
         start(LabOptions(preset = LabPreset.EIGHT))
         compose.onNodeWithText("Полный план").performScrollTo().performClick()
-        compose.onNodeWithTag("lab-plan").assertIsDisplayed()
+        compose.onNodeWithTag("preparation-plan").assertIsDisplayed()
         compose.waitUntil(5_000) { state.modalPlan == (width < 780) }
-        compose.onNodeWithTag("lab-step-2").performScrollTo().performClick()
+        compose.onNodeWithTag("preparation-step-2").performScrollTo().performClick()
         assertEquals(PlaybackMode.MANUAL, state.mode)
         assertEquals(2, state.index)
         focus(state.recipe.ingredients[2].id)
-        compose.onNodeWithTag("lab-plan").assertDoesNotExist()
+        compose.onNodeWithTag("preparation-plan").assertDoesNotExist()
     }
 
     @Test
     fun diagnosticFrameSurvivesRotationAndThemeChange() {
         start(LabOptions(preset = LabPreset.EIGHT), frame = 0)
         compose.onNodeWithTag("lab-frame").performScrollTo().performSemanticsAction(SemanticsActions.SetProgress) { it(2_710f) }
-        assertEquals(2_710L, state.elapsedMillis)
+        compose.onNodeWithText("Кадр 2710 мс").assertExists()
         activity.onActivity { it.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE }
         compose.waitUntil(10_000) { orientation == Configuration.ORIENTATION_LANDSCAPE }
         val lastIngredient = compose.onNodeWithTag("shelf-${state.recipe.ingredients.last().id}").assertIsDisplayed()
@@ -129,10 +129,10 @@ internal class PreparationLabTest {
             lastIngredient.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
             assertEquals(1, layouts.single().lineCount)
         }
-        compose.onNodeWithText("Светлая тема").performScrollTo().performClick()
+        compose.onNodeWithText("Светлая тема").assertIsDisplayed().performClick()
         compose.onNodeWithTag("lab-frame").performScrollTo().assertIsDisplayed()
-        assertTrue(state.diagnostic)
-        assertEquals(2_710L, state.elapsedMillis)
+        assertTrue(state.paused)
+        compose.onNodeWithText("Кадр 2710 мс").assertExists()
         assertEquals(0, state.index)
     }
 
@@ -179,7 +179,7 @@ internal class PreparationLabTest {
         if (width < 780) {
             compose.onNodeWithText("Полный план").performScrollTo().performClick()
             compose.waitUntil(5_000) { detector.activeListeners == 0 }
-            compose.onNodeWithTag("lab-step-2").performScrollTo().performClick()
+            compose.onNodeWithTag("preparation-step-2").performScrollTo().performClick()
             elapse(SceneTiming.SHAKE_UNCAP)
             compose.waitUntil(5_000) { detector.activeListeners == 1 }
         }
