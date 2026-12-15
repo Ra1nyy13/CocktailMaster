@@ -40,6 +40,7 @@ internal data class AdditionFrame(
     val target: ScenePoint,
     val transfer: Float,
     val opacity: Float,
+    val shelfReleased: Boolean,
 )
 
 /** Струя пересекает отверстие, затем достигает текущей поверхности или внутреннего дна. */
@@ -51,13 +52,12 @@ internal data class PourTrajectory(
 
 /** Вычисляет перемещение и контакт независимо от Compose и частоты кадров. */
 internal object ActionAnimator {
-    /** Строит кадр из опор инструмента, ёмкости и исходного положения порции. */
+    /** Строит кадр из опор инструмента, отверстия ёмкости и места осевшей порции. */
     fun addition(
         tool: AdditionTool,
         elapsed: Long,
         vessel: WorkbenchVessel,
         slot: Int,
-        origin: ScenePoint,
     ): AdditionFrame {
         val time = elapsed.coerceIn(0L, SceneTiming.TOTAL)
         val start = SceneTiming.READ + SceneTiming.APPROACH
@@ -79,7 +79,7 @@ internal object ActionAnimator {
         val active = phase == AdditionPhase.APPROACH || phase == AdditionPhase.TRANSFER || phase == AdditionPhase.RETREAT
         val opacity =
             when (phase) {
-                AdditionPhase.APPROACH -> ease((advance * 4f).coerceAtMost(1f))
+                AdditionPhase.APPROACH -> ease(if (tool == AdditionTool.DIRECT) advance else (advance * 4f).coerceAtMost(1f))
                 AdditionPhase.RETREAT -> 1f - ease(retreat)
                 AdditionPhase.TRANSFER -> 1f
                 else -> 0f
@@ -87,7 +87,7 @@ internal object ActionAnimator {
         val copy =
             if (tool == AdditionTool.DIRECT) {
                 when (phase) {
-                    AdditionPhase.APPROACH -> liftFromCounter(origin, above, vessel, advance)
+                    AdditionPhase.APPROACH -> above
                     AdditionPhase.TRANSFER ->
                         if (transfer < 0.40f) {
                             lerp(above, ScenePoint(above.x, vessel.opening.y), ease(transfer / 0.40f))
@@ -111,23 +111,8 @@ internal object ActionAnimator {
             } else {
                 null
             }
-        return AdditionFrame(phase, toolPose, copy, target, transfer, opacity)
-    }
-
-    private fun liftFromCounter(
-        origin: ScenePoint,
-        above: ScenePoint,
-        vessel: WorkbenchVessel,
-        progress: Float,
-    ): ScenePoint {
-        val side = if (origin.x <= above.x) vessel.rimLeft.x - 16f else vessel.rimRight.x + 16f
-        val outside = ScenePoint(side, origin.y)
-        val up = ScenePoint(side, above.y)
-        return when {
-            progress < 0.25f -> lerp(origin, outside, ease(progress / 0.25f))
-            progress < 0.72f -> lerp(outside, up, ease((progress - 0.25f) / 0.47f))
-            else -> lerp(up, above, ease((progress - 0.72f) / 0.28f))
-        }
+        val shelfReleaseTime = if (tool == AdditionTool.DIRECT) SceneTiming.TOTAL else end
+        return AdditionFrame(phase, toolPose, copy, target, transfer, opacity, time >= shelfReleaseTime)
     }
 
     private fun pouringTool(

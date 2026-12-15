@@ -71,7 +71,6 @@ internal class WorkbenchGeometryTest {
                         SceneTiming.READ + SceneTiming.APPROACH + 200,
                         glass,
                         0,
-                        ScenePoint(110f, 202f),
                     ).toolPose,
             )
         val empty = ActionAnimator.pour(tool, glass, 0f)
@@ -108,6 +107,24 @@ internal class WorkbenchGeometryTest {
         assertEquals(0.125f, builder.at(2).liquidFraction(0.5f))
         assertEquals(0.25f, builder.at(3).liquidFraction(1f))
         assertEquals(0.25f, builder.at(4).liquidFraction(0f))
+    }
+
+    @Test
+    fun stirSurfaceBendsAroundTheBowlWithTheHandleAboveTheDrink() {
+        val vessel = WorkbenchVessel(false)
+        val level = vessel.surface(0.65f)
+        val flat = vessel.liquidSurface(level, 0f)
+        val falling = vessel.liquidSurface(level, 1f)
+        val rising = vessel.liquidSurface(level, -1f)
+        assertEquals(flat.left, falling.left)
+        assertEquals(flat.right, rising.right)
+        assertEquals(level, flat.control.y)
+        assertTrue(rising.control.y < level && falling.control.y > level)
+        val spoon = ActionAnimator.stir(480L, vessel)
+        val handle = spoon.place(spoon.geometry.anchor("handle_top"))
+        val bowl = spoon.place(spoon.geometry.anchor("bowl_center"))
+        assertTrue(handle.y < rising.control.y)
+        assertTrue(bowl.y > falling.control.y && bowl.y < flat.bottom)
     }
 
     private fun row(

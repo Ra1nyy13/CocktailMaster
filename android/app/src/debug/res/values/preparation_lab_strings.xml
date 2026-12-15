@@ -23,6 +23,7 @@
     <string name="lab_structured_shake">Структурированный план · SHAKE</string>
     <string name="lab_structured_stir">Структурированный план · STIR</string>
     <string name="lab_eight">Восемь ингредиентов</string>
+    <string name="lab_long_counter">Двенадцать ингредиентов</string>
     <string name="lab_demo">Отдельное действие</string>
     <string name="lab_add">Добавление</string>
     <string name="lab_squeeze">Выжимание</string>

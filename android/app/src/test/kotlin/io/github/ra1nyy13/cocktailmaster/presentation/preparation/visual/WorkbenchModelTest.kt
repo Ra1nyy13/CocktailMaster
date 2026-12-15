@@ -136,6 +136,41 @@ internal class WorkbenchModelTest {
     }
 
     @Test
+    fun crushedHerbsUseDryFragmentsWithoutChangingFill() {
+        val mint = row("Мята", MeasurementUnit.PCS, 1)
+        val water = row("Вода", MeasurementUnit.ML, 2)
+        val honey = row("Мёд", MeasurementUnit.G, 3)
+        val plan =
+            listOf(
+                step(water, IngredientAction.ADD),
+                step(mint, IngredientAction.MUDDLE),
+                step(mint, IngredientAction.ADD),
+                step(honey, IngredientAction.MUDDLE),
+                step(honey, IngredientAction.ADD),
+            )
+        val sequence = SceneStateBuilder(listOf(mint, water, honey), plan, IngredientVisualRegistry())
+        val transfer = sequence.at(2)
+        val fragments = assertNotNull(transfer.addition)
+        assertEquals(PreparedForm.CRUSHED, fragments.prepared)
+        assertEquals(AdditionTool.SPOON, fragments.addition.tool)
+        assertEquals(VisualForm.GRANULAR, fragments.addition.contents)
+        assertFalse(fragments.addition.contents.fillsVessel)
+        assertEquals(transfer.liquidFraction(0f), transfer.liquidFraction(1f))
+        assertEquals(transfer.liquidFraction(0f), sequence.at(3).liquidFraction(0f))
+        assertEquals(fragments, sequence.at(3).portions.last())
+        assertEquals(
+            VisualForm.VISCOUS,
+            sequence
+                .at(4)
+                .addition
+                ?.addition
+                ?.contents,
+        )
+        assertTrue(sequence.at(4).liquidFraction(1f) > sequence.at(4).liquidFraction(0f))
+        assertEquals(VisualForm.LIQUID, AdditionVisualResolver.resolve(water.quantity, VisualForm.LIQUID, PreparedForm.CRUSHED).contents)
+    }
+
+    @Test
     fun rewindRestoresSlotsAndPortionsAcrossMixing() {
         val lime = row("Лайм", MeasurementUnit.PCS, 1)
         val gin = row("Джин", MeasurementUnit.ML, 2)
@@ -167,7 +202,7 @@ internal class WorkbenchModelTest {
             val limit = if (shaker) vessel.opening.y - 6f else vessel.transform.visibleBounds().top
             for (tool in listOf(AdditionTool.JIGGER, AdditionTool.SPOON)) {
                 for (time in SceneTiming.READ until SceneTiming.TOTAL - SceneTiming.HOLD step 23) {
-                    val frame = ActionAnimator.addition(tool, time, vessel, 0, ScenePoint(42f, 200f))
+                    val frame = ActionAnimator.addition(tool, time, vessel, 0)
                     val instrument = assertNotNull(frame.toolPose)
                     val bounds = instrument.visibleBounds()
                     assertTrue(bounds.top >= 3.99f, "$tool $time above the scene")
@@ -189,15 +224,20 @@ internal class WorkbenchModelTest {
     @Test
     fun directCopyDescendsThroughOpeningAndLandsAtItsPersistentPosition() {
         val vessel = WorkbenchVessel(false)
-        val origin = ScenePoint(140f, 194f)
 
-        fun frame(elapsed: Long) = ActionAnimator.addition(AdditionTool.DIRECT, elapsed, vessel, 5, origin)
+        fun frame(elapsed: Long) = ActionAnimator.addition(AdditionTool.DIRECT, elapsed, vessel, 5)
         val start = SceneTiming.READ + SceneTiming.APPROACH
         val end = start + SceneTiming.TRANSFER
         assertEquals(AdditionPhase.READ, frame(SceneTiming.READ - 1).phase)
         assertEquals(AdditionPhase.APPROACH, frame(SceneTiming.READ).phase)
-        assertEquals(origin, frame(SceneTiming.READ).copy)
+        val entrance = assertNotNull(frame(SceneTiming.READ).copy)
+        assertEquals(vessel.opening.x, entrance.x)
+        assertTrue(entrance.y < vessel.opening.y && entrance.y > 0f)
+        assertEquals(0f, frame(SceneTiming.READ).opacity)
+        assertEquals(entrance, frame(SceneTiming.READ + SceneTiming.APPROACH / 2).copy)
+        assertTrue(frame(SceneTiming.READ + SceneTiming.APPROACH / 2).opacity in 0.01f..0.99f)
         assertEquals(AdditionPhase.TRANSFER, frame(start).phase)
+        assertEquals(entrance, frame(start).copy)
         val crossing = assertNotNull(frame(start + SceneTiming.TRANSFER * 2 / 5).copy)
         assertEquals(vessel.opening, crossing)
         assertTrue(assertNotNull(frame(end - 1).copy).y > crossing.y)
@@ -205,6 +245,33 @@ internal class WorkbenchModelTest {
         assertEquals(null, frame(end).copy)
         assertEquals(1f, frame(end).transfer)
         assertEquals(AdditionPhase.HOLD, frame(end + SceneTiming.RETREAT).phase)
+    }
+
+    @Test
+    fun directPortionSettlesBeforeSourceDisappearsAndRewindNeverDuplicatesIt() {
+        val mint = row("Мята", MeasurementUnit.PCS, 1)
+        val gin = row("Джин", MeasurementUnit.ML, 2)
+        val sequence =
+            SceneStateBuilder(
+                listOf(mint, gin),
+                listOf(step(mint, IngredientAction.ADD), step(gin, IngredientAction.ADD)),
+                IngredientVisualRegistry(),
+            )
+        val vessel = WorkbenchVessel(false)
+        val scene = sequence.at(0)
+        val source = scene.shelf.first()
+
+        fun frame(time: Long) = ActionAnimator.addition(AdditionTool.DIRECT, time, vessel, source.index)
+        val transferEnd = SceneTiming.READ + SceneTiming.APPROACH + SceneTiming.TRANSFER
+        assertTrue(scene.deposited(frame(transferEnd - 1)).isEmpty())
+        val settled = scene.deposited(frame(transferEnd))
+        assertEquals(1, settled.size)
+        assertEquals(ShelfStatus.READY, source.shelfStatus(scene.shelfPortions(frame(SceneTiming.TOTAL - 1))))
+        assertEquals(settled, scene.deposited(frame(SceneTiming.TOTAL)))
+        assertEquals(ShelfStatus.CONSUMED, source.shelfStatus(scene.shelfPortions(frame(SceneTiming.TOTAL))))
+        assertEquals(settled, sequence.at(1).portions)
+        assertTrue(sequence.at(0).deposited(frame(0)).isEmpty())
+        assertEquals(settled, sequence.at(0).deposited(frame(transferEnd)))
     }
 
     @Test

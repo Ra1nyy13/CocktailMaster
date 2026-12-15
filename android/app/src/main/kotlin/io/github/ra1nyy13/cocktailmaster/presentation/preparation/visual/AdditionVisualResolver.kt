@@ -39,7 +39,7 @@ internal object AdditionVisualResolver {
         return when (prepared) {
             PreparedForm.JUICE -> AdditionVisual(AdditionTool.JIGGER, VisualForm.LIQUID, consume)
             PreparedForm.CUT -> AdditionVisual(AdditionTool.DIRECT, VisualForm.SOLID, consume)
-            PreparedForm.CRUSHED -> AdditionVisual(AdditionTool.SPOON, VisualForm.VISCOUS, consume)
+            PreparedForm.CRUSHED -> AdditionVisual(AdditionTool.SPOON, if (form.fillsVessel) form else VisualForm.GRANULAR, consume)
             null -> {
                 val contents =
                     measure.contents ?: when {

@@ -5,7 +5,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -115,7 +117,9 @@ internal fun DrawScope.drawWorkbenchActions(
         if (copy != null || pour != null || stir != null || muddle != null) {
             clipInScene(pose, art.path(vessel.openingMask)) {
                 if (copy != null && current != null && frame.addition?.phase == AdditionPhase.TRANSFER) {
-                    drawPortion(current, ingredients, copy)
+                    clipRect(top = vessel.opening.y, right = WorkbenchLayout.WIDTH, bottom = WorkbenchLayout.WORK_BOTTOM) {
+                        drawPortion(current, ingredients, copy)
+                    }
                 }
                 if (pour != null && current != null) {
                     drawFlow(current, frame.addition.transfer, pour, inside = true)
@@ -128,15 +132,15 @@ internal fun DrawScope.drawWorkbenchActions(
         if (assembly.cap.opacity > 0f) drawLayer(art, R.drawable.art_prep_shaker_cap, assembly.cap.pose, assembly.cap.opacity)
     } else {
         drawLayer(art, R.drawable.art_prep_glass_back, pose)
-        val mask = art.path(vessel.contentMask)
-        clipInScene(pose, mask) {
-            if (fill > 0f) {
-                val colorSource =
-                    current?.takeIf { it.addition.contents.fillsVessel && (frame.addition?.transfer ?: 0f) > 0.12f }
-                        ?: frame.deposited.lastOrNull { it.addition.contents.fillsVessel }
-                val liquidColor = Color(colorSource?.ingredient?.visual?.argb ?: 0xFFA6ADCD)
-                drawLiquid(vessel, surface, liquidColor, agitation)
-            }
+        val mask = pose.scenePath(art.path(vessel.contentMask))
+        val colorSource =
+            current?.takeIf { it.addition.contents.fillsVessel && (frame.addition?.transfer ?: 0f) > 0.12f }
+                ?: frame.deposited.lastOrNull { it.addition.contents.fillsVessel }
+        val liquidColor = Color(colorSource?.ingredient?.visual?.argb ?: 0xFFA6ADCD)
+        val liquid = if (fill > 0f) vessel.liquidSurface(surface, agitation) else null
+        val liquidPath = liquid?.path()
+        clipPath(mask) {
+            if (liquid != null && liquidPath != null) drawLiquid(vessel, liquid, liquidPath, liquidColor)
             frame.deposited.filterNot { it.addition.contents.fillsVessel }.forEach { portion ->
                 val rest = vessel.restingPortion(portion.ingredient.index)
                 val point = rest + ScenePoint(agitation * 3f, 0f)
@@ -149,22 +153,36 @@ internal fun DrawScope.drawWorkbenchActions(
                 drawPortion(portion, ingredients, point, form = form)
             }
             if (copy != null && current != null && frame.addition?.phase == AdditionPhase.TRANSFER) {
-                drawPortion(current, ingredients, copy)
+                clipRect(top = vessel.opening.y, right = WorkbenchLayout.WIDTH, bottom = WorkbenchLayout.WORK_BOTTOM) {
+                    drawPortion(current, ingredients, copy)
+                }
             }
             if (pour != null && current != null) {
                 drawFlow(current, frame.addition.transfer, pour, inside = true)
             }
-            if (stir != null) drawLayer(art, R.drawable.art_prep_bar_spoon, stir)
+            if (stir != null) {
+                drawLayer(art, R.drawable.art_prep_bar_spoon, stir)
+                if (liquidPath != null) {
+                    clipPath(liquidPath) {
+                        drawLayer(art, R.drawable.art_prep_bar_spoon, stir, 0.45f, ColorFilter.tint(liquidColor))
+                    }
+                }
+            }
             if (muddle != null) drawLayer(art, R.drawable.art_prep_muddler, muddle)
         }
         drawLayer(art, R.drawable.art_prep_glass_front, pose)
         drawLayer(art, R.drawable.art_prep_glass_highlights, pose)
+        if (stir != null) {
+            clipRect(right = WorkbenchLayout.WIDTH, bottom = vessel.opening.y) {
+                clipPath(mask, ClipOp.Difference) { drawLayer(art, R.drawable.art_prep_bar_spoon, stir) }
+            }
+        }
     }
-    if (stir != null) {
-        clipRect(bottom = vessel.opening.y) { drawLayer(art, R.drawable.art_prep_bar_spoon, stir) }
+    if (stir != null && vessel.shaker) {
+        clipRect(right = WorkbenchLayout.WIDTH, bottom = vessel.opening.y) { drawLayer(art, R.drawable.art_prep_bar_spoon, stir) }
     }
     if (muddle != null) {
-        clipRect(bottom = vessel.opening.y) { drawLayer(art, R.drawable.art_prep_muddler, muddle) }
+        clipRect(right = WorkbenchLayout.WIDTH, bottom = vessel.opening.y) { drawLayer(art, R.drawable.art_prep_muddler, muddle) }
     }
 
     if (current != null && frame.addition != null) {
@@ -175,10 +193,8 @@ internal fun DrawScope.drawWorkbenchActions(
         ) {
             drawScoop(
                 art,
-                current.addition.tool,
+                current,
                 tool,
-                Color(current.ingredient.visual.argb),
-                current.addition.contents,
                 frame.addition,
             )
         }
@@ -186,7 +202,7 @@ internal fun DrawScope.drawWorkbenchActions(
             if (frame.addition.phase == AdditionPhase.APPROACH) {
                 drawPortion(current, ingredients, copy, frame.addition.opacity)
             } else {
-                clipRect(bottom = vessel.opening.y) { drawPortion(current, ingredients, copy) }
+                clipRect(right = WorkbenchLayout.WIDTH, bottom = vessel.opening.y) { drawPortion(current, ingredients, copy) }
             }
         }
     }
@@ -199,7 +215,8 @@ private fun DrawScope.drawLayer(
     @DrawableRes layer: Int,
     pose: SceneTransform,
     alpha: Float = 1f,
-) = drawAsset(art.painters.getValue(layer), pose, alpha)
+    colorFilter: ColorFilter? = null,
+) = drawAsset(art.painters.getValue(layer), pose, alpha, colorFilter)
 
 private fun DrawScope.drawVesselShadow(
     vessel: WorkbenchVessel,
@@ -215,35 +232,36 @@ private fun DrawScope.clipInScene(
     pose: SceneTransform,
     localPath: Path,
     block: DrawScope.() -> Unit,
-) {
-    val path =
-        Path().apply {
-            addPath(localPath)
-            transform(pose.canvasMatrix())
-        }
-    clipPath(path) { block() }
-}
+) = clipPath(pose.scenePath(localPath)) { block() }
+
+private fun SceneTransform.scenePath(localPath: Path) =
+    Path().apply {
+        addPath(localPath)
+        transform(canvasMatrix())
+    }
+
+private fun LiquidSurface.path() =
+    Path().apply {
+        moveTo(left.x, left.y)
+        quadraticTo(control.x, control.y, right.x, right.y)
+        lineTo(right.x, bottom)
+        lineTo(left.x, bottom)
+        close()
+    }
 
 private fun DrawScope.drawLiquid(
     vessel: WorkbenchVessel,
-    surface: Float,
+    surface: LiquidSurface,
+    path: Path,
     color: Color,
-    agitation: Float,
 ) {
-    val left = vessel.rimLeft.x - 6f
-    val right = vessel.rimRight.x + 6f
-    val base = vessel.transform.targetAnchor.y
-    val liquid =
-        Path().apply {
-            moveTo(left, surface)
-            quadraticTo(vessel.opening.x, surface + agitation * 7f, right, surface)
-            lineTo(right, base)
-            lineTo(left, base)
-            close()
-        }
-    drawPath(liquid, color.copy(alpha = 0.68f))
-    val thickness = (vessel.floor.y - surface).coerceIn(1f, 6f)
-    drawOval(color.copy(alpha = 0.42f), Offset(left, surface - thickness / 2f), Size(right - left, thickness))
+    drawPath(path, color.copy(alpha = 0.68f))
+    val thickness = (vessel.floor.y - surface.left.y).coerceIn(1f, 6f)
+    drawOval(
+        color.copy(alpha = 0.42f),
+        Offset(surface.left.x, (surface.left.y + surface.control.y) / 2f - thickness / 2f),
+        Size(surface.right.x - surface.left.x, thickness),
+    )
 }
 
 private fun DrawScope.drawFlow(
@@ -258,7 +276,14 @@ private fun DrawScope.drawFlow(
         for (i in 0..7) {
             val t = (progress * 6f + i / 8f) % 1f
             val point = ActionAnimator.particle(trajectory.lip, trajectory.contact, t, (i - 3.5f) * 1.3f)
-            if ((point.y >= trajectory.opening.y) == inside) drawCircle(color.copy(alpha = opacity), 1.2f + i % 3 * 0.45f, point.offset())
+            if ((point.y >= trajectory.opening.y) == inside) {
+                val radius = 1.2f + i % 3 * 0.45f
+                if (portion.prepared == PreparedForm.CRUSHED) {
+                    drawFragment(color.copy(alpha = opacity), point.offset(), radius, i)
+                } else {
+                    drawCircle(color.copy(alpha = opacity), radius, point.offset())
+                }
+            }
         }
         return
     }
@@ -279,13 +304,13 @@ private fun DrawScope.drawFlow(
 
 private fun DrawScope.drawScoop(
     art: WorkbenchArt,
-    tool: AdditionTool,
+    portion: DepositedPortion,
     pose: SceneTransform,
-    color: Color,
-    form: VisualForm,
     frame: AdditionFrame,
 ) {
-    val jigger = tool == AdditionTool.JIGGER
+    val color = Color(portion.ingredient.visual.argb)
+    val form = portion.addition.contents
+    val jigger = portion.addition.tool == AdditionTool.JIGGER
     val before = if (jigger) R.drawable.art_prep_jigger_back else R.drawable.art_prep_teaspoon_back
     val after = if (jigger) R.drawable.art_prep_jigger_front else R.drawable.art_prep_teaspoon_front
     val mask = if (jigger) "Jigger_ContentMask" else "Teaspoon_ContentMask"
@@ -306,11 +331,13 @@ private fun DrawScope.drawScoop(
                 } else {
                     val spread = if (jigger) 25f else 13f
                     repeat((8f * remaining).toInt().coerceAtLeast(1)) { index ->
-                        drawCircle(
-                            color.copy(alpha = frame.opacity),
-                            if (jigger) 5f else 4f,
-                            center + Offset((index % 4 - 1.5f) * spread, index / 4 * 13f),
-                        )
+                        val point = center + Offset((index % 4 - 1.5f) * spread, index / 4 * 13f)
+                        val paint = color.copy(alpha = frame.opacity)
+                        if (portion.prepared == PreparedForm.CRUSHED) {
+                            drawFragment(paint, point, 6f, index)
+                        } else {
+                            drawCircle(paint, if (jigger) 5f else 4f, point)
+                        }
                     }
                 }
             }
@@ -331,13 +358,41 @@ private fun DrawScope.drawPortion(
     when {
         model == WorkbenchIngredientArt.LIME_WEDGE -> drawIngredient(ingredients.getValue(model), model, center, 16f, alpha)
         form == PreparedForm.CUT -> drawPieces(center, color, 1f)
-        form == PreparedForm.CRUSHED -> drawOval(color, center.offset() - Offset(8f, 2f), Size(16f, 5f))
+        form == PreparedForm.CRUSHED -> drawFragments(center, color)
         portion.addition.contents == VisualForm.GRANULAR ->
             for (index in 0..6) {
                 drawCircle(color, 1.25f, center.offset() + Offset((index % 4 - 1.5f) * 2.4f, index / 4 * 2.2f - 1f))
             }
         else -> drawIngredient(ingredients.getValue(model), model, center, 16f, alpha)
     }
+}
+
+private fun DrawScope.drawFragments(
+    center: ScenePoint,
+    color: Color,
+) {
+    repeat(8) { index ->
+        val point = center.offset() + Offset((index % 4 - 1.5f) * 3.5f, (index / 4 - 0.5f) * 2.4f)
+        drawFragment(color, point, 1.4f + index % 3 * 0.3f, index)
+    }
+}
+
+private fun DrawScope.drawFragment(
+    color: Color,
+    center: Offset,
+    radius: Float,
+    index: Int,
+) {
+    val slant = if (index % 2 == 0) 0.65f else -0.65f
+    val path =
+        Path().apply {
+            moveTo(center.x - radius, center.y + radius * slant)
+            lineTo(center.x - radius * 0.35f, center.y - radius)
+            lineTo(center.x + radius, center.y - radius * slant)
+            lineTo(center.x + radius * 0.4f, center.y + radius * 0.8f)
+            close()
+        }
+    drawPath(path, color.copy(alpha = color.alpha * if (index % 3 == 0) 0.74f else 1f))
 }
 
 private fun DrawScope.drawIngredient(
@@ -412,7 +467,7 @@ private fun DrawScope.drawTreatment(
                     if (progress < 0.75f) {
                         drawIngredient(painter, item.visual.art, contact - ScenePoint(0f, 4f), 18f)
                     } else {
-                        drawPieces(contact, color, progress)
+                        drawFragments(contact, color)
                     }
                 }
                 val tool = if (progress < 1f) muddlerAt(contact, motion) else null

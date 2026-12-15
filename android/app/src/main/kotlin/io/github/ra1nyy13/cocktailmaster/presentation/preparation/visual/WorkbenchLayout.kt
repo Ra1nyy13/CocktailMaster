@@ -93,7 +93,7 @@ internal class WorkbenchLayout(
         const val WORK_BOTTOM = 172f
         private const val FIRST_SUPPORT = 212f
         private const val ROW_PITCH = 56f
-        private const val LABEL_SPACE = 20f
+        private const val LABEL_SPACE = 23f
     }
 }
 

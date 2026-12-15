@@ -94,9 +94,13 @@ internal class SceneStateBuilder(
         }
 }
 
-/** Обновляет стойку при завершении переноса и удерживает единственную порцию в ёмкости. */
+/** Добавляет ровно одну порцию в момент завершения переноса. */
 internal fun SceneStep.deposited(frame: AdditionFrame?): List<DepositedPortion> =
     if (frame?.transfer == 1f && addition != null) portions + addition else portions
+
+/** Удерживает источник прямого добавления на стойке до конца демонстрации. */
+internal fun SceneStep.shelfPortions(frame: AdditionFrame?): List<DepositedPortion> =
+    if (frame?.shelfReleased == true && addition != null) portions + addition else portions
 
 /** Указывает, какие объекты остаются на полке после использования. */
 internal fun ShelfIngredient.shelfStatus(portions: List<DepositedPortion>): ShelfStatus =

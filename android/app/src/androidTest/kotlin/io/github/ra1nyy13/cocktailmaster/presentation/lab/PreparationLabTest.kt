@@ -10,6 +10,9 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
@@ -19,6 +22,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.test.core.app.ActivityScenario
@@ -110,12 +115,53 @@ internal class PreparationLabTest {
         assertEquals(2_710L, state.elapsedMillis)
         activity.onActivity { it.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE }
         compose.waitUntil(10_000) { orientation == Configuration.ORIENTATION_LANDSCAPE }
-        compose.onNodeWithTag("shelf-${state.recipe.ingredients.last().id}").assertIsDisplayed()
+        val lastIngredient = compose.onNodeWithTag("shelf-${state.recipe.ingredients.last().id}").assertIsDisplayed()
+        val sceneWidth =
+            with(compose.density) {
+                compose
+                    .onNodeWithTag("workbench")
+                    .fetchSemanticsNode()
+                    .size.width
+                    .toDp()
+            }
+        if (sceneWidth < 260.dp) {
+            val layouts = mutableListOf<TextLayoutResult>()
+            lastIngredient.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+            assertEquals(1, layouts.single().lineCount)
+        }
         compose.onNodeWithText("Светлая тема").performScrollTo().performClick()
         compose.onNodeWithTag("lab-frame").performScrollTo().assertIsDisplayed()
         assertTrue(state.diagnostic)
         assertEquals(2_710L, state.elapsedMillis)
         assertEquals(0, state.index)
+    }
+
+    @Test
+    fun directTransferRetainsSourceUntilTheLastFrameAndScrubsBack() {
+        start(LabOptions(preset = LabPreset.DEMO, ingredient = LabIngredient.MINT, measure = LabMeasure.PCS), frame = 3_540)
+        val source = compose.onNodeWithTag("shelf-${state.recipe.ingredients.first().id}")
+        val slider = compose.onNodeWithTag("lab-frame")
+        val active = SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Текущий ингредиент")
+        val added = SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Порция добавлена")
+        source.assert(active)
+        slider.performScrollTo().performSemanticsAction(SemanticsActions.SetProgress) { it(SceneTiming.TOTAL.toFloat()) }
+        source.assert(added)
+        slider.performSemanticsAction(SemanticsActions.SetProgress) { it(SceneTiming.READ.toFloat()) }
+        source.assert(active)
+        assertEquals(0, state.index)
+    }
+
+    @Test
+    fun longCounterKeepsAllTwelveRowsInTheSameScene() {
+        start(LabOptions(preset = LabPreset.LONG), frame = 0)
+        assertEquals(12, state.recipe.ingredients.size)
+        compose.onNodeWithTag("workbench").assertIsDisplayed()
+        compose.onNodeWithTag("shelf-${state.recipe.ingredients.last().id}").performScrollTo().assertIsDisplayed()
+        focus(
+            state.recipe.ingredients
+                .first()
+                .id,
+        )
     }
 
     @Test

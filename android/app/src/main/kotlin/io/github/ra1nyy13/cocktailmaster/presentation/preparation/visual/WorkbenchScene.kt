@@ -21,6 +21,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.Matrix
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipRect
@@ -35,6 +36,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import io.github.ra1nyy13.cocktailmaster.R
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.theme.LocalDarkTheme
 
@@ -50,12 +53,9 @@ internal fun WorkbenchScene(
 ) {
     val layout = remember(scene.shelf) { WorkbenchLayout(scene.shelf) }
     val vessel = remember(scene.shaker) { WorkbenchVessel(scene.shaker) }
-    val frame =
-        scene.addition?.let {
-            val position = layout.slots.getValue(it.ingredient.row.id).transform
-            ActionAnimator.addition(it.addition.tool, elapsed, vessel, it.ingredient.index, position.place(position.geometry.bounds.center))
-        }
+    val frame = scene.addition?.let { ActionAnimator.addition(it.addition.tool, elapsed, vessel, it.ingredient.index) }
     val deposited = scene.deposited(frame)
+    val shelfPortions = scene.shelfPortions(frame)
     val approvedArt = rememberWorkbenchArt(vessel)
     val motion by animateFloatAsState(shakeProgress, tween(225), label = "workbench-shake")
     val surfaces = MaterialTheme.colorScheme
@@ -78,6 +78,9 @@ internal fun WorkbenchScene(
             .background(surfaces.surfaceVariant),
     ) {
         val units = maxWidth / WorkbenchLayout.WIDTH
+        val narrow = maxWidth < 260.dp
+        val caption = MaterialTheme.typography.labelSmall
+        val labelStyle = if (narrow) caption.copy(fontSize = 11.sp, lineHeight = 14.sp) else caption
         Canvas(Modifier.matchParentSize().testTag("workbench")) {
             val fit = size.width / WorkbenchLayout.WIDTH
             scale(fit, fit, Offset.Zero) {
@@ -90,7 +93,7 @@ internal fun WorkbenchScene(
                     surfaces.primary,
                 )
                 scene.shelf.forEach { item ->
-                    val status = item.shelfStatus(deposited)
+                    val status = item.shelfStatus(shelfPortions)
                     if (status != ShelfStatus.CONSUMED) {
                         val slot = layout.slots.getValue(item.row.id)
                         val painter = painters.getValue(item.visual.art)
@@ -104,7 +107,7 @@ internal fun WorkbenchScene(
             key(item.row.id) {
                 val slot = layout.slots.getValue(item.row.id)
                 val focused = item == scene.focus
-                val status = item.shelfStatus(deposited)
+                val status = item.shelfStatus(shelfPortions)
                 val description =
                     stringResource(
                         when (status) {
@@ -124,9 +127,9 @@ internal fun WorkbenchScene(
                                 selected = focused
                                 stateDescription = description
                             },
-                    style = MaterialTheme.typography.labelSmall,
+                    style = labelStyle,
                     color = surfaces.onSurface,
-                    maxLines = 2,
+                    maxLines = if (narrow) 1 else 2,
                     overflow = TextOverflow.Ellipsis,
                     textAlign = TextAlign.Center,
                 )
@@ -141,7 +144,7 @@ private fun DrawScope.drawCounterSurface(
 ) {
     val size = Size(surface.geometry.width, surface.geometry.height)
     surface.strips.forEach { strip ->
-        clipRect(top = strip.top, bottom = strip.bottom) {
+        clipRect(top = strip.top, right = WorkbenchLayout.WIDTH, bottom = strip.bottom) {
             withTransform({
                 translate(top = strip.top - strip.sourceTop * strip.scaleY)
                 scale(surface.horizontalScale, strip.scaleY, Offset.Zero)
@@ -179,8 +182,9 @@ internal fun DrawScope.drawAsset(
     painter: Painter,
     transform: SceneTransform,
     alpha: Float = 1f,
+    colorFilter: ColorFilter? = null,
 ) = withAssetTransform(transform) {
-    with(painter) { draw(Size(transform.geometry.width, transform.geometry.height), alpha = alpha) }
+    with(painter) { draw(Size(transform.geometry.width, transform.geometry.height), alpha = alpha, colorFilter = colorFilter) }
 }
 
 /** Применяет ту же матрицу к рисунку, контуру маски и диагностике. */

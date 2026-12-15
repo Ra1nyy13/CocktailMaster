@@ -59,12 +59,32 @@ internal class WorkbenchVessel(
     /** Возвращает уровень жидкости. Нулевое заполнение соответствует внутреннему дну. */
     fun surface(fill: Float): Float = floor.y + (surfaceLimit - floor.y) * fill.coerceIn(0f, 1f)
 
+    /** Общая кривая для отрисовки напитка и отсечения тона погружённого инструмента. */
+    fun liquidSurface(
+        level: Float,
+        agitation: Float,
+    ): LiquidSurface =
+        LiquidSurface(
+            ScenePoint(rimLeft.x - 6f, level),
+            ScenePoint(opening.x, level + agitation * 7f),
+            ScenePoint(rimRight.x + 6f, level),
+            transform.targetAnchor.y,
+        )
+
     /** Размещает твёрдые порции внутри ёмкости в положениях, устойчивых к перемотке. */
     fun restingPortion(slot: Int): ScenePoint {
         val width = rimRight.x - rimLeft.x
         return ScenePoint(opening.x + (slot % 4 - 1.5f) * width * 0.13f, floor.y - 5f - ((slot / 4) % 3) * 5f)
     }
 }
+
+/** Граница напитка в координатах сцены с квадратичным изгибом от размешивания. */
+internal data class LiquidSurface(
+    val left: ScenePoint,
+    val control: ScenePoint,
+    val right: ScenePoint,
+    val bottom: Float,
+)
 
 /** Положение и видимость отдельной детали шейкера. */
 internal data class ShakerPart(

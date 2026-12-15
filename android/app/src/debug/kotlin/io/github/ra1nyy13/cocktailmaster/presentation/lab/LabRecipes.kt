@@ -25,6 +25,7 @@ internal enum class LabPreset(
     STRUCTURED_SHAKE(R.string.lab_structured_shake),
     STRUCTURED_STIR(R.string.lab_structured_stir),
     EIGHT(R.string.lab_eight),
+    LONG(R.string.lab_long_counter),
     DEMO(R.string.lab_demo),
 }
 
@@ -111,18 +112,9 @@ internal fun labRecipe(options: LabOptions): CocktailRecipe {
                     PreparationMethod.STIR,
                     PreparationPlan.SequentialPlan,
                 )
-            LabPreset.EIGHT ->
+            LabPreset.EIGHT, LabPreset.LONG ->
                 Triple(
-                    rows(
-                        LabIngredient.GIN to LabMeasure.ML,
-                        LabIngredient.SUGAR to LabMeasure.PINCH,
-                        LabIngredient.LIME to LabMeasure.PCS,
-                        LabIngredient.HONEY to LabMeasure.TSP,
-                        LabIngredient.RUM to LabMeasure.OZ,
-                        LabIngredient.MINT to LabMeasure.SPRIG,
-                        LabIngredient.ORANGE to LabMeasure.TEXT,
-                        LabIngredient.UNKNOWN to LabMeasure.UNKNOWN,
-                    ),
+                    counterRows(options.preset == LabPreset.LONG),
                     PreparationMethod.BUILD,
                     PreparationPlan.SequentialPlan,
                 )
@@ -139,6 +131,28 @@ internal fun labRecipe(options: LabOptions): CocktailRecipe {
         null,
         null,
     )
+}
+
+private fun counterRows(expanded: Boolean): List<RecipeIngredient> {
+    val pilot =
+        arrayOf(
+            LabIngredient.GIN to LabMeasure.ML,
+            LabIngredient.SUGAR to LabMeasure.PINCH,
+            LabIngredient.LIME to LabMeasure.PCS,
+            LabIngredient.HONEY to LabMeasure.TSP,
+            LabIngredient.RUM to LabMeasure.OZ,
+            LabIngredient.MINT to LabMeasure.SPRIG,
+            LabIngredient.ORANGE to LabMeasure.TEXT,
+            LabIngredient.UNKNOWN to LabMeasure.UNKNOWN,
+        )
+    val extra =
+        arrayOf(
+            LabIngredient.LEMON to LabMeasure.PCS,
+            LabIngredient.WATER to LabMeasure.ML,
+            LabIngredient.MINT to LabMeasure.SPRIG,
+            LabIngredient.RUM to LabMeasure.OZ,
+        )
+    return rows(*(if (expanded) pilot + extra else pilot))
 }
 
 private fun demo(options: LabOptions): Triple<List<RecipeIngredient>, PreparationMethod, PreparationPlan> {
