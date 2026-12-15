@@ -31,6 +31,36 @@ internal class WorkbenchGeometryTest {
     }
 
     @Test
+    fun shakerLayersCloseAtCommonOriginAndTiltTogether() {
+        val shaker = WorkbenchVessel(true)
+        val geometry = shaker.transform.geometry
+        assertEquals(ScenePoint(120f, 302f), geometry.anchor("base"))
+        assertEquals(ScenePoint(120f, 117f), geometry.anchor("lid_seat"))
+        assertEquals(ScenePoint(120f, 46f), geometry.anchor("cap_seat"))
+        assertTrue(shaker.rimLeft.x < shaker.opening.x && shaker.rimRight.x > shaker.opening.x)
+        val open = shaker.shakerAssembly(0f, 0f)
+        val closing = shaker.shakerAssembly(0.1f, 0f)
+        assertEquals(0f, open.lid.opacity)
+        assertEquals(0f, open.cap.opacity)
+        assertTrue(closing.lid.opacity > 0f)
+        assertEquals(0f, closing.cap.opacity)
+        for (angle in listOf(0f, -7f, 7f)) {
+            val closed = shaker.shakerAssembly(1f, angle)
+            for (part in listOf(closed.lid, closed.cap)) {
+                assertEquals(1f, part.opacity)
+                assertEquals(angle, part.pose.degrees)
+                for (corner in listOf(ScenePoint(0f, 0f), ScenePoint(240f, 316f))) {
+                    val expected = closed.body.place(corner)
+                    val actual = part.pose.place(corner)
+                    assertEquals(expected.x, actual.x, 0.0001f)
+                    assertEquals(expected.y, actual.y, 0.0001f)
+                }
+            }
+        }
+        assertEquals(open, shaker.shakerAssembly(0f, 0f))
+    }
+
+    @Test
     fun streamTouchesEmptyFloorAndThenRisesWithLiquidSurface() {
         val glass = WorkbenchVessel(false)
         val tool =

@@ -3,7 +3,6 @@ package io.github.ra1nyy13.cocktailmaster.presentation.preparation.visual
 import androidx.annotation.DrawableRes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -12,7 +11,6 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.clipRect
-import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.res.painterResource
@@ -22,8 +20,6 @@ import io.github.ra1nyy13.cocktailmaster.domain.model.preparation.MixingMethod
 import kotlin.math.PI
 import kotlin.math.sin
 
-private val Steel = Color(0xFF91A9AE)
-private val SteelEdge = Color(0xFFD4E5E3)
 private val Guide = Color(0xFF72DAD1)
 
 /** Кадр рабочей зоны с единым состоянием ёмкости и переноса. */
@@ -51,6 +47,9 @@ private val vectorLayers =
         R.drawable.art_prep_glass_back,
         R.drawable.art_prep_glass_front,
         R.drawable.art_prep_glass_highlights,
+        R.drawable.art_prep_shaker_body,
+        R.drawable.art_prep_shaker_lid,
+        R.drawable.art_prep_shaker_cap,
         R.drawable.art_prep_jigger_back,
         R.drawable.art_prep_jigger_front,
         R.drawable.art_prep_teaspoon_back,
@@ -83,7 +82,7 @@ internal fun DrawScope.drawWorkbenchActions(
     scene: SceneStep,
     frame: WorkbenchFrame,
     art: WorkbenchArt,
-    ingredients: Map<Int, Painter>,
+    ingredients: Map<WorkbenchIngredientArt, Painter>,
     accent: Color,
 ) {
     val vessel = frame.vessel
@@ -99,7 +98,7 @@ internal fun DrawScope.drawWorkbenchActions(
     val stir = if (scene.mixing == MixingMethod.STIR) ActionAnimator.stir(frame.elapsed, vessel) else null
     val muddle = if (scene.muddleInVessel) vesselMuddler(scene, frame) else null
     val copy = frame.addition?.copy
-    val focusPainter = scene.focus?.let { ingredients[it.index] }
+    val focusPainter = scene.focus?.let { ingredients[it.visual.art] }
     val mixing = scene.mixing != null
     val agitation =
         when (scene.mixing) {
@@ -107,11 +106,28 @@ internal fun DrawScope.drawWorkbenchActions(
             MixingMethod.SHAKE -> sin(frame.shakeProgress * 12f * PI.toFloat())
             null -> 0f
         }
-    val tilt = if (scene.mixing == MixingMethod.SHAKE && frame.lid >= 0.95f) agitation * 7f else 0f
+    val tilt = if (scene.mixing == MixingMethod.SHAKE && frame.lid >= 1f) agitation * 7f else 0f
 
     drawVesselShadow(vessel, if (mixing) accent else null)
-    rotate(tilt, pose.place(ScenePoint(180f, 170f)).offset()) {
-        drawVesselBack(vessel, art)
+    if (vessel.shaker) {
+        val assembly = vessel.shakerAssembly(frame.lid, tilt)
+        drawLayer(art, R.drawable.art_prep_shaker_body, assembly.body)
+        if (copy != null || pour != null || stir != null || muddle != null) {
+            clipInScene(pose, art.path(vessel.openingMask)) {
+                if (copy != null && current != null && frame.addition?.phase == AdditionPhase.TRANSFER) {
+                    drawPortion(current, ingredients, copy)
+                }
+                if (pour != null && current != null) {
+                    drawFlow(current, frame.addition.transfer, pour, inside = true)
+                }
+                if (stir != null) drawLayer(art, R.drawable.art_prep_bar_spoon, stir)
+                if (muddle != null) drawLayer(art, R.drawable.art_prep_muddler, muddle)
+            }
+        }
+        if (assembly.lid.opacity > 0f) drawLayer(art, R.drawable.art_prep_shaker_lid, assembly.lid.pose, assembly.lid.opacity)
+        if (assembly.cap.opacity > 0f) drawLayer(art, R.drawable.art_prep_shaker_cap, assembly.cap.pose, assembly.cap.opacity)
+    } else {
+        drawLayer(art, R.drawable.art_prep_glass_back, pose)
         val mask = art.path(vessel.contentMask)
         clipInScene(pose, mask) {
             if (fill > 0f) {
@@ -124,17 +140,16 @@ internal fun DrawScope.drawWorkbenchActions(
             frame.deposited.filterNot { it.addition.contents.fillsVessel }.forEach { portion ->
                 val rest = vessel.restingPortion(portion.ingredient.index)
                 val point = rest + ScenePoint(agitation * 3f, 0f)
-                val painter = ingredients[portion.ingredient.index]
                 val form =
                     if (scene.muddleInVessel && scene.focus == portion.ingredient && treatmentProgress(frame.elapsed) > 0.65f) {
                         PreparedForm.CRUSHED
                     } else {
                         portion.prepared
                     }
-                if (painter != null) drawPortion(portion, painter, point, form = form)
+                drawPortion(portion, ingredients, point, form = form)
             }
-            if (copy != null && current != null && focusPainter != null && frame.addition?.phase == AdditionPhase.TRANSFER) {
-                drawPortion(current, focusPainter, copy)
+            if (copy != null && current != null && frame.addition?.phase == AdditionPhase.TRANSFER) {
+                drawPortion(current, ingredients, copy)
             }
             if (pour != null && current != null) {
                 drawFlow(current, frame.addition.transfer, pour, inside = true)
@@ -142,7 +157,8 @@ internal fun DrawScope.drawWorkbenchActions(
             if (stir != null) drawLayer(art, R.drawable.art_prep_bar_spoon, stir)
             if (muddle != null) drawLayer(art, R.drawable.art_prep_muddler, muddle)
         }
-        drawVesselFront(vessel, art, if (mixing) accent else Steel, frame.lid)
+        drawLayer(art, R.drawable.art_prep_glass_front, pose)
+        drawLayer(art, R.drawable.art_prep_glass_highlights, pose)
     }
     if (stir != null) {
         clipRect(bottom = vessel.opening.y) { drawLayer(art, R.drawable.art_prep_bar_spoon, stir) }
@@ -166,15 +182,15 @@ internal fun DrawScope.drawWorkbenchActions(
                 frame.addition,
             )
         }
-        if (copy != null && focusPainter != null) {
+        if (copy != null) {
             if (frame.addition.phase == AdditionPhase.APPROACH) {
-                drawPortion(current, focusPainter, copy, frame.addition.opacity)
+                drawPortion(current, ingredients, copy, frame.addition.opacity)
             } else {
-                clipRect(bottom = vessel.opening.y) { drawPortion(current, focusPainter, copy) }
+                clipRect(bottom = vessel.opening.y) { drawPortion(current, ingredients, copy) }
             }
         }
     }
-    if (focusPainter != null) drawTreatment(scene, frame, art, focusPainter)
+    if (focusPainter != null) drawTreatment(scene, frame, art, focusPainter, ingredients)
     if (frame.showGeometry) drawGuides(art, frame, pour, stir ?: muddle)
 }
 
@@ -193,38 +209,6 @@ private fun DrawScope.drawVesselShadow(
     val width = (vessel.rimRight.x - vessel.rimLeft.x) * 1.04f
     if (accent != null) drawOval(accent.copy(alpha = 0.28f), base - Offset(width * 0.61f, 6f), Size(width * 1.22f, 12f))
     drawOval(Color.Black.copy(alpha = 0.20f), base - Offset(width / 2f, 4f), Size(width, 8f))
-}
-
-private fun DrawScope.drawVesselBack(
-    vessel: WorkbenchVessel,
-    art: WorkbenchArt,
-) {
-    if (vessel.shaker) {
-        withAssetTransform(vessel.transform) { drawPath(art.path(vessel.contentMask), Steel.copy(alpha = 0.23f)) }
-    } else {
-        drawLayer(art, R.drawable.art_prep_glass_back, vessel.transform)
-    }
-}
-
-private fun DrawScope.drawVesselFront(
-    vessel: WorkbenchVessel,
-    art: WorkbenchArt,
-    light: Color,
-    cap: Float,
-) {
-    if (vessel.shaker) {
-        withAssetTransform(vessel.transform) {
-            drawPath(art.path(vessel.contentMask), light.copy(alpha = 0.82f), style = Stroke(3.2f))
-            drawOval(light.copy(alpha = 0.78f), Offset(106f, 120f), Size(148f, 12f), style = Stroke(1.6f))
-            val y = 31f + 84f * cap.coerceIn(0f, 1f)
-            drawRoundRect(Steel, Offset(105f, y), Size(150f, 12f), CornerRadius(4f))
-            drawRoundRect(Steel, Offset(138f, y - 16f), Size(84f, 18f), CornerRadius(5f))
-            drawLine(SteelEdge, Offset(143f, y - 11f), Offset(217f, y - 11f), 1.4f)
-        }
-    } else {
-        drawLayer(art, R.drawable.art_prep_glass_front, vessel.transform)
-        drawLayer(art, R.drawable.art_prep_glass_highlights, vessel.transform)
-    }
 }
 
 private fun DrawScope.clipInScene(
@@ -337,32 +321,34 @@ private fun DrawScope.drawScoop(
 
 private fun DrawScope.drawPortion(
     portion: DepositedPortion,
-    painter: Painter,
+    ingredients: Map<WorkbenchIngredientArt, Painter>,
     center: ScenePoint,
     alpha: Float = 1f,
     form: PreparedForm? = portion.prepared,
 ) {
     val color = Color(portion.ingredient.visual.argb).copy(alpha = alpha)
+    val model = portion.ingredient.visual.preparedArt(form)
     when {
+        model == WorkbenchIngredientArt.LIME_WEDGE -> drawIngredient(ingredients.getValue(model), model, center, 16f, alpha)
         form == PreparedForm.CUT -> drawPieces(center, color, 1f)
         form == PreparedForm.CRUSHED -> drawOval(color, center.offset() - Offset(8f, 2f), Size(16f, 5f))
         portion.addition.contents == VisualForm.GRANULAR ->
             for (index in 0..6) {
                 drawCircle(color, 1.25f, center.offset() + Offset((index % 4 - 1.5f) * 2.4f, index / 4 * 2.2f - 1f))
             }
-        else -> drawIngredient(painter, portion.ingredient, center, 16f, alpha)
+        else -> drawIngredient(ingredients.getValue(model), model, center, 16f, alpha)
     }
 }
 
 private fun DrawScope.drawIngredient(
     painter: Painter,
-    item: ShelfIngredient,
+    item: WorkbenchIngredientArt,
     center: ScenePoint,
     size: Float,
     alpha: Float = 1f,
     rotation: Float = 0f,
 ) {
-    val model = item.visual.art.geometry
+    val model = item.geometry
     drawAsset(
         painter,
         SceneTransform(model, model.bounds.center, center, size / maxOf(model.bounds.width, model.bounds.height), rotation),
@@ -406,6 +392,7 @@ private fun DrawScope.drawTreatment(
     frame: WorkbenchFrame,
     art: WorkbenchArt,
     painter: Painter,
+    ingredients: Map<WorkbenchIngredientArt, Painter>,
 ) {
     val elapsed = frame.elapsed
     if (elapsed < SceneTiming.READ) return
@@ -415,7 +402,7 @@ private fun DrawScope.drawTreatment(
     val motion = ActionAnimator.pulse(elapsed, 2)
     when (scene.action) {
         IngredientAction.SQUEEZE -> drawSqueeze(art, item, painter, color, progress, motion)
-        IngredientAction.SLICE -> drawSlice(art, item, painter, color, progress, motion, frame.showGeometry)
+        IngredientAction.SLICE -> drawSlice(art, item, ingredients, color, progress, motion, frame.showGeometry)
         IngredientAction.MUDDLE ->
             if (!scene.muddleInVessel) {
                 val bowl = treatmentBowl()
@@ -423,7 +410,7 @@ private fun DrawScope.drawTreatment(
                 drawLayer(art, R.drawable.art_prep_bowl_back, bowl)
                 clipInScene(bowl, art.path(bowl.geometry.mask("Bowl_ContentMask"))) {
                     if (progress < 0.75f) {
-                        drawIngredient(painter, item, contact - ScenePoint(0f, 4f), 18f)
+                        drawIngredient(painter, item.visual.art, contact - ScenePoint(0f, 4f), 18f)
                     } else {
                         drawPieces(contact, color, progress)
                     }
@@ -465,7 +452,7 @@ private fun DrawScope.drawSqueeze(
         if (width > 0f) drawOval(color.copy(alpha = 0.77f), end.offset() - Offset(width / 2f, 12f), Size(width, 15f))
     }
     if (progress < 1f) {
-        drawIngredient(painter, item, fruit, 33f * (1f - motion * 0.16f), rotation = -18f + motion * 22f)
+        drawIngredient(painter, item.visual.art, fruit, 33f * (1f - motion * 0.16f), rotation = -18f + motion * 22f)
         repeat(4) { i ->
             val t = (progress * 5f + i / 4f) % 1f
             val point = ActionAnimator.particle(dropStart, end, t, (i - 1.5f) * 2.8f)
@@ -484,7 +471,7 @@ private fun DrawScope.drawSqueeze(
 private fun DrawScope.drawSlice(
     art: WorkbenchArt,
     item: ShelfIngredient,
-    painter: Painter,
+    ingredients: Map<WorkbenchIngredientArt, Painter>,
     color: Color,
     progress: Float,
     motion: Float,
@@ -494,8 +481,14 @@ private fun DrawScope.drawSlice(
     val work = SceneTransform(board, board.anchor("base"), ScenePoint(64f, WorkbenchLayout.WORK_BOTTOM - 8f), 0.31f)
     val cut = work.place(board.anchor("work_center"))
     drawLayer(art, R.drawable.art_prep_cutting_board, work)
+    val cutModel = item.visual.preparedArt(PreparedForm.CUT)
     if (progress < 0.5f) {
-        drawIngredient(painter, item, cut, 24f)
+        drawIngredient(ingredients.getValue(item.visual.art), item.visual.art, cut, 24f)
+    } else if (cutModel == WorkbenchIngredientArt.LIME_WEDGE) {
+        val wedge = ingredients.getValue(cutModel)
+        val spread = 4f + 8f * progress
+        drawIngredient(wedge, cutModel, cut + ScenePoint(-spread, 0f), 17f, rotation = -19f)
+        drawIngredient(wedge, cutModel, cut + ScenePoint(spread, 3f), 17f, rotation = 14f)
     } else {
         drawPieces(cut, color, progress)
     }

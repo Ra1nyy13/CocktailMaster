@@ -10,24 +10,79 @@ internal data class CounterSlot(
     val contact get() = transform.place(transform.geometry.anchor("base"))
 }
 
+/** Полоса ресурса, переводящая исходную высоту в адаптивную высоту сцены. */
+internal data class CounterStrip(
+    val sourceTop: Float,
+    val top: Float,
+    val bottom: Float,
+    val scaleY: Float,
+)
+
+/** Удлиняет рабочую плоскость, сохраняя исходные пропорции задней кромки и переднего края. */
+internal class CounterSurface(
+    val front: Float,
+) {
+    val geometry = PreparationAssetGeometry.barCounterLight
+    val horizontalScale = WorkbenchLayout.WIDTH / geometry.width
+    val back = WorkbenchLayout.WORK_BOTTOM - 40f
+    val height: Float
+    val strips: List<CounterStrip>
+
+    private val rearLeft = geometry.anchor("surface_back_left")
+    private val rearRight = geometry.anchor("surface_back_right")
+    private val frontLeft = geometry.anchor("surface_front_left")
+    private val frontRight = geometry.anchor("surface_front_right")
+
+    init {
+        val backSlice = rearLeft.y + 8f
+        val frontSlice = frontLeft.y - 8f
+        val fixedEdge = 8f * horizontalScale
+        val middleTop = back + fixedEdge
+        val middleBottom = front - fixedEdge
+        val top = back - rearLeft.y * horizontalScale
+        height = front + (geometry.height - frontLeft.y) * horizontalScale
+        strips =
+            listOf(
+                CounterStrip(0f, top, middleTop, horizontalScale),
+                CounterStrip(backSlice, middleTop, middleBottom, (middleBottom - middleTop) / (frontSlice - backSlice)),
+                CounterStrip(frontSlice, middleBottom, height, horizontalScale),
+            )
+    }
+
+    /** Возвращает левую и правую границы столешницы на заданной глубине. */
+    fun widthAt(y: Float): ClosedFloatingPointRange<Float> {
+        val strip = strips.firstOrNull { y <= it.bottom } ?: strips.last()
+        val localY = strip.sourceTop + (y - strip.top) / strip.scaleY
+        val depth = ((localY - rearLeft.y) / (frontLeft.y - rearLeft.y)).coerceIn(0f, 1f)
+        val left = (rearLeft.x + (frontLeft.x - rearLeft.x) * depth) * horizontalScale
+        val right = (rearRight.x + (frontRight.x - rearRight.x) * depth) * horizontalScale
+        return left..right
+    }
+
+    /** Проверяет, что точка контакта лежит внутри рабочей поверхности. */
+    fun contains(point: ScenePoint): Boolean = point.y in back..front && point.x in widthAt(point.y)
+}
+
 /** Раскладывает строки рецепта по глубине стойки с отдельным пространством для инструментов. */
 internal class WorkbenchLayout(
     ingredients: List<ShelfIngredient>,
 ) {
     private val rows = ingredients.chunked(4)
-    val height = FIRST_SUPPORT + (rows.size - 1).coerceAtLeast(0) * ROW_PITCH + LABEL_SPACE
+    val surface = CounterSurface(FIRST_SUPPORT + (rows.size - 1).coerceAtLeast(0) * ROW_PITCH + LABEL_SPACE)
+    val height get() = surface.height
     val slots =
         buildMap {
             rows.forEachIndexed { row, items ->
                 val depth = if (rows.size <= 1) 1f else row / rows.lastIndex.toFloat()
-                val inset = 25f - 9f * depth
-                val width = (WIDTH - 2f * inset) / items.size
                 val support = FIRST_SUPPORT + row * ROW_PITCH
+                val span = surface.widthAt(support)
+                val left = span.start + 9f
+                val width = (span.endInclusive - 9f - left) / items.size
                 items.forEachIndexed { column, item ->
-                    val geometry = item.visual.art.geometry
-                    val modelHeight = if (item.visual.art == IngredientArt.Bottle) 38f else 29f
-                    val scale = minOf(modelHeight / geometry.bounds.height, 40f / geometry.bounds.width) * (0.84f + 0.16f * depth)
-                    val target = ScenePoint(inset + (column + 0.5f) * width, support)
+                    val asset = item.visual.art
+                    val geometry = asset.geometry
+                    val scale = minOf(asset.displayHeight / geometry.bounds.height, 40f / geometry.bounds.width) * (0.84f + 0.16f * depth)
+                    val target = ScenePoint(left + (column + 0.5f) * width, support)
                     put(item.row.id, CounterSlot(SceneTransform(geometry, geometry.anchor("base"), target, scale), width - 4f))
                 }
             }
@@ -36,9 +91,9 @@ internal class WorkbenchLayout(
     companion object {
         const val WIDTH = 360f
         const val WORK_BOTTOM = 172f
-        private const val FIRST_SUPPORT = 214f
-        private const val ROW_PITCH = 58f
-        private const val LABEL_SPACE = 30f
+        private const val FIRST_SUPPORT = 212f
+        private const val ROW_PITCH = 56f
+        private const val LABEL_SPACE = 20f
     }
 }
 

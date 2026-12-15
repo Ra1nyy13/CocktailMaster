@@ -23,6 +23,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Matrix
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.painter.Painter
@@ -35,7 +36,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import io.github.ra1nyy13.cocktailmaster.R
-import io.github.ra1nyy13.cocktailmaster.presentation.ui.theme.LocalPalette
+import io.github.ra1nyy13.cocktailmaster.presentation.ui.theme.LocalDarkTheme
 
 /** Отображает ингредиенты и работу инструментов на одной поверхности с общей перспективой. */
 @Composable
@@ -58,11 +59,17 @@ internal fun WorkbenchScene(
     val approvedArt = rememberWorkbenchArt(vessel)
     val motion by animateFloatAsState(shakeProgress, tween(225), label = "workbench-shake")
     val surfaces = MaterialTheme.colorScheme
-    val palette = LocalPalette.current
+    val counter =
+        painterResource(if (LocalDarkTheme.current) R.drawable.art_prep_bar_counter_dark else R.drawable.art_prep_bar_counter_light)
     val painters =
+        scene.shelf
+            .flatMap { listOf(it.visual.art, it.visual.preparedArt(PreparedForm.CUT)) }
+            .distinct()
+            .associateWith { painterResource(it.drawable) }
+    val focusAlpha =
         scene.shelf.associate { item ->
             val light by animateFloatAsState(if (item == scene.focus) 1f else 0.34f, tween(160), label = "ingredient-focus")
-            item.index to (painterResource(item.visual.art.drawable) to light)
+            item.index to light
         }
     BoxWithConstraints(
         modifier
@@ -74,25 +81,20 @@ internal fun WorkbenchScene(
         Canvas(Modifier.matchParentSize().testTag("workbench")) {
             val fit = size.width / WorkbenchLayout.WIDTH
             scale(fit, fit, Offset.Zero) {
-                val horizon = WorkbenchLayout.WORK_BOTTOM * 0.62f
-                drawRect(
-                    brush = Brush.verticalGradient(listOf(palette.counter.copy(alpha = 0.80f), palette.counter), horizon, layout.height),
-                    topLeft = Offset(0f, horizon),
-                    size = Size(WorkbenchLayout.WIDTH, layout.height - horizon),
-                )
-                drawLine(palette.counter, Offset(0f, horizon), Offset(WorkbenchLayout.WIDTH, horizon), 0.8f)
+                drawCounterSurface(counter, layout.surface)
                 drawWorkbenchActions(
                     scene,
                     WorkbenchFrame(elapsed, frame, vessel, deposited, capProgress, motion, showGeometry),
                     approvedArt,
-                    painters.mapValues { it.value.first },
+                    painters,
                     surfaces.primary,
                 )
                 scene.shelf.forEach { item ->
                     val status = item.shelfStatus(deposited)
                     if (status != ShelfStatus.CONSUMED) {
                         val slot = layout.slots.getValue(item.row.id)
-                        val (painter, alpha) = painters.getValue(item.index)
+                        val painter = painters.getValue(item.visual.art)
+                        val alpha = focusAlpha.getValue(item.index)
                         drawCounterModel(slot, painter, alpha, if (item == scene.focus) surfaces.primary else null)
                     }
                 }
@@ -128,6 +130,23 @@ internal fun WorkbenchScene(
                     overflow = TextOverflow.Ellipsis,
                     textAlign = TextAlign.Center,
                 )
+            }
+        }
+    }
+}
+
+private fun DrawScope.drawCounterSurface(
+    painter: Painter,
+    surface: CounterSurface,
+) {
+    val size = Size(surface.geometry.width, surface.geometry.height)
+    surface.strips.forEach { strip ->
+        clipRect(top = strip.top, bottom = strip.bottom) {
+            withTransform({
+                translate(top = strip.top - strip.sourceTop * strip.scaleY)
+                scale(surface.horizontalScale, strip.scaleY, Offset.Zero)
+            }) {
+                with(painter) { draw(size) }
             }
         }
     }

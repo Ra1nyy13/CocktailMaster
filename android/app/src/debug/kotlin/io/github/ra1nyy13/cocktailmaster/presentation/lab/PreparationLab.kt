@@ -268,7 +268,7 @@ private fun LabPlayback(
     }
     if (sideBySide) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Layout.space12)) {
-            stage(Modifier.width(242.dp))
+            stage(Modifier.width(228.dp))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Layout.space8)) {
                 LabStageHeading(state, compact = true)
                 controls()

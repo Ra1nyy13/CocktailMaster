@@ -9,7 +9,6 @@ import io.github.ra1nyy13.cocktailmaster.domain.model.ingredient.MeasurementUnit
 import io.github.ra1nyy13.cocktailmaster.domain.model.ingredient.RecipeIngredient
 import io.github.ra1nyy13.cocktailmaster.domain.model.preparation.MixingMethod
 import io.github.ra1nyy13.cocktailmaster.domain.model.preparation.PreparationStep
-import io.github.ra1nyy13.cocktailmaster.presentation.constructor.IngredientArt
 import java.math.BigDecimal
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -24,10 +23,39 @@ internal class WorkbenchModelTest {
         val row = row("Gin", MeasurementUnit.PCS).copy(catalogId = id.uppercase())
         val catalog = CatalogIngredient(id, "Мёд", IngredientCategory("BASE", "Основа"), setOf(IngredientAction.ADD), "honey")
         assertEquals(VisualForm.VISCOUS, IngredientVisualRegistry(listOf(catalog)).resolve(row).form)
-        assertEquals(IngredientArt.Citrus, IngredientVisualRegistry().resolve(row).art)
-        assertEquals(IngredientArt.Bottle, IngredientVisualRegistry().resolve(row.copy(catalogId = null)).art)
+        assertEquals(WorkbenchIngredientArt.LIME_HALF, IngredientVisualRegistry().resolve(row).art)
+        assertEquals(WorkbenchIngredientArt.CLEAR_BOTTLE, IngredientVisualRegistry().resolve(row.copy(catalogId = null)).art)
         assertEquals(VisualForm.UNKNOWN, IngredientVisualRegistry().resolve(row("Неизвестный", MeasurementUnit.PCS)).form)
-        assertEquals(IngredientArt.Citrus, IngredientVisualRegistry(listOf(catalog.copy(assetKey = "unsupported"))).resolve(row).art)
+        assertEquals(
+            WorkbenchIngredientArt.LIME_HALF,
+            IngredientVisualRegistry(listOf(catalog.copy(assetKey = "unsupported"))).resolve(row).art,
+        )
+    }
+
+    @Test
+    fun pilotModelsOnlyReplaceTheirOwnIngredients() {
+        val registry = IngredientVisualRegistry()
+        val expected =
+            mapOf(
+                "Gin" to WorkbenchIngredientArt.CLEAR_BOTTLE,
+                "Ром" to WorkbenchIngredientArt.DARK_BOTTLE,
+                "Лайм" to WorkbenchIngredientArt.LIME_HALF,
+                "Мята" to WorkbenchIngredientArt.MINT,
+                "Сахар" to WorkbenchIngredientArt.SUGAR,
+                "Ягода икса" to WorkbenchIngredientArt.NEUTRAL_JAR,
+                "Лимон" to WorkbenchIngredientArt.CITRUS,
+                "Базилик" to WorkbenchIngredientArt.HERB,
+                "Вода" to WorkbenchIngredientArt.BOTTLE,
+            )
+        expected.forEach { (name, art) ->
+            val model = registry.resolve(row(name, MeasurementUnit.PCS))
+            assertEquals(art, model.art, name)
+            assertEquals(
+                if (art == WorkbenchIngredientArt.LIME_HALF) WorkbenchIngredientArt.LIME_WEDGE else art,
+                model.preparedArt(PreparedForm.CUT),
+                name,
+            )
+        }
     }
 
     @Test

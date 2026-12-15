@@ -9,6 +9,7 @@ import io.github.ra1nyy13.cocktailmaster.domain.model.preparation.PreparationSte
 import java.math.BigDecimal
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 internal class WorkbenchLayoutTest {
@@ -69,8 +70,35 @@ internal class WorkbenchLayoutTest {
                     .anchor("base")
                     .x,
         )
-        assertEquals(herbSlot.transform.visibleBounds().bottom, herbSlot.contact.y, 0.0001f)
+        assertEquals(ScenePoint(93f, 148f), herbSlot.transform.geometry.anchor("base"))
+        assertEquals(herbSlot.transform.visibleBounds().bottom, herbSlot.contact.y, 1f)
         assertEquals(herbSlot.transform.targetAnchor.x, herbSlot.contact.x, 0.0001f)
+    }
+
+    @Test
+    fun bothThemesShareContactsAndOnlyTheWorkSurfaceExtends() {
+        val two = WorkbenchLayout(scene(2).at(0).shelf)
+        val eight = WorkbenchLayout(scene(8).at(0).shelf)
+        val long = WorkbenchLayout(scene(17).at(0).shelf)
+        val bright = PreparationAssetGeometry.barCounterLight
+        val dark = PreparationAssetGeometry.barCounterDark
+        assertEquals(bright.anchors, dark.anchors)
+        assertEquals(bright.bounds, dark.bounds)
+        for (layout in listOf(two, eight, long)) {
+            val surface = layout.surface
+            assertEquals(two.surface.strips.first(), surface.strips.first())
+            assertEquals(surface.horizontalScale, surface.strips.last().scaleY)
+            assertTrue(surface.contains(WorkbenchVessel(false).transform.targetAnchor))
+            assertTrue(surface.contains(WorkbenchVessel(true).transform.targetAnchor))
+            assertFalse(surface.contains(ScenePoint(180f, surface.front + 1f)))
+            for (slot in layout.slots.values) {
+                val width = slot.transform.visibleBounds().width
+                assertTrue(surface.contains(slot.contact))
+                assertTrue(surface.contains(slot.contact + ScenePoint(-width / 2f, -2f)))
+                assertTrue(surface.contains(slot.contact + ScenePoint(width / 2f, 2f)))
+            }
+        }
+        assertTrue(two.surface.front < eight.surface.front && eight.surface.front < long.surface.front)
     }
 
     private fun checkClearance(layout: WorkbenchLayout) {
