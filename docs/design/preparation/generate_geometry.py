@@ -35,7 +35,9 @@ for slug, asset in json.loads(SOURCE.read_text())["assets"].items():
     ])
     for key, anchor in asset["anchors"].items():
         lines.append(f'                "{key}" to ScenePoint({numbers(anchor["viewBoxXY"])}),')
-    lines.extend(["            ),", "            mapOf("])
+    lines.append("            ),")
+    if asset["masks"]:
+        lines.append("            mapOf(")
     for key, mask in asset["masks"].items():
         chunks = textwrap.wrap(mask["path"], 83, break_long_words=False, break_on_hyphens=False)
         if len(chunks) == 1 and len(key) + len(chunks[0]) <= 92:
@@ -45,6 +47,8 @@ for slug, asset in json.loads(SOURCE.read_text())["assets"].items():
             for index, chunk in enumerate(chunks):
                 end = '",' if index == len(chunks) - 1 else ' " +'
                 lines.append(f'                    "{chunk}{end}')
-    lines.extend(["            ),", "        )", ""])
+    if asset["masks"]:
+        lines.append("            ),")
+    lines.extend(["        )", ""])
 lines.pop()
 TARGET.write_text("\n".join(lines + ["}", ""]))

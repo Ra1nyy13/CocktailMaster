@@ -1,0 +1,26 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" width="182" height="206" viewBox="0 0 182 206" fill="none">
+  <g transform="translate(-800 -360)">
+    <g id="ingredient_sugar">
+      <g id="Ingredient / Sugar crock">
+        <g id="Earthenware">
+          <path id="Vector_97" d="M827 441C829 416 945 414 953 440L945 526C943 543 922 554 892 555C864 555 837 547 835 531L827 441Z" fill="#C2A785" stroke-width="3.7" stroke-linecap="round" stroke-linejoin="round" stroke="#24211D" />
+          <path id="Vector_98" d="M833 455L851 465L857 539C845 534 841 530 840 523L833 455Z" fill="#9B7A60" />
+          <path id="Vector_99" d="M866 467C877 468 886 469 894 471C894 491 886 506 893 548C882 548 873 547 866 545C861 524 865 513 862 496C861 484 864 478 866 467Z" fill="#E2CCAA" />
+          <path id="Vector_100" d="M924 465L947 454L940 527C937 536 929 541 921 544C924 523 920 511 926 492C928 483 925 472 924 465Z" fill="#A78668" />
+          <path id="Vector_101" d="M839 514C862 524 921 524 943 511L942 524C916 539 863 537 840 528L839 514Z" fill="#8F795D" />
+        </g>
+        <g id="Opening">
+          <path id="Vector_102" d="M826 441C825 427 852 414 889 413C924 412 950 425 954 439C958 453 929 466 891 467C854 467 827 457 826 441Z" fill="#DDD0AA" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" stroke="#24211D" />
+          <path id="Vector_103" d="M832 440C836 427 861 419 889 419C921 419 944 428 948 439C951 449 926 459 890 460C858 459 833 451 832 440Z" fill="#746B56" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" stroke="#24211D" />
+        </g>
+        <g id="Sugar and front rim">
+          <path id="Vector_104" d="M835 444L844 436H851L855 430H863L868 423L877 424L885 418L893 423L902 421L911 427L923 428L929 433L940 436L947 444C939 453 914 459 890 459C869 459 846 453 835 444Z" fill="#EEE7D2" />
+          <path id="Vector_105" d="M845 444L854 437L866 434L872 428L884 429L890 424L899 430L911 433C894 436 876 447 873 454C862 452 853 449 845 444Z" fill="#FCF5E4" />
+          <path id="Vector_106" d="M905 445L911 441L917 445L916 450H909L905 445ZM880 439L886 437L891 440L890 444L885 445L880 439ZM925 441L929 440L933 444L928 447L925 441Z" fill="#C4B99A" />
+          <path id="Vector_107" d="M830 446C846 462 877 467 899 464C919 464 946 453 951 446" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" stroke="#F2E0BE" />
+        </g>
+      </g>
+    </g>
+  </g>
+</svg>

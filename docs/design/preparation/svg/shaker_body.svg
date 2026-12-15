@@ -1,0 +1,36 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="316" viewBox="0 0 240 316" fill="none">
+  <g transform="translate(-36 -34)">
+    <g id="shaker_body">
+      <g id="Shaker / Body">
+        <g id="Cup shell">
+          <path id="Vector" d="M60 152C76 136 208 134 252 151C245 189 237 247 225 308C223 322 204 334 160 336C119 336 93 329 87 316C75 269 67 216 60 152Z" fill="#A99F90" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round" stroke="#24211D" />
+          <path id="Vector_2" d="M63 164L80 172C81 204 94 242 98 266C101 284 100 308 112 326C101 323 94 318 91 313C79 264 69 209 63 164Z" fill="#776D64" />
+          <path id="Vector_3" d="M105 179C113 179 121 180 128 181C128 212 139 230 137 254C134 276 141 307 147 327C135 326 124 326 118 323C112 297 107 278 109 259C110 230 99 205 105 179Z" fill="#D5CBB9" />
+          <path id="Vector_4" d="M156 178L178 179C173 207 176 228 173 250C171 275 178 301 173 329L150 330C146 302 144 283 148 260C152 232 152 208 156 178Z" fill="#53504A" />
+          <path id="Vector_5" d="M185 178C204 175 218 171 231 167C226 187 220 201 217 222C213 243 201 256 203 277C205 297 195 314 189 327L177 329C182 306 178 282 181 264C185 234 178 209 185 178Z" fill="#D5CBB9" />
+          <path id="Vector_6" d="M236 169L248 161C243 200 229 273 222 311C217 318 210 321 204 323C207 309 213 296 215 277C217 257 230 237 230 219C230 197 235 182 236 169Z" fill="#776D64" />
+        </g>
+        <g id="Rolled foot">
+          <path id="Vector_7" d="M90 312C104 323 131 328 159 328C191 327 212 321 222 311C219 324 199 332 160 334C128 334 97 328 90 317V312Z" fill="#B7A896" />
+          <g id="Vector_8">
+            <path d="M95 316C105 324 131 328 150 328ZM184 326C197 324 209 319 216 315Z" fill="#E7E5D6" />
+            <path d="M95 316C105 324 131 328 150 328M184 326C197 324 209 319 216 315" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" stroke="#E7E5D6" />
+          </g>
+        </g>
+        <g id="Mouth and interior">
+          <path id="Vector_9" d="M60 151C60 136 98 125 154 125C208 125 251 135 252 150C252 166 207 178 157 178C101 178 59 167 60 151Z" fill="#B7A896" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" stroke="#24211D" />
+          <path id="Vector_10" d="M67 151C67 140 104 131 156 131C207 131 245 140 245 150C245 162 205 172 157 172C110 172 68 164 67 151Z" fill="#49423A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke="#24211D" />
+          <path id="Vector_11" d="M70 152C76 142 106 135 134 133C140 140 140 151 153 171C115 171 81 165 70 152Z" fill="#816F60" />
+          <path id="Vector_12" d="M136 134C150 133 165 133 182 135C186 145 177 159 178 170L155 171C144 158 147 145 136 134Z" fill="#A99A86" />
+          <path id="Vector_13" d="M197 136C215 139 228 142 239 148C235 155 224 160 212 164L191 169C196 162 203 153 197 136Z" fill="#756B60" />
+          <path id="Vector_14" d="M65 155C78 168 113 176 156 176C200 175 236 166 247 156M79 141C87 137 100 134 114 132" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" stroke="#E7E5D6" />
+        </g>
+        <g id="Broad reflections">
+          <path id="Vector_15" d="M112 189C117 189 122 199 122 210C124 227 133 242 130 256C124 252 122 235 118 229C114 218 111 206 112 189Z" fill="#E7E5D6" />
+          <path id="Vector_16" d="M194 188C200 185 209 185 213 182C211 194 203 198 203 207C201 217 194 223 192 228C189 212 193 201 194 188Z" fill="#E7E5D6" />
+        </g>
+      </g>
+    </g>
+  </g>
+</svg>

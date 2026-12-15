@@ -147,4 +147,146 @@ internal object PreparationAssetGeometry {
                     "85 C77 84 29 71 22 61 Q19 55 22 48Z",
             ),
         )
+
+    val shakerBody =
+        AssetGeometry(
+            240f,
+            316f,
+            SceneBounds(22.0f, 89.0f, 218.0f, 304.0f),
+            mapOf(
+                "base" to ScenePoint(120f, 302f),
+                "opening_center" to ScenePoint(120f, 117f),
+                "lid_seat" to ScenePoint(120f, 117f),
+                "cap_seat" to ScenePoint(120f, 46f),
+                "rim_left" to ScenePoint(31f, 117f),
+                "rim_right" to ScenePoint(209f, 117f),
+                "interior_floor" to ScenePoint(120f, 293f),
+                "max_fill_line_left" to ScenePoint(42f, 141f),
+                "max_fill_line_right" to ScenePoint(198f, 141f),
+            ),
+            mapOf(
+                "opening" to
+                    "M31 117 C31 106 68 97 120 97 C171 97 209 106 209 116 C209 128 169 138 121 138 C74 " +
+                    "138 32 130 31 117 Z",
+                "contents" to
+                    "M31 117 C32 130 74 138 121 138 C169 138 209 128 209 116 C201 163 191 233 181 277 " +
+                    "C176 287 148 293 120 293 C94 293 66 288 59 278 C47 230 37 175 31 117 Z",
+            ),
+        )
+
+    val shakerLid =
+        AssetGeometry(
+            240f,
+            316f,
+            SceneBounds(24.0f, 35.5f, 216.0f, 140.0f),
+            mapOf(
+                "lid_seat" to ScenePoint(120f, 117f),
+            ),
+        )
+
+    val shakerCap =
+        AssetGeometry(
+            240f,
+            316f,
+            SceneBounds(84.0f, 11.0f, 158.0f, 60.0f),
+            mapOf(
+                "cap_seat" to ScenePoint(120f, 46f),
+            ),
+        )
+
+    val ingredientBottleLight =
+        AssetGeometry(
+            176f,
+            260f,
+            SceneBounds(23.0f, 6.0f, 153.0f, 253.0f),
+            mapOf(
+                "base" to ScenePoint(88f, 251f),
+            ),
+        )
+
+    val ingredientBottleDark =
+        AssetGeometry(
+            176f,
+            260f,
+            SceneBounds(14.0f, 16.0f, 160.0f, 254.0f),
+            mapOf(
+                "base" to ScenePoint(88f, 252f),
+            ),
+        )
+
+    val ingredientCitrus =
+        AssetGeometry(
+            192f,
+            164f,
+            SceneBounds(20.0f, 27.0f, 178.5f, 154.5f),
+            mapOf(
+                "base" to ScenePoint(93f, 151f),
+            ),
+        )
+
+    val ingredientCitrusWedge =
+        AssetGeometry(
+            192f,
+            164f,
+            SceneBounds(17.0f, 11.0f, 182.0f, 156.5f),
+            mapOf(
+                "base" to ScenePoint(102f, 155f),
+            ),
+        )
+
+    val ingredientMint =
+        AssetGeometry(
+            192f,
+            164f,
+            SceneBounds(21.0f, 13.0f, 173.0f, 152.0f),
+            mapOf(
+                "base" to ScenePoint(93f, 148f),
+            ),
+        )
+
+    val ingredientSugar =
+        AssetGeometry(
+            182f,
+            206f,
+            SceneBounds(24.0f, 51.0f, 156.5f, 197.0f),
+            mapOf(
+                "base" to ScenePoint(92f, 195f),
+            ),
+        )
+
+    val ingredientUnknown =
+        AssetGeometry(
+            182f,
+            206f,
+            SceneBounds(29.0f, 24.0f, 152.0f, 198.0f),
+            mapOf(
+                "base" to ScenePoint(92f, 196f),
+            ),
+        )
+
+    val barCounterLight =
+        AssetGeometry(
+            480f,
+            200f,
+            SceneBounds(2.0f, 62.0f, 478.0f, 193.0f),
+            mapOf(
+                "surface_back_left" to ScenePoint(24f, 69f),
+                "surface_back_right" to ScenePoint(456f, 69f),
+                "surface_front_right" to ScenePoint(476f, 152f),
+                "surface_front_left" to ScenePoint(4f, 152f),
+            ),
+        )
+
+    val barCounterDark =
+        AssetGeometry(
+            480f,
+            200f,
+            SceneBounds(2.0f, 62.0f, 478.0f, 193.0f),
+            mapOf(
+                "surface_back_left" to ScenePoint(24f, 69f),
+                "surface_back_right" to ScenePoint(456f, 69f),
+                "surface_front_right" to ScenePoint(476f, 152f),
+                "surface_front_left" to ScenePoint(4f, 152f),
+            ),
+        )
 }

@@ -1,0 +1,30 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" width="176" height="260" viewBox="0 0 176 260" fill="none">
+  <g transform="translate(-846 -58)">
+    <g id="ingredient_bottle_light">
+      <g id="Ingredient / Clear spirit">
+        <g id="Clear glass">
+          <path id="Vector_39" d="M912 89H955L958 136C959 148 964 152 976 158C990 165 997 177 997 194L996 292C996 304 981 309 934 309C893 309 872 305 872 293L871 194C870 177 878 167 893 159C905 152 910 144 910 135L912 89Z" fill="#D7E3D8" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" stroke="#24211D" />
+          <path id="Vector_40" d="M875 201C892 195 916 198 936 201C962 203 980 201 993 198L992 291C990 300 972 305 937 305C899 305 876 300 876 292L875 201Z" fill="#C8D6AE" />
+          <path id="Vector_41" d="M875 192C875 179 882 169 898 161C910 154 912 149 916 137L917 98L926 99L923 141C923 152 918 164 904 171C889 180 893 196 892 215L891 297L878 293L875 192Z" fill="#9FAFA0" />
+          <path id="Vector_42" d="M949 100L952 139C956 153 964 159 975 166C986 172 991 182 991 193V290L977 299C981 273 977 245 980 219C982 197 979 181 969 177C955 170 946 160 945 144L942 100H949Z" fill="#A4B3A3" />
+          <path id="Vector_43" d="M876 284C900 293 967 294 991 284L992 293C988 302 967 305 934 305C900 305 878 301 876 293V284Z" fill="#A5B6A8" />
+          <path id="Vector_44" d="M884 199C902 196 924 200 936 201C955 203 975 202 989 199" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round" stroke="#F5F1DB" />
+        </g>
+        <g id="Paper and band">
+          <path id="Vector_45" d="M881 223C901 219 965 221 987 222V269C962 273 904 273 881 269V223Z" fill="#EFE9D5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke="#55574B" />
+          <path id="Vector_46" d="M882 255C906 260 964 259 986 255V268C960 272 907 271 882 268V255Z" fill="#78917D" />
+          <path id="Vector_47" d="M916 226H951V253C946 248 939 241 932 242C927 242 920 248 916 253V226Z" fill="#A3AE91" />
+        </g>
+        <g id="Closure and reflections">
+          <path id="Vector_48" d="M909 74C909 68 917 66 934 66C949 66 959 68 959 74L958 95C956 101 949 102 933 102C919 102 910 100 910 95L909 74Z" fill="#5D7162" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" stroke="#24211D" />
+          <path id="Vector_49" d="M915 78C920 79 927 79 930 79L929 96L915 94V78Z" fill="#8B9E82" />
+          <path id="Vector_50" d="M914 72C924 69 944 69 953 72" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" stroke="#BAC4A2" />
+          <path id="Vector_51" d="M903 173C907 171 910 168 915 167C913 179 901 185 901 195L900 215L894 216C892 201 894 181 903 173Z" fill="#F3F4E3" />
+          <path id="Vector_52" d="M893 275L896 277L897 289L891 287L893 275Z" fill="#F3F4E3" />
+          <path id="Vector_53" d="M903 298C922 302 958 302 972 297" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" stroke="#E1E6D0" />
+        </g>
+      </g>
+    </g>
+  </g>
+</svg>

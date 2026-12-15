@@ -1,0 +1,25 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="164" viewBox="0 0 192 164" fill="none">
+  <g transform="translate(-38 -410)">
+    <g id="ingredient_citrus">
+      <g id="Ingredient / Lime half">
+        <g id="Rind">
+          <path id="Vector_70" d="M62 481C68 456 109 440 153 440C184 442 207 454 213 473C219 496 203 528 181 545C155 566 116 567 90 552C69 540 55 512 62 481Z" fill="#678351" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round" stroke="#24211D" />
+          <path id="Vector_71" d="M66 498C71 513 81 523 100 530C122 540 159 540 195 514C199 510 203 505 206 500C199 522 187 537 174 546C149 563 115 563 93 549C80 542 70 522 66 498Z" fill="#425D3D" />
+          <path id="Vector_72" d="M80 521C89 534 102 543 118 546L124 556C108 556 93 549 85 538L80 521Z" fill="#8AA167" />
+        </g>
+        <g id="Face">
+          <path id="Vector_73" d="M62.0001 483C69.0001 459 105 441 145 439C182 438 206 451 213 471C219 494 190 518 150 529C116 538 84.0001 529 69.0001 512C62.0001 504 59.0001 496 62.0001 483Z" fill="#D5D99A" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" stroke="#24211D" />
+          <path id="Vector_74" d="M68 484C78 462 111 447 146 446C179 445 197 455 204 472C211 492 187 511 148 522C116 531 87 523 74 509C67 502 65 494 68 484Z" fill="#9DB66A" />
+          <path id="Vector_75" d="M134 485C114 480 93.0001 477 76.0001 486C75.0001 479 93.0001 464 111 459L134 485ZM141 483L119 456C132 451 145 451 158 452L141 483ZM148 485L167 453C182 457 193 462 198 472L148 485ZM150 491L200 478C204 488 193 499 182 505L150 491ZM145 496L174 509C163 515 150 519 136 521L145 496ZM136 496L127 521C112 523 98.0001 518 88.0001 513L136 496ZM132 491L82.0001 507C77.0001 503 73.0001 497 74.0001 492C94.0001 486 112 487 132 491Z" fill="#C6CD7D" />
+          <path id="Vector_76" d="M134 486C140 482 147 483 151 487C155 491 148 497 141 497C134 498 129 493 134 486Z" fill="#E6DFAB" />
+        </g>
+        <g id="Broad highlights">
+          <path id="Vector_77" d="M77 480C87 466 103 460 114 457C103 464 93 473 86 479C82 482 79 482 77 480Z" fill="#EEE5B1" />
+          <path id="Vector_78" d="M162 507C171 504 179 498 187 494C183 504 168 511 162 511V507Z" fill="#E1DBA0" />
+          <path id="Vector_79" d="M77 520C94 533 113 536 124 535" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" stroke="#ABB775" />
+        </g>
+      </g>
+    </g>
+  </g>
+</svg>

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "figmaFile": "https://www.figma.com/design/Apqo6xzIrXXLnYPGV7kjyq",
-  "assetCount": 8,
+  "assetCount": 20,
   "coordinateConvention": "Origin at the top left. x increases right, y increases down. SVGs are always exported at full frame size.",
   "assets": {
     "jigger": {
@@ -776,6 +776,710 @@
         "Bowl_Front"
       ],
       "layerSvgExports": {}
+    },
+    "shaker_body": {
+      "name": "Shaker Body",
+      "figmaComponentId": "15:39",
+      "svg": "svg/shaker_body.svg",
+      "viewBox": [
+        0,
+        0,
+        240,
+        316
+      ],
+      "artBounds": {
+        "space": "local_viewBox",
+        "xyxy": [
+          22.0,
+          89.0,
+          218.0,
+          304.0
+        ],
+        "size": [
+          196.0,
+          215.0
+        ]
+      },
+      "anchorSpace": "normalized_top_left_xy",
+      "anchors": {
+        "base": {
+          "xy": [
+            0.5,
+            0.955696
+          ],
+          "viewBoxXY": [
+            120,
+            302
+          ]
+        },
+        "opening_center": {
+          "xy": [
+            0.5,
+            0.370253
+          ],
+          "viewBoxXY": [
+            120,
+            117
+          ]
+        },
+        "lid_seat": {
+          "xy": [
+            0.5,
+            0.370253
+          ],
+          "viewBoxXY": [
+            120,
+            117
+          ]
+        },
+        "cap_seat": {
+          "xy": [
+            0.5,
+            0.14557
+          ],
+          "viewBoxXY": [
+            120,
+            46
+          ]
+        },
+        "rim_left": {
+          "xy": [
+            0.129167,
+            0.370253
+          ],
+          "viewBoxXY": [
+            31,
+            117
+          ]
+        },
+        "rim_right": {
+          "xy": [
+            0.870833,
+            0.370253
+          ],
+          "viewBoxXY": [
+            209,
+            117
+          ]
+        },
+        "interior_floor": {
+          "xy": [
+            0.5,
+            0.927215
+          ],
+          "viewBoxXY": [
+            120,
+            293
+          ]
+        },
+        "max_fill_line_left": {
+          "xy": [
+            0.175,
+            0.446203
+          ],
+          "viewBoxXY": [
+            42,
+            141
+          ]
+        },
+        "max_fill_line_right": {
+          "xy": [
+            0.825,
+            0.446203
+          ],
+          "viewBoxXY": [
+            198,
+            141
+          ]
+        }
+      },
+      "masks": {
+        "opening": {
+          "path": "M31 117 C31 106 68 97 120 97 C171 97 209 106 209 116 C209 128 169 138 121 138 C74 138 32 130 31 117 Z"
+        },
+        "contents": {
+          "path": "M31 117 C32 130 74 138 121 138 C169 138 209 128 209 116 C201 163 191 233 181 277 C176 287 148 293 120 293 C94 293 66 288 59 278 C47 230 37 175 31 117 Z"
+        }
+      }
+    },
+    "shaker_lid": {
+      "name": "Shaker Lid",
+      "figmaComponentId": "15:61",
+      "svg": "svg/shaker_lid.svg",
+      "viewBox": [
+        0,
+        0,
+        240,
+        316
+      ],
+      "artBounds": {
+        "space": "local_viewBox",
+        "xyxy": [
+          24.0,
+          35.5,
+          216.0,
+          140.0
+        ],
+        "size": [
+          192.0,
+          104.5
+        ]
+      },
+      "anchorSpace": "normalized_top_left_xy",
+      "anchors": {
+        "lid_seat": {
+          "xy": [
+            0.5,
+            0.370253
+          ],
+          "viewBoxXY": [
+            120,
+            117
+          ]
+        }
+      },
+      "masks": {}
+    },
+    "shaker_cap": {
+      "name": "Shaker Cap",
+      "figmaComponentId": "15:80",
+      "svg": "svg/shaker_cap.svg",
+      "viewBox": [
+        0,
+        0,
+        240,
+        316
+      ],
+      "artBounds": {
+        "space": "local_viewBox",
+        "xyxy": [
+          84.0,
+          11.0,
+          158.0,
+          60.0
+        ],
+        "size": [
+          74.0,
+          49.0
+        ]
+      },
+      "anchorSpace": "normalized_top_left_xy",
+      "anchors": {
+        "cap_seat": {
+          "xy": [
+            0.5,
+            0.14557
+          ],
+          "viewBoxXY": [
+            120,
+            46
+          ]
+        }
+      },
+      "masks": {}
+    },
+    "ingredient_bottle_light": {
+      "name": "Ingredient Bottle Light",
+      "figmaComponentId": "15:92",
+      "svg": "svg/ingredient_bottle_light.svg",
+      "viewBox": [
+        0,
+        0,
+        176,
+        260
+      ],
+      "artBounds": {
+        "space": "local_viewBox",
+        "xyxy": [
+          23.0,
+          6.0,
+          153.0,
+          253.0
+        ],
+        "size": [
+          130.0,
+          247.0
+        ]
+      },
+      "anchorSpace": "normalized_top_left_xy",
+      "anchors": {
+        "base": {
+          "xy": [
+            0.5,
+            0.965385
+          ],
+          "viewBoxXY": [
+            88,
+            251
+          ]
+        }
+      },
+      "masks": {}
+    },
+    "ingredient_bottle_dark": {
+      "name": "Ingredient Bottle Dark",
+      "figmaComponentId": "15:112",
+      "svg": "svg/ingredient_bottle_dark.svg",
+      "viewBox": [
+        0,
+        0,
+        176,
+        260
+      ],
+      "artBounds": {
+        "space": "local_viewBox",
+        "xyxy": [
+          14.0,
+          16.0,
+          160.0,
+          254.0
+        ],
+        "size": [
+          146.0,
+          238.0
+        ]
+      },
+      "anchorSpace": "normalized_top_left_xy",
+      "anchors": {
+        "base": {
+          "xy": [
+            0.5,
+            0.969231
+          ],
+          "viewBoxXY": [
+            88,
+            252
+          ]
+        }
+      },
+      "masks": {}
+    },
+    "ingredient_citrus": {
+      "name": "Ingredient Citrus",
+      "figmaComponentId": "15:133",
+      "svg": "svg/ingredient_citrus.svg",
+      "viewBox": [
+        0,
+        0,
+        192,
+        164
+      ],
+      "artBounds": {
+        "space": "local_viewBox",
+        "xyxy": [
+          20.0,
+          27.0,
+          178.5,
+          154.5
+        ],
+        "size": [
+          158.5,
+          127.5
+        ]
+      },
+      "anchorSpace": "normalized_top_left_xy",
+      "anchors": {
+        "base": {
+          "xy": [
+            0.484375,
+            0.920732
+          ],
+          "viewBoxXY": [
+            93,
+            151
+          ]
+        }
+      },
+      "masks": {}
+    },
+    "ingredient_citrus_wedge": {
+      "name": "Ingredient Citrus Wedge",
+      "figmaComponentId": "15:148",
+      "svg": "svg/ingredient_citrus_wedge.svg",
+      "viewBox": [
+        0,
+        0,
+        192,
+        164
+      ],
+      "artBounds": {
+        "space": "local_viewBox",
+        "xyxy": [
+          17.0,
+          11.0,
+          182.0,
+          156.5
+        ],
+        "size": [
+          165.0,
+          145.5
+        ]
+      },
+      "anchorSpace": "normalized_top_left_xy",
+      "anchors": {
+        "base": {
+          "xy": [
+            0.53125,
+            0.945122
+          ],
+          "viewBoxXY": [
+            102,
+            155
+          ]
+        }
+      },
+      "masks": {}
+    },
+    "ingredient_mint": {
+      "name": "Ingredient Mint",
+      "figmaComponentId": "15:158",
+      "svg": "svg/ingredient_mint.svg",
+      "viewBox": [
+        0,
+        0,
+        192,
+        164
+      ],
+      "artBounds": {
+        "space": "local_viewBox",
+        "xyxy": [
+          21.0,
+          13.0,
+          173.0,
+          152.0
+        ],
+        "size": [
+          152.0,
+          139.0
+        ]
+      },
+      "anchorSpace": "normalized_top_left_xy",
+      "anchors": {
+        "base": {
+          "xy": [
+            0.484375,
+            0.902439
+          ],
+          "viewBoxXY": [
+            93,
+            148
+          ]
+        }
+      },
+      "masks": {}
+    },
+    "ingredient_sugar": {
+      "name": "Ingredient Sugar",
+      "figmaComponentId": "15:175",
+      "svg": "svg/ingredient_sugar.svg",
+      "viewBox": [
+        0,
+        0,
+        182,
+        206
+      ],
+      "artBounds": {
+        "space": "local_viewBox",
+        "xyxy": [
+          24.0,
+          51.0,
+          156.5,
+          197.0
+        ],
+        "size": [
+          132.5,
+          146.0
+        ]
+      },
+      "anchorSpace": "normalized_top_left_xy",
+      "anchors": {
+        "base": {
+          "xy": [
+            0.505495,
+            0.946602
+          ],
+          "viewBoxXY": [
+            92,
+            195
+          ]
+        }
+      },
+      "masks": {}
+    },
+    "ingredient_unknown": {
+      "name": "Ingredient Unknown",
+      "figmaComponentId": "15:191",
+      "svg": "svg/ingredient_unknown.svg",
+      "viewBox": [
+        0,
+        0,
+        182,
+        206
+      ],
+      "artBounds": {
+        "space": "local_viewBox",
+        "xyxy": [
+          29.0,
+          24.0,
+          152.0,
+          198.0
+        ],
+        "size": [
+          123.0,
+          174.0
+        ]
+      },
+      "anchorSpace": "normalized_top_left_xy",
+      "anchors": {
+        "base": {
+          "xy": [
+            0.505495,
+            0.951456
+          ],
+          "viewBoxXY": [
+            92,
+            196
+          ]
+        }
+      },
+      "masks": {}
+    },
+    "bar_counter_light": {
+      "name": "Bar Counter Light",
+      "figmaComponentId": "15:209",
+      "svg": "svg/bar_counter_light.svg",
+      "viewBox": [
+        0,
+        0,
+        480,
+        200
+      ],
+      "artBounds": {
+        "space": "local_viewBox",
+        "xyxy": [
+          2.0,
+          62.0,
+          478.0,
+          193.0
+        ],
+        "size": [
+          476.0,
+          131.0
+        ]
+      },
+      "anchorSpace": "normalized_top_left_xy",
+      "anchors": {
+        "surface_back_left": {
+          "xy": [
+            0.05,
+            0.345
+          ],
+          "viewBoxXY": [
+            24,
+            69
+          ]
+        },
+        "surface_back_right": {
+          "xy": [
+            0.95,
+            0.345
+          ],
+          "viewBoxXY": [
+            456,
+            69
+          ]
+        },
+        "surface_front_right": {
+          "xy": [
+            0.991667,
+            0.76
+          ],
+          "viewBoxXY": [
+            476,
+            152
+          ]
+        },
+        "surface_front_left": {
+          "xy": [
+            0.008333,
+            0.76
+          ],
+          "viewBoxXY": [
+            4,
+            152
+          ]
+        }
+      },
+      "masks": {}
+    },
+    "bar_counter_dark": {
+      "name": "Bar Counter Dark",
+      "figmaComponentId": "15:223",
+      "svg": "svg/bar_counter_dark.svg",
+      "viewBox": [
+        0,
+        0,
+        480,
+        200
+      ],
+      "artBounds": {
+        "space": "local_viewBox",
+        "xyxy": [
+          2.0,
+          62.0,
+          478.0,
+          193.0
+        ],
+        "size": [
+          476.0,
+          131.0
+        ]
+      },
+      "anchorSpace": "normalized_top_left_xy",
+      "anchors": {
+        "surface_back_left": {
+          "xy": [
+            0.05,
+            0.345
+          ],
+          "viewBoxXY": [
+            24,
+            69
+          ]
+        },
+        "surface_back_right": {
+          "xy": [
+            0.95,
+            0.345
+          ],
+          "viewBoxXY": [
+            456,
+            69
+          ]
+        },
+        "surface_front_right": {
+          "xy": [
+            0.991667,
+            0.76
+          ],
+          "viewBoxXY": [
+            476,
+            152
+          ]
+        },
+        "surface_front_left": {
+          "xy": [
+            0.008333,
+            0.76
+          ],
+          "viewBoxXY": [
+            4,
+            152
+          ]
+        }
+      },
+      "masks": {}
+    }
+  },
+  "expansion": {
+    "shaker": {
+      "viewBox": [
+        0,
+        0,
+        240,
+        316
+      ],
+      "order": [
+        "shaker_body",
+        "shaker_lid",
+        "shaker_cap"
+      ],
+      "defaultLayerOrigin": [
+        0,
+        0
+      ],
+      "bodySupport": [
+        120,
+        302
+      ],
+      "bodyMouthCenter": [
+        120,
+        117
+      ],
+      "lidSeatCenter": [
+        120,
+        117
+      ],
+      "capSeatCenter": [
+        120,
+        46
+      ],
+      "mouthBounds": [
+        31,
+        97,
+        209,
+        138
+      ]
+    },
+    "ingredientAnchors": {
+      "ingredient_bottle_light": [
+        88,
+        251
+      ],
+      "ingredient_bottle_dark": [
+        88,
+        252
+      ],
+      "ingredient_citrus": [
+        93,
+        151
+      ],
+      "ingredient_citrus_wedge": [
+        102,
+        155
+      ],
+      "ingredient_mint": [
+        93,
+        148
+      ],
+      "ingredient_sugar": [
+        92,
+        195
+      ],
+      "ingredient_unknown": [
+        92,
+        196
+      ]
+    },
+    "barCounter": {
+      "viewBox": [
+        0,
+        0,
+        480,
+        200
+      ],
+      "surface": [
+        [
+          24,
+          69
+        ],
+        [
+          456,
+          69
+        ],
+        [
+          476,
+          152
+        ],
+        [
+          4,
+          152
+        ]
+      ],
+      "variants": [
+        "bar_counter_light",
+        "bar_counter_dark"
+      ]
     }
   }
 }

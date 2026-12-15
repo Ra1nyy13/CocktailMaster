@@ -1,0 +1,31 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" width="176" height="260" viewBox="0 0 176 260" fill="none">
+  <g transform="translate(-1058 -58)">
+    <g id="ingredient_bottle_dark">
+      <g id="Ingredient / Dark spirit">
+        <g id="Amber glass">
+          <path id="Vector_54" d="M1124 99H1167L1171 139C1172 147 1178 152 1191 157C1208 164 1215 175 1216 190L1215 289C1215 305 1196 310 1147 310C1101 310 1075 306 1075 291L1074 190C1074 178 1082 165 1100 158C1113 153 1119 147 1121 138L1124 99Z" fill="#976842" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round" stroke="#24211D" />
+          <path id="Vector_55" d="M1078 203C1098 196 1124 200 1144 202C1171 204 1194 202 1211 198V289C1209 298 1192 305 1147 305C1101 305 1081 299 1079 289L1078 203Z" fill="#693B27" />
+          <path id="Vector_56" d="M1081 177C1089 168 1102 164 1115 161C1125 159 1130 151 1133 142L1134 107H1142L1141 144C1142 163 1124 170 1114 179C1103 188 1105 214 1101 233L1099 292L1082 288L1081 177Z" fill="#B78550" />
+          <path id="Vector_57" d="M1156 107L1163 106L1167 145C1170 153 1175 158 1187 163C1201 169 1209 180 1209 193L1210 285L1188 295C1190 275 1186 254 1188 234C1192 208 1192 183 1181 179C1168 173 1162 166 1160 153L1156 107Z" fill="#4D3026" />
+          <path id="Vector_58" d="M1080 287C1101 297 1187 299 1210 286V293C1202 302 1182 306 1148 306C1119 306 1083 302 1080 293V287Z" fill="#805234" />
+          <path id="Vector_59" d="M1087 202C1112 199 1131 202 1145 203C1161 204 1179 205 1196 201" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round" stroke="#C7975B" />
+        </g>
+        <g id="Parchment label">
+          <path id="Vector_60" d="M1094 217L1196 216L1198 271C1174 278 1123 278 1093 272L1094 217Z" fill="#DCC8A3" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" stroke="#4B3326" />
+          <path id="Vector_61" d="M1101 223H1187L1189 232C1160 230 1124 232 1101 234V223Z" fill="#ECDAB6" />
+          <path id="Vector_62" d="M1094 259C1118 263 1172 264 1197 258V271C1168 277 1125 276 1093 272L1094 259Z" fill="#A77147" />
+          <path id="Vector_63" d="M1135 239C1142 236 1149 236 1156 239L1160 245L1148 255L1134 248L1135 239Z" fill="#8D5A3E" />
+        </g>
+        <g id="Closure and reflections_2">
+          <path id="Vector_64" d="M1120 85C1121 79 1131 76 1146 76C1161 76 1171 79 1172 85L1171 107C1168 115 1125 116 1121 108L1120 85Z" fill="#544239" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" stroke="#24211D" />
+          <path id="Vector_65" d="M1126 88L1139 89V110L1127 108L1126 88Z" fill="#8F6950" />
+          <path id="Vector_66" d="M1128 83C1135 80 1153 80 1164 83" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" stroke="#BD9869" />
+          <path id="Vector_67" d="M1102 175C1108 172 1115 172 1119 168C1119 178 1109 179 1106 187C1103 192 1101 195 1097 196C1097 188 1098 180 1102 175Z" fill="#E5BC7D" />
+          <path id="Vector_68" d="M1099 278V289L1093 287L1092 277L1099 278Z" fill="#CB9858" />
+          <path id="Vector_69" d="M1120 299C1130 301 1153 301 1171 300" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" stroke="#BD894E" />
+        </g>
+      </g>
+    </g>
+  </g>
+</svg>
