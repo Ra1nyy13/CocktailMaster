@@ -27,6 +27,7 @@ import androidx.navigation.toRoute
 import io.github.ra1nyy13.cocktailmaster.R
 import io.github.ra1nyy13.cocktailmaster.presentation.constructor.ConstructorViewModel
 import io.github.ra1nyy13.cocktailmaster.presentation.preparation.PreparationScreen
+import io.github.ra1nyy13.cocktailmaster.presentation.preparation.visual.IngredientVisualRegistry
 import io.github.ra1nyy13.cocktailmaster.presentation.recipe.LoadState
 import io.github.ra1nyy13.cocktailmaster.presentation.recipe.RecipeLoadError
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.button.ButtonKind
@@ -107,7 +108,11 @@ internal fun PreparationDestination(
         }
     }
     when (val current = load) {
-        is LoadState.Content -> PreparationScreen(playback, model, close, fromConstructor)
+        is LoadState.Content -> {
+            val keys = session.visualKeys(route.recipeId)
+            val registry = remember(keys) { IngredientVisualRegistry(keys) }
+            PreparationScreen(playback, model, close, fromConstructor, registry)
+        }
         else -> PreparationLoadStatus(current, close, session::refresh)
     }
 }

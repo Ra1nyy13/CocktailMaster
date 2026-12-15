@@ -8,7 +8,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import io.github.ra1nyy13.cocktailmaster.R
@@ -24,7 +23,7 @@ internal fun PreparationScreen(
     model: PreparationViewModel,
     onBack: () -> Unit,
     fromConstructor: Boolean,
-    registry: IngredientVisualRegistry = remember { IngredientVisualRegistry() },
+    registry: IngredientVisualRegistry,
 ) {
     val back = if (fromConstructor) R.string.back_to_constructor else R.string.recipe_back
     Surface(color = MaterialTheme.colorScheme.background) {

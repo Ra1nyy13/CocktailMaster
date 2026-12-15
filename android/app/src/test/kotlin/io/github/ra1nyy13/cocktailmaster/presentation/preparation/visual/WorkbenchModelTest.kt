@@ -45,7 +45,7 @@ internal class WorkbenchModelTest {
                 "Ягода икса" to WorkbenchIngredientArt.NEUTRAL_JAR,
                 "Лимон" to WorkbenchIngredientArt.CITRUS,
                 "Базилик" to WorkbenchIngredientArt.HERB,
-                "Вода" to WorkbenchIngredientArt.BOTTLE,
+                "Вода" to WorkbenchIngredientArt.CLEAR_BOTTLE,
             )
         expected.forEach { (name, art) ->
             val model = registry.resolve(row(name, MeasurementUnit.PCS))
@@ -56,6 +56,32 @@ internal class WorkbenchModelTest {
                 name,
             )
         }
+    }
+
+    @Test
+    fun selectsTheSameModelForCatalogAndColdSavedRecipes() {
+        val keys =
+            mapOf(
+                "06dfb410-3bd3-4c57-bac1-992a934dda68" to ("water" to WorkbenchIngredientArt.CLEAR_BOTTLE),
+                "833c99c3-f2ff-5af4-b649-4e11b102346b" to ("gin" to WorkbenchIngredientArt.CLEAR_BOTTLE),
+                "85744048-a0ac-598a-a97a-b1efd976595d" to ("vodka" to WorkbenchIngredientArt.CLEAR_BOTTLE),
+                "15bcf1de-0093-503f-80be-8a1652131fae" to ("tonic" to WorkbenchIngredientArt.CLEAR_BOTTLE),
+                "9b8480a8-4935-5016-801d-905104146f94" to ("rum" to WorkbenchIngredientArt.DARK_BOTTLE),
+                "1603e1a9-99cf-5a7b-bcbd-8e95fbe7af72" to ("whiskey" to WorkbenchIngredientArt.DARK_BOTTLE),
+                "1d8ecdab-e9a9-5d01-90f4-ef0a0ed0aab2" to ("sugar" to WorkbenchIngredientArt.SUGAR),
+                "c456647a-1398-4236-97a8-57729a3ea065" to ("lime" to WorkbenchIngredientArt.LIME_HALF),
+                "b16408e9-58db-47a7-bf0a-23aea7a95144" to ("mint" to WorkbenchIngredientArt.MINT),
+            )
+        val cold = IngredientVisualRegistry()
+        val custom = row("Другой напиток", MeasurementUnit.ML, 3)
+        keys.forEach { (id, asset) ->
+            val catalog = CatalogIngredient(id, custom.name, IngredientCategory("TEST", "Пример"), emptySet(), asset.first)
+            assertEquals(asset.second, cold.resolve(catalog).art)
+            assertEquals(asset.second, cold.resolve(custom.copy(catalogId = id.uppercase())).art)
+        }
+        val local = IngredientVisualRegistry(mapOf(custom.id to "whiskey"))
+        assertEquals(WorkbenchIngredientArt.DARK_BOTTLE, local.resolve(custom.copy(catalogId = custom.id)).art)
+        assertEquals(WorkbenchIngredientArt.NEUTRAL_JAR, cold.resolve(custom).art)
     }
 
     @Test

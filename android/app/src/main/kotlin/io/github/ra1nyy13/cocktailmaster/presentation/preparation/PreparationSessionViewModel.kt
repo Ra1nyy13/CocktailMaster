@@ -40,6 +40,9 @@ internal class PreparationSessionViewModel
             refresh()
         }
 
+        /** Возвращает метаданные внешнего вида, закреплённые за текущим UUID. */
+        fun visualKeys(recipeId: String): Map<String, String> = sessions.visualKeys(recipeId)
+
         /** Обновляет локальный снимок и сохраняет оригинал внешнего рецепта. */
         fun refresh() {
             val route = request ?: return

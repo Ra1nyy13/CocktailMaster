@@ -1,7 +1,5 @@
 package io.github.ra1nyy13.cocktailmaster.presentation.preparation.visual
 
-import io.github.ra1nyy13.cocktailmaster.presentation.constructor.IngredientArt
-
 /** Фиксированное место ингредиента на общем плане стойки. */
 internal data class CounterSlot(
     val transform: SceneTransform,
@@ -98,15 +96,3 @@ internal class WorkbenchLayout(
         private const val LABEL_SPACE = 23f
     }
 }
-
-// Опоры измерены по нижним видимым пикселям существующих VectorDrawable в их исходных холстах.
-internal val IngredientArt.geometry: AssetGeometry
-    get() = ingredientGeometry.getValue(this)
-
-private val ingredientGeometry =
-    mapOf(
-        IngredientArt.Bottle to AssetGeometry(29f, 143f, SceneBounds(0f, 0f, 29f, 143f), mapOf("base" to ScenePoint(14.5f, 143f))),
-        IngredientArt.Citrus to AssetGeometry(50f, 50f, SceneBounds(0f, 0f, 50f, 50f), mapOf("base" to ScenePoint(25f, 50f))),
-        IngredientArt.Herb to AssetGeometry(48f, 42f, SceneBounds(2.2f, 1.9f, 44.1f, 40f), mapOf("base" to ScenePoint(15.3f, 40f))),
-        IngredientArt.Generic to AssetGeometry(44f, 58f, SceneBounds(4f, 3f, 40f, 55f), mapOf("base" to ScenePoint(22f, 55f))),
-    )

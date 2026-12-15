@@ -152,6 +152,7 @@ internal class ConstructorViewModelTest {
             runCurrent()
             val ready = assertIs<GenerationState.Ready>(state.generation)
             assertSame(recipe, fixture.sessions.find(ready.recipeId)?.recipe)
+            assertEquals(listOf("mint", "lime"), ids.map { fixture.sessions.visualKeys(ready.recipeId)[it] })
             model.recipeOpened(ready.recipeId)
             assertEquals(GenerationState.Idle, state.generation)
             assertSame(recipe, fixture.sessions.find(ready.recipeId)?.recipe)
