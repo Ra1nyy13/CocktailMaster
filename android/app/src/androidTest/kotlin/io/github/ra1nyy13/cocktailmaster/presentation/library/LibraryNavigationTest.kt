@@ -25,6 +25,7 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isNotEnabled
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -106,6 +107,8 @@ import java.io.File
 import java.math.BigDecimal
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicLong
 
 @RunWith(AndroidJUnit4::class)
 internal class LibraryNavigationTest {
@@ -714,6 +717,41 @@ internal class LibraryNavigationTest {
     }
 
     @Test
+    fun mainPlaybackWaitsByDefaultAndPlanSelectionReturnsFromAutoToManual() {
+        val time = AtomicLong()
+        val clockReads = AtomicInteger()
+        start(
+            preparationClock =
+                ElapsedClock {
+                    clockReads.incrementAndGet()
+                    time.get()
+                },
+        )
+        openSavedPreparation()
+        compose.onNodeWithTag("workbench").assertIsDisplayed()
+        compose.onNodeWithText("Пошагово").performScrollTo().assertIsSelected()
+        compose.waitUntil(5_000) { clockReads.get() > 0 }
+
+        time.set(4_000)
+        compose.waitUntil(5_000) {
+            compose.onAllNodes(hasText("Пауза") and isNotEnabled()).fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithText("Шаг 1 из 3").performScrollTo().assertIsDisplayed()
+        capture("main-preparation-manual")
+        compose.onNodeWithText("Автоматически").performScrollTo().performClick()
+        compose.waitUntil(5_000) { compose.onAllNodes(hasText("Шаг 2 из 3")).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("Автоматически").performScrollTo().assertIsSelected()
+        compose.onNodeWithText("Полный план").performScrollTo().performClick()
+        compose.onNodeWithTag("preparation-plan").assertIsDisplayed()
+        capture("main-preparation-plan")
+        compose.onNodeWithTag("preparation-step-0").performScrollTo().performClick()
+        compose.onNodeWithText("Пошагово").performScrollTo().assertIsSelected()
+        compose.onNodeWithText("Шаг 1 из 3").performScrollTo().assertIsDisplayed()
+        back()
+        route<SavedRecipeRoute>()
+    }
+
+    @Test
     fun sensorFollowsResumedShakeStageAndKeepsProgressAcrossRotation() {
         start()
         compose.runOnIdle { assertEquals(0, fixture.shakes.registrations) }
@@ -837,7 +875,7 @@ internal class LibraryNavigationTest {
         route<ResultRoute>()
         compose.onNodeWithText("Повторить приготовление").performScrollTo().performClick()
         route<PreparationRoute>()
-        compose.onNodeWithText(fixture.original.name).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText(fixture.original.name).assertIsDisplayed()
         compose.runOnIdle { assertEquals(listOf(EXTERNAL_ID), fixture.externalReads) }
         back()
         route<ExternalRecipeRoute>()
@@ -883,7 +921,7 @@ internal class LibraryNavigationTest {
         compose.onNodeWithText("Новый локальный рецепт").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Приготовить").performClick()
         route<PreparationRoute>()
-        compose.onNodeWithText("Новый локальный рецепт").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Новый локальный рецепт").assertIsDisplayed()
         compose.runOnIdle {
             assertEquals(1, fixture.updates)
             assertTrue(fixture.externalReads.isEmpty())
@@ -929,7 +967,7 @@ internal class LibraryNavigationTest {
         compose.onNodeWithText("Мой рецепт Gemini").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Приготовить").performClick()
         route<PreparationRoute>()
-        compose.onNodeWithText("Мой рецепт Gemini").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Мой рецепт Gemini").assertIsDisplayed()
         skipPreparation()
         compose.onNodeWithText("Сохранено").performScrollTo().assertIsNotEnabled()
         capture("preparation-gemini-result-landscape")
