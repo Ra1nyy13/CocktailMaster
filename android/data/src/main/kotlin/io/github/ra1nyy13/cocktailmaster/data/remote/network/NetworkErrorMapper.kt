@@ -36,6 +36,7 @@ internal class NetworkErrorMapper(
     ): DomainError {
         val error = if (operation == NetworkOperation.CocktailDb) null else body?.let(::decodeError)
         val retrySeconds = retryAfterSeconds(retryAfter)
+        val isIngredientCatalog = operation == NetworkOperation.IngredientList || operation == NetworkOperation.IngredientLookup
         return when (status) {
             400 ->
                 if (error?.code == "INVALID_REQUEST") {
@@ -49,7 +50,8 @@ internal class NetworkErrorMapper(
                     operation == NetworkOperation.IngredientLookup && error?.code == "INGREDIENT_NOT_FOUND" -> DomainError.NotFound
                     else -> DomainError.InvalidResponse
                 }
-            408, 504 -> DomainError.Timeout
+            408 -> DomainError.Timeout
+            504 -> if (isIngredientCatalog && retrySeconds != null) DomainError.TimeoutWithRetry(retrySeconds) else DomainError.Timeout
             422 ->
                 if (operation is NetworkOperation.Generation && error?.code == "INVALID_INGREDIENT_SELECTION") {
                     selectionError(error, operation.selectedIds)
@@ -57,7 +59,12 @@ internal class NetworkErrorMapper(
                     DomainError.Unexpected
                 }
             429 -> DomainError.RateLimited(retrySeconds)
-            502 -> if (error?.code == "INVALID_GENERATION_RESULT") DomainError.InvalidResponse else DomainError.ServiceUnavailable
+            502 ->
+                when {
+                    error?.code == "INVALID_GENERATION_RESULT" -> DomainError.InvalidResponse
+                    isIngredientCatalog && retrySeconds != null -> DomainError.ServiceUnavailableWithRetry(retrySeconds)
+                    else -> DomainError.ServiceUnavailable
+                }
             503 -> if (retrySeconds != null) DomainError.ServiceUnavailableWithRetry(retrySeconds) else DomainError.ServiceUnavailable
             in 500..599 -> DomainError.ServiceUnavailable
             else -> DomainError.Unexpected

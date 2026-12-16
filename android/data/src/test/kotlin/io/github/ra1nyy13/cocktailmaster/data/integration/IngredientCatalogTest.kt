@@ -19,6 +19,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import okhttp3.mockwebserver.MockResponse
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
@@ -229,6 +230,21 @@ internal class IngredientCatalogTest {
             http.enqueue(page(total = 0))
             assertEquals(DomainResult.Success(emptyList()), repository(http).getAll())
             assertEquals(2, http.server.requestCount)
+        }
+    }
+
+    @ParameterizedTest
+    @CsvSource("502,unavailable", "503,unavailable", "504,timeout")
+    fun gatewayRetryAfterBeyondBudgetReturnsWithoutAnotherHttpCall(
+        status: Int,
+        expected: String,
+    ) = runBlocking {
+        LocalHttp().use { http ->
+            http.server.enqueue(MockResponse().setResponseCode(status).addHeader("Retry-After", "180"))
+            http.enqueue(page(total = 0))
+            val error = if (expected == "timeout") DomainError.TimeoutWithRetry(180) else DomainError.ServiceUnavailableWithRetry(180)
+            assertEquals(DomainResult.Failure(error), withTimeout(5_000) { repository(http).getAll() })
+            assertEquals(1, http.server.requestCount)
         }
     }
 

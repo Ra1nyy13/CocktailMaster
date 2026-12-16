@@ -50,7 +50,7 @@ internal object ErrorUiMapper {
                 DomainError.DnsFailure -> R.string.network_dns_error
                 DomainError.ConnectionFailed -> R.string.network_connection_error
                 DomainError.TransportFailure -> R.string.network_transport_error
-                DomainError.Timeout -> R.string.constructor_timeout
+                DomainError.Timeout, is DomainError.TimeoutWithRetry -> R.string.constructor_timeout
                 DomainError.ServiceUnavailable, is DomainError.ServiceUnavailableWithRetry -> R.string.constructor_unavailable
                 is DomainError.RateLimited -> R.string.constructor_rate_limited
                 DomainError.InvalidResponse -> invalidResponse
@@ -82,6 +82,7 @@ internal class RetryWindow private constructor(
             when (error) {
                 is DomainError.RateLimited -> error.retryAfterSeconds
                 is DomainError.ServiceUnavailableWithRetry -> error.retryAfterSeconds
+                is DomainError.TimeoutWithRetry -> error.retryAfterSeconds
                 else -> null
             }?.let { RetryWindow(TimeSource.Monotonic.markNow() + it.seconds) }
     }

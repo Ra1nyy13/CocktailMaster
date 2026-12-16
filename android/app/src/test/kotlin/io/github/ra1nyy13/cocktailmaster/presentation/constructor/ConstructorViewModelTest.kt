@@ -116,6 +116,24 @@ internal class ConstructorViewModelTest {
         }
 
     @Test
+    fun blocksManualCatalogRetryWhileGatewayDelayRemains() =
+        runTest(dispatcher) {
+            val cause = DomainError.TimeoutWithRetry(180)
+            fixture.load = { DomainResult.Failure(cause) }
+            model.openPicker()
+            runCurrent()
+            val error = assertIs<IngredientCatalogState.Error>(state.catalog)
+            assertEquals(cause, error.cause)
+            assertTrue(checkNotNull(error.retry).remainingSeconds() > 0)
+
+            model.reloadCatalog()
+            runCurrent()
+
+            assertEquals(1, fixture.reads)
+            assertSame(error, state.catalog)
+        }
+
+    @Test
     fun combinesCaseInsensitiveSearchAndCategoryWithoutLosingSelection() =
         runTest(dispatcher) {
             openCatalog()

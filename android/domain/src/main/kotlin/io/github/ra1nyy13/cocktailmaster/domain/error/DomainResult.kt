@@ -40,6 +40,11 @@ sealed interface DomainError {
     /** Время ожидания операции истекло. */
     data object Timeout : DomainError
 
+    /** Шлюз превысил время ожидания и указал задержку перед следующим запросом. */
+    data class TimeoutWithRetry(
+        val retryAfterSeconds: Long,
+    ) : DomainError
+
     /** Сервис ограничил частоту операций. Время ожидания задаётся в секундах. */
     data class RateLimited(
         val retryAfterSeconds: Long? = null,

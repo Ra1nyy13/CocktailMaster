@@ -15,16 +15,22 @@ import java.time.Instant
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 import java.time.format.DateTimeParseException
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeSource
 
 /** Разделяет бюджет и единственный повтор между запросами одной операции каталога. */
 internal class CatalogRequestBudget(
     private val connectivity: ConnectivityObserver?,
+    private val clock: TimeSource = TimeSource.Monotonic,
 ) {
+    private val startedAt = clock.markNow()
     private var retried = false
 
     /** Отлавливает только истечение собственного бюджета и сохраняет внешнюю отмену. */
     suspend fun <T> run(block: suspend CatalogRequestBudget.() -> DomainResult<T>): DomainResult<T> =
-        withTimeoutOrNull(BUDGET_MILLIS) { block() } ?: DomainResult.Failure(DomainError.Timeout)
+        withTimeoutOrNull(BUDGET) { block() } ?: DomainResult.Failure(DomainError.Timeout)
 
     /** Повторяет текущую страницу или запрос записи при допустимом сетевом отказе. */
     suspend fun <T> request(block: suspend () -> Response<T>): Response<T> {
@@ -32,36 +38,64 @@ internal class CatalogRequestBudget(
             try {
                 block()
             } catch (error: IOException) {
-                if (!error.isNetworkTimeout() || !canRetry()) throw error
-                if (!waitForRetry(null)) throw error
+                if (!error.isNetworkTimeout() || !waitForRetry(MIN_RETRY_DELAY)) throw error
                 return block()
             }
-        if (response.code() !in retryableStatus || !canRetry()) return response
-        val retryAfter = response.headers()["Retry-After"]
+        if (response.code() !in retryableStatus || retried) return response
+        val receivedAt = clock.markNow()
+        val retryAfter = retryAfterSeconds(response.headers()["Retry-After"])
+        val wait = maxOf(MIN_RETRY_DELAY, (retryAfter ?: 0L).seconds)
         var keepResponse = false
         try {
-            keepResponse = !waitForRetry(retryAfter)
-            return if (keepResponse) response else block()
+            if (!waitForRetry(wait)) {
+                val failure = response.withRemainingRetryAfter(retryAfter, receivedAt.elapsedNow())
+                keepResponse = true
+                return failure
+            }
         } finally {
             if (!keepResponse) response.errorBody()?.close()
         }
+        return block()
     }
-
-    private suspend fun canRetry(): Boolean = !retried && internetNotRuledOut()
 
     private suspend fun internetNotRuledOut(): Boolean = connectivity.networkStatus() != ConnectivityStatus.UNAVAILABLE
 
-    private suspend fun waitForRetry(retryAfter: String?): Boolean {
+    private fun remainingBudget(): Duration = BUDGET - startedAt.elapsedNow()
+
+    private suspend fun waitForRetry(wait: Duration): Boolean {
+        if (retried || wait >= remainingBudget()) return false
+        val retryAt = clock.markNow() + wait
+        if (!internetNotRuledOut()) return false
+        val remainingWait = -retryAt.elapsedNow()
+        if (remainingWait >= remainingBudget()) return false
         retried = true
-        val seconds = (retryAfterSeconds(retryAfter) ?: 0L).coerceIn(2L, BUDGET_MILLIS / 1000)
-        delay(seconds * 1000)
-        return internetNotRuledOut()
+        delay(remainingWait)
+        // Оставляем время вернуть уже полученный ответ, если повтор перед дедлайном невозможен.
+        return withTimeoutOrNull(remainingBudget() - 1.milliseconds) { internetNotRuledOut() } == true
     }
 
     private companion object {
-        const val BUDGET_MILLIS = 120_000L
+        val BUDGET = 120.seconds
+        val MIN_RETRY_DELAY = 2.seconds
         val retryableStatus = setOf(502, 503, 504)
     }
+}
+
+private fun <T> Response<T>.withRemainingRetryAfter(
+    retryAfterSeconds: Long?,
+    elapsed: Duration,
+): Response<T> {
+    val elapsedSeconds = elapsed.inWholeSeconds
+    val body = errorBody() ?: return this
+    if (retryAfterSeconds == null || elapsedSeconds == 0L) return this
+    val remaining = retryAfterSeconds - elapsedSeconds
+    val rawResponse =
+        raw()
+            .newBuilder()
+            .removeHeader("Retry-After")
+            .apply { if (remaining > 0) header("Retry-After", remaining.toString()) }
+            .build()
+    return Response.error(body, rawResponse)
 }
 
 /** Наблюдает краткий снимок, оставляя запрос доступным при задержке системного callback. */
