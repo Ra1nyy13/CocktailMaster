@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.grid.items
@@ -21,6 +20,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import io.github.ra1nyy13.cocktailmaster.R
+import io.github.ra1nyy13.cocktailmaster.domain.device.ConnectivityStatus
+import io.github.ra1nyy13.cocktailmaster.domain.model.catalog.AlcoholFilter
 import io.github.ra1nyy13.cocktailmaster.domain.model.catalog.SearchMode
 import io.github.ra1nyy13.cocktailmaster.presentation.navigation.usesWideLayout
 import io.github.ra1nyy13.cocktailmaster.presentation.recipe.LoadState
@@ -31,6 +32,7 @@ import io.github.ra1nyy13.cocktailmaster.presentation.recipe.fullWidthItem
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.chip.CocktailFilterChip
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.feedback.ContentState
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.feedback.ContentStatus
+import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.feedback.OfflineNotice
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.input.CocktailSearchField
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.theme.Layout
 
@@ -43,6 +45,7 @@ internal data class CatalogActions(
     val cancel: () -> Unit,
     val retry: () -> Unit,
     val featured: () -> Unit,
+    val selectAlcohol: (AlcoholFilter) -> Unit,
     val openRecipe: (String) -> Unit,
 )
 
@@ -51,10 +54,14 @@ internal data class CatalogActions(
 internal fun CatalogScreen(
     state: CatalogUiState,
     actions: CatalogActions,
+    connectivity: ConnectivityStatus = ConnectivityStatus.UNKNOWN,
 ) {
     val wide = usesWideLayout()
     RecipeCollection(Modifier.testTag(CATALOG_LIST_TAG)) {
         fullWidthItem("search") { CatalogSearch(state, actions, wide) }
+        if (connectivity == ConnectivityStatus.UNAVAILABLE) {
+            fullWidthItem("connection") { OfflineNotice(connectivity) }
+        }
         when (val results = state.results) {
             LoadState.Loading ->
                 fullWidthItem("loading") {
@@ -78,7 +85,7 @@ internal fun CatalogScreen(
                     )
                 }
             is LoadState.Error ->
-                fullWidthItem("error") { RecipeLoadError(results.cause, R.string.cocktail_collection_error, actions.retry) }
+                fullWidthItem("error") { RecipeLoadError(results.cause, R.string.cocktail_collection_error, actions.retry, results.retry) }
             null ->
                 fullWidthItem("cancelled") {
                     ContentState(
@@ -92,18 +99,20 @@ internal fun CatalogScreen(
             is LoadState.Content -> {
                 fullWidthItem("results") {
                     val heading =
-                        if (state.request ==
-                            CatalogRequest.Featured
-                        ) {
-                            R.string.featured_cocktails
-                        } else {
-                            R.string.cocktail_search_results
-                        }
+                        if (state.request is CatalogRequest.Featured) R.string.featured_cocktails else R.string.cocktail_search_results
                     Text(stringResource(heading), style = MaterialTheme.typography.titleLarge)
                 }
                 items(results.value, key = { "external-${it.id}" }) { preview ->
                     RecipeListCard(preview.name, preview.image, cacheOnly = false, onOpen = { actions.openRecipe(preview.id) })
                 }
+            }
+        }
+        if (state.results !is LoadState.Content && state.previousResults.isNotEmpty()) {
+            fullWidthItem("previous") {
+                Text(stringResource(R.string.cocktail_previous_results), style = MaterialTheme.typography.titleLarge)
+            }
+            items(state.previousResults, key = { "previous-${it.id}" }) { preview ->
+                RecipeListCard(preview.name, preview.image, cacheOnly = true, onOpen = { actions.openRecipe(preview.id) })
             }
         }
     }
@@ -147,13 +156,24 @@ private fun CatalogSearch(
             }
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(Layout.space4)) {
-            for (filter in listOf(R.string.all_ingredients, R.string.cocktail_filter_alcoholic, R.string.cocktail_filter_non_alcoholic)) {
-                TextButton(
-                    onClick = {},
-                    enabled = false,
-                    contentPadding = PaddingValues(horizontal = Layout.space8, vertical = Layout.space4),
-                ) { Text(stringResource(filter), style = MaterialTheme.typography.labelSmall) }
+            for (filter in AlcoholFilter.entries) {
+                val label =
+                    when (filter) {
+                        AlcoholFilter.ALL -> R.string.all_ingredients
+                        AlcoholFilter.ALCOHOLIC -> R.string.cocktail_filter_alcoholic
+                        AlcoholFilter.NON_ALCOHOLIC -> R.string.cocktail_filter_non_alcoholic
+                    }
+                CocktailFilterChip(
+                    stringResource(label),
+                    selected = state.alcohol == filter,
+                    onClick = { actions.selectAlcohol(filter) },
+                    enabled = state.mode == SearchMode.NAME || filter == AlcoholFilter.ALL,
+                    showCheck = false,
+                )
             }
+        }
+        if (state.mode == SearchMode.INGREDIENT) {
+            Text(stringResource(R.string.cocktail_filter_ingredient_hint), style = MaterialTheme.typography.bodySmall)
         }
         if (state.request is CatalogRequest.Search) {
             TextButton(onClick = actions.featured) { Text(stringResource(R.string.cocktail_search_reset)) }

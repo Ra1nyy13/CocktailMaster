@@ -121,6 +121,20 @@ internal class CocktailDbTest {
             }
         }
 
+    @Test
+    fun ingredientSearchDecodesEveryCocktailWithoutFeaturedLimit() =
+        runTest {
+            LocalHttp().use { http ->
+                val ids = (1..100).map { "cocktail-$it" }
+                val all = ids.map { preview(id = it) }
+                http.enqueue(drinks(*(all + all.first()).toTypedArray()))
+                val result = assertIs<DomainResult.Success<List<CocktailPreview>>>(repository(http).searchByIngredient("Vodka"))
+                assertEquals(ids + ids.first(), result.data.map { it.id })
+                assertEquals("Vodka", http.request().requestUrl?.queryParameter("i"))
+                assertEquals(1, http.server.requestCount)
+            }
+        }
+
     private fun repository(http: LocalHttp): CocktailCatalogRepositoryImpl =
         CocktailCatalogRepositoryImpl(
             http.api(CocktailDbApi::class.java, HttpClientFactory().create(HttpClientRole.COCKTAIL_DB)),

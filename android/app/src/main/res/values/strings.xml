@@ -206,4 +206,6 @@
     <string name="network_waiting_long">Сервер отвечает дольше обычного. Первый запуск может занять около минуты или дольше.</string>
     <string name="network_cancel">Отменить</string>
     <string name="network_cancelled">Запрос отменён.</string>
+    <string name="cocktail_filter_ingredient_hint">Фильтры по алкоголю доступны в подборке и поиске по названию.</string>
+    <string name="cocktail_previous_results">Предыдущие результаты</string>
 </resources>

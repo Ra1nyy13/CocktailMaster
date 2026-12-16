@@ -189,7 +189,9 @@ internal fun AppNavigation(
                                 model::cancel,
                                 model::retry,
                                 model::showFeatured,
+                                model::selectAlcohol,
                             ) { id -> navController.openFrom(entry, ExternalRecipeRoute(id)) },
+                            connectivity = model.connectivityStatus.collectAsStateWithLifecycle().value,
                         )
                     }
                 }
