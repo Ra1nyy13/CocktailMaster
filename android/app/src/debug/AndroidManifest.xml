@@ -3,12 +3,8 @@
         <activity
             android:name=".presentation.lab.PreparationLabActivity"
             android:exported="true"
-            android:label="@string/lab_title">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-        </activity>
+            android:label="@string/lab_title" />
+
         <activity
             android:name=".presentation.testing.ConstructorTestActivity"
             android:exported="false" />
