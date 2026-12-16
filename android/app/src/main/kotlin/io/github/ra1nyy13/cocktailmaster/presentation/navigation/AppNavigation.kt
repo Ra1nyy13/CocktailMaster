@@ -13,12 +13,15 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
@@ -96,6 +99,8 @@ internal fun AppNavigation(
     val currentAppearance = rememberUpdatedState(appearance)
     val modelForEntry = rememberUpdatedState(constructorModel)
     val library = rememberUpdatedState(libraryModels)
+    val currentEntry by navController.currentBackStackEntryAsState()
+    val constructorLocked = remember { mutableStateOf(false) }
     val graph =
         remember(navController, sessions) {
             navController.createGraph(startDestination = ConstructorGraph) {
@@ -103,7 +108,13 @@ internal fun AppNavigation(
                     composable<ConstructorRoute> { entry ->
                         val model = modelForEntry.value(remember(entry) { navController.getBackStackEntry<ConstructorGraph>() })
                         val state by model.uiState.collectAsStateWithLifecycle()
-                        BackHandler(state.generationLocked, model::cancelGeneration)
+                        SideEffect {
+                            if (navController.currentBackStackEntry == entry) constructorLocked.value = state.generationLocked
+                        }
+                        BackHandler(
+                            state.generationLocked && navController.currentBackStackEntry == entry,
+                            model::cancelGeneration,
+                        )
                         LaunchedEffect(entry, model) {
                             entry.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
                                 model.uiState.collect { current ->
@@ -126,6 +137,7 @@ internal fun AppNavigation(
                             currentAppearance.value,
                             navigateSection,
                             !state.generationLocked,
+                            chrome = SectionChrome.Reserved,
                         ) {
                             ConstructorScreen(
                                 state,
@@ -155,7 +167,7 @@ internal fun AppNavigation(
                             }
                             Unit
                         }
-                        BackHandler { close() }
+                        BackHandler(navController.currentBackStackEntry == entry) { close() }
                         IngredientPickerScreen(
                             state,
                             PickerCallbacks(
@@ -315,7 +327,25 @@ internal fun AppNavigation(
             }
         }
     Box(Modifier.fillMaxSize()) {
-        NavHost(navController, graph, Modifier.fillMaxSize())
+        NavHost(
+            navController,
+            graph,
+            Modifier.fillMaxSize().clipToBounds(),
+            enterTransition = { routeSlide(pop = false).enter() },
+            exitTransition = { routeSlide(pop = false).exit() },
+            popEnterTransition = { routeSlide(pop = true).enter() },
+            popExitTransition = { routeSlide(pop = true).exit() },
+        )
+        currentEntry?.destination?.mainSection()?.let { active ->
+            PrimarySection(
+                active,
+                settings,
+                appearance,
+                navigateSection,
+                showNavigation = active != MainDestination.Constructor || !constructorLocked.value,
+                chrome = SectionChrome.Overlay,
+            ) {}
+        }
         EditorSaveFeedback(navController, editorNotices, Modifier.align(Alignment.TopCenter))
     }
 }

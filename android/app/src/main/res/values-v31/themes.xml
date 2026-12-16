@@ -1,0 +1,7 @@
+<resources>
+    <style name="CocktailWindow" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#141923</item>
+        <item name="android:windowSplashScreenBackground">#141923</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher</item>
+    </style>
+</resources>
