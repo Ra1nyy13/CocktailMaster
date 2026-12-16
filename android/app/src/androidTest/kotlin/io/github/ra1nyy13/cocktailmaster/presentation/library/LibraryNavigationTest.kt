@@ -3,22 +3,33 @@ package io.github.ra1nyy13.cocktailmaster.presentation.library
 import android.content.pm.ActivityInfo
 import android.content.res.Configuration
 import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Path
+import android.graphics.RectF
+import android.graphics.Region
+import android.graphics.drawable.AdaptiveIconDrawable
+import android.os.Build
 import android.view.Choreographer
 import android.view.KeyEvent
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
@@ -37,6 +48,7 @@ import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -49,6 +61,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import io.github.ra1nyy13.cocktailmaster.domain.device.ShakeObservationFailure
 import io.github.ra1nyy13.cocktailmaster.domain.error.DomainError
 import io.github.ra1nyy13.cocktailmaster.domain.error.DomainResult
+import io.github.ra1nyy13.cocktailmaster.domain.model.catalog.AlcoholType
 import io.github.ra1nyy13.cocktailmaster.domain.model.catalog.CatalogIngredient
 import io.github.ra1nyy13.cocktailmaster.domain.model.catalog.CocktailPreview
 import io.github.ra1nyy13.cocktailmaster.domain.model.catalog.IngredientCategory
@@ -64,8 +77,14 @@ import io.github.ra1nyy13.cocktailmaster.domain.model.recipe.RecipeSource
 import io.github.ra1nyy13.cocktailmaster.domain.model.settings.AppSettings
 import io.github.ra1nyy13.cocktailmaster.presentation.SettingsUiState
 import io.github.ra1nyy13.cocktailmaster.presentation.catalog.CATALOG_LIST_TAG
+import io.github.ra1nyy13.cocktailmaster.presentation.constructor.ConstructorCallbacks
 import io.github.ra1nyy13.cocktailmaster.presentation.constructor.ConstructorFixture
+import io.github.ra1nyy13.cocktailmaster.presentation.constructor.ConstructorScreen
+import io.github.ra1nyy13.cocktailmaster.presentation.constructor.ConstructorUiState
 import io.github.ra1nyy13.cocktailmaster.presentation.constructor.ElapsedClock
+import io.github.ra1nyy13.cocktailmaster.presentation.constructor.IngredientCatalogState
+import io.github.ra1nyy13.cocktailmaster.presentation.constructor.IngredientPickerScreen
+import io.github.ra1nyy13.cocktailmaster.presentation.constructor.PickerCallbacks
 import io.github.ra1nyy13.cocktailmaster.presentation.constructor.fixtureId
 import io.github.ra1nyy13.cocktailmaster.presentation.constructor.ingredientList
 import io.github.ra1nyy13.cocktailmaster.presentation.editor.EDITOR_FORM_TAG
@@ -73,23 +92,25 @@ import io.github.ra1nyy13.cocktailmaster.presentation.editor.RecipeEditorViewMod
 import io.github.ra1nyy13.cocktailmaster.presentation.favorites.FAVORITES_LIST_TAG
 import io.github.ra1nyy13.cocktailmaster.presentation.navigation.AppNavigation
 import io.github.ra1nyy13.cocktailmaster.presentation.navigation.AppearanceActions
-import io.github.ra1nyy13.cocktailmaster.presentation.navigation.CatalogRoute
 import io.github.ra1nyy13.cocktailmaster.presentation.navigation.CreateRecipeRoute
 import io.github.ra1nyy13.cocktailmaster.presentation.navigation.EditGeneratedRoute
 import io.github.ra1nyy13.cocktailmaster.presentation.navigation.EditPreparedSavedRoute
 import io.github.ra1nyy13.cocktailmaster.presentation.navigation.EditRecipeRoute
+import io.github.ra1nyy13.cocktailmaster.presentation.navigation.EditorIngredientRoute
 import io.github.ra1nyy13.cocktailmaster.presentation.navigation.ExternalRecipeRoute
-import io.github.ra1nyy13.cocktailmaster.presentation.navigation.FavoritesRoute
 import io.github.ra1nyy13.cocktailmaster.presentation.navigation.LibraryModels
 import io.github.ra1nyy13.cocktailmaster.presentation.navigation.PreparationGraph
 import io.github.ra1nyy13.cocktailmaster.presentation.navigation.PreparationRoute
 import io.github.ra1nyy13.cocktailmaster.presentation.navigation.PreparedDetailsRoute
 import io.github.ra1nyy13.cocktailmaster.presentation.navigation.ResultRoute
 import io.github.ra1nyy13.cocktailmaster.presentation.navigation.SavedRecipeRoute
+import io.github.ra1nyy13.cocktailmaster.presentation.navigation.currentMainSection
 import io.github.ra1nyy13.cocktailmaster.presentation.recipe.LoadState
 import io.github.ra1nyy13.cocktailmaster.presentation.recipe.RECIPE_DETAILS_TAG
 import io.github.ra1nyy13.cocktailmaster.presentation.recipe.RecipeDetailsViewModel
 import io.github.ra1nyy13.cocktailmaster.presentation.testing.ConstructorTestActivity
+import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.feedback.ServerWait
+import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.navigation.MainDestination
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.theme.CocktailMasterTheme
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.flowOf
@@ -134,6 +155,140 @@ internal class LibraryNavigationTest {
     }
 
     @Test
+    fun keepsBrandInPlaceAndFiltersNameResultsWithoutRefetching() {
+        fixture.searchByName = {
+            DomainResult.Success(
+                listOf(
+                    CocktailPreview("11", "Игристый коктейль", null, AlcoholType.ALCOHOLIC),
+                    CocktailPreview("12", "Ягодный лимонад", null, AlcoholType.NON_ALCOHOLIC),
+                    CocktailPreview("13", "Смешанный вариант", null, AlcoholType.OPTIONAL),
+                ),
+            )
+        }
+        start()
+        val brand = compose.onNodeWithContentDescription("CocktailMaster")
+        val initial = brand.fetchSemanticsNode().boundsInRoot
+        capture("brand-dark")
+        section("Каталог")
+        assertEquals(initial.topLeft, brand.fetchSemanticsNode().boundsInRoot.topLeft)
+        compose.runOnIdle { preferences = preferences.copy(darkTheme = false) }
+        capture("brand-light")
+        compose.onNode(hasSetTextAction()).performTextInput("berry")
+        compose.onNodeWithContentDescription("Найти").performClick()
+        compose.onNodeWithTag(CATALOG_LIST_TAG).performScrollToIndex(0)
+        compose.onNodeWithText("Безалкогольные").performClick().assertIsSelected()
+        capture("catalog-alcohol-filter")
+        gridItem(CATALOG_LIST_TAG, "Ягодный лимонад").assertIsDisplayed()
+        compose.onNodeWithText("Игристый коктейль").assertDoesNotExist()
+        compose.onNodeWithText("Смешанный вариант").assertDoesNotExist()
+        compose.runOnIdle { assertEquals(listOf("berry"), fixture.nameSearches) }
+    }
+
+    @Test
+    fun changingDraftModeKeepsIngredientResultsAndDisablesSpecializedFilters() {
+        fixture.searchByIngredient = { DomainResult.Success(listOf(CocktailPreview("15346", "155 Belmont", null))) }
+        start()
+        section("Каталог")
+        compose.onNodeWithText("По ингредиенту").performClick()
+        compose.onNode(hasSetTextAction()).performTextInput("Vodka")
+        compose.onNode(hasSetTextAction()).performImeAction()
+        gridItem(CATALOG_LIST_TAG, "155 Belmont").assertIsDisplayed()
+        compose.onNodeWithTag(CATALOG_LIST_TAG).performScrollToIndex(0)
+
+        compose.onNodeWithText("По названию").performClick().assertIsSelected()
+        compose.onNodeWithText("Безалкогольные").assertIsNotEnabled()
+        compose.onNodeWithText("Алкогольные").assertIsNotEnabled()
+        compose.onNodeWithText("Все").assertIsSelected()
+        gridItem(CATALOG_LIST_TAG, "155 Belmont").assertIsDisplayed()
+        compose.runOnIdle {
+            assertEquals(listOf("Vodka"), fixture.ingredientSearches)
+            assertTrue(fixture.nameSearches.isEmpty())
+        }
+    }
+
+    @Test
+    fun rendersCancellableNormalAndProlongedCatalogWait() {
+        var phase by mutableStateOf(ServerWait.Initial)
+        var cancelled by mutableStateOf(false)
+        ConstructorTestActivity.testContent = {
+            val current = LocalConfiguration.current.orientation
+            SideEffect { orientation = current }
+            CocktailMasterTheme(darkTheme = false, dynamicColor = false) {
+                val catalog = if (cancelled) IngredientCatalogState.Cancelled else IngredientCatalogState.Loading
+                IngredientPickerScreen(
+                    ConstructorUiState(catalog = catalog, catalogWait = phase),
+                    PickerCallbacks(cancel = { cancelled = true }),
+                )
+            }
+        }
+        activity = ActivityScenario.launch(ConstructorTestActivity::class.java)
+        rotate(landscape = false)
+        compose.onNodeWithText("Отменить").assertIsEnabled()
+        capture("catalog-wait-initial")
+        compose.runOnIdle { phase = ServerWait.Waiting }
+        capture("catalog-wait-5s")
+        compose.runOnIdle { phase = ServerWait.Prolonged }
+        compose.onNodeWithText("Сервер отвечает дольше обычного.", substring = true).assertIsDisplayed()
+        capture("catalog-wait-30s")
+        compose.onNodeWithText("Отменить").performClick()
+        compose.onNodeWithText("Запрос отменён.").assertIsDisplayed()
+    }
+
+    @Test
+    fun constructorKeepsSelectedIceAndSodasOnTheCounter() {
+        val category = IngredientCategory("BASE", "Основа")
+        val selected =
+            listOf("ice" to "Лёд", "cola" to "Кола", "sprite" to "Sprite").mapIndexed { index, (key, name) ->
+                CatalogIngredient(fixtureId(200 + index), name, category, setOf(IngredientAction.ADD), key)
+            }
+        ConstructorTestActivity.testContent = {
+            val current = LocalConfiguration.current.orientation
+            SideEffect { orientation = current }
+            CocktailMasterTheme(darkTheme = false, dynamicColor = false) {
+                Surface(color = MaterialTheme.colorScheme.background) {
+                    ConstructorScreen(ConstructorUiState(selected = selected), ConstructorCallbacks())
+                }
+            }
+        }
+        activity = ActivityScenario.launch(ConstructorTestActivity::class.java)
+        rotate(landscape = false)
+        compose.onNodeWithTag("constructor-workbench").assertIsDisplayed()
+        for (name in selected.map { it.name }) compose.onNodeWithText(name).assertIsDisplayed()
+        capture("constructor-empty-glass")
+    }
+
+    @Test
+    fun launcherExposesAdaptiveAndThemedLayers() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val icon = context.packageManager.getApplicationIcon(context.applicationInfo)
+        assertTrue(icon is AdaptiveIconDrawable)
+        check(icon is AdaptiveIconDrawable)
+        assertTrue(icon.foreground.intrinsicWidth > 0)
+        assertTrue(icon.background.intrinsicWidth > 0)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) assertTrue(icon.monochrome != null)
+        val circle = Path().apply { addCircle(54f, 54f, 36f, Path.Direction.CW) }
+        val roundedSquare =
+            Path().apply { addRoundRect(RectF(18f, 18f, 90f, 90f), 18f, 18f, Path.Direction.CW) }
+        val masks = listOf(circle, roundedSquare).map { Region().apply { setPath(it, Region(0, 0, 108, 108)) } }
+        val foreground = Bitmap.createBitmap(108, 108, Bitmap.Config.ARGB_8888)
+        try {
+            icon.foreground.setBounds(0, 0, 108, 108)
+            icon.foreground.draw(Canvas(foreground))
+            var painted = 0
+            for (y in 0 until 108) {
+                for (x in 0 until 108) {
+                    if (Color.alpha(foreground.getPixel(x, y)) <= 24) continue
+                    assertTrue("Foreground at ($x, $y) is clipped by a test mask", masks.all { it.contains(x, y) })
+                    painted++
+                }
+            }
+            assertTrue("Foreground should contain the jigger", painted > 1_000)
+        } finally {
+            foreground.recycle()
+        }
+    }
+
+    @Test
     fun imeSearchAndDraftSurviveDetailsRotationAndSectionSwitches() {
         val cards =
             listOf(
@@ -145,13 +300,14 @@ internal class LibraryNavigationTest {
         fixture.searchByIngredient = { DomainResult.Success(cards) }
         start()
         section("Каталог")
-        route<CatalogRoute>()
+        section(MainDestination.Catalog)
         gridItem(CATALOG_LIST_TAG, fixture.preview.name).assertIsDisplayed()
         capture("catalog-featured-portrait")
         compose.runOnIdle { assertTrue(fixture.externalReads.isEmpty()) }
         compose.onNodeWithTag(CATALOG_LIST_TAG).performScrollToIndex(0)
-        compose.onNodeWithText("Алкогольные").assertIsNotEnabled()
+        compose.onNodeWithText("Алкогольные").assertIsEnabled()
         compose.onNodeWithText("По ингредиенту").performClick()
+        compose.onNodeWithText("Алкогольные").assertIsNotEnabled()
         compose.onNode(hasSetTextAction()).performTextInput("lime")
         compose.runOnIdle { assertTrue(fixture.ingredientSearches.isEmpty()) }
         compose.onNode(hasSetTextAction()).performImeAction()
@@ -161,15 +317,15 @@ internal class LibraryNavigationTest {
         compose.onNodeWithText("Не указано").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Не указан").performScrollTo().assertIsDisplayed()
         back()
-        route<CatalogRoute>()
+        section(MainDestination.Catalog)
         rotate(landscape = true)
-        route<CatalogRoute>()
+        section(MainDestination.Catalog)
         gridItem(CATALOG_LIST_TAG, fixture.preview.name).assertIsDisplayed()
         capture("catalog-results-landscape")
         section("Избранное")
-        route<FavoritesRoute>()
+        section(MainDestination.Favorites)
         section("Каталог")
-        route<CatalogRoute>()
+        section(MainDestination.Catalog)
         compose.onNodeWithTag(CATALOG_LIST_TAG).performScrollToIndex(0)
         compose.onNode(hasSetTextAction() and hasText("lime")).assertIsDisplayed()
         compose.runOnIdle {
@@ -340,13 +496,105 @@ internal class LibraryNavigationTest {
         compose.runOnIdle { assertEquals(0, fixture.deletes) }
         compose.onNodeWithText("Удалить").performScrollTo().performClick()
         compose.onNodeWithText("Удалить рецепт").performClick()
-        route<FavoritesRoute>()
+        section(MainDestination.Favorites)
         gridItem(FAVORITES_LIST_TAG, "Здесь будут любимые рецепты.").assertIsDisplayed()
         compose.runOnIdle {
             assertEquals(1, fixture.deletes)
             assertEquals(2, fixture.subscriptions)
             assertEquals(listOf(saved.id, saved.id, saved.id), fixture.localReads)
             assertTrue(fixture.externalReads.isEmpty())
+        }
+    }
+
+    @Test
+    fun detailSlidesAfterLayoutAndSwipeCanCancelOrClose() {
+        start()
+        section("Каталог")
+        val item = gridItem(CATALOG_LIST_TAG, fixture.preview.name)
+        capture("detail-slide-source")
+        val detail = compose.onNodeWithTag("route-ExternalRecipeRoute", useUnmergedTree = true)
+        val root = compose.onNodeWithTag("route-MainRoute", useUnmergedTree = true)
+        compose.mainClock.autoAdvance = false
+        try {
+            item.performClick()
+            compose.mainClock.advanceTimeBy(128)
+            val bounds = detail.getUnclippedBoundsInRoot()
+            assertTrue("Child should be visible mid-slide: $bounds", bounds.left > 0.dp && bounds.left < bounds.right - bounds.left)
+            assertTrue(root.getUnclippedBoundsInRoot().left < 0.dp)
+            compose.runOnIdle { assertTrue(fixture.externalReads.isEmpty()) }
+            capture("detail-slide-middle")
+        } finally {
+            compose.mainClock.autoAdvance = true
+        }
+        route<ExternalRecipeRoute>()
+        val left = detail.getUnclippedBoundsInRoot().left
+        capture("detail-slide-settled")
+
+        detail.performTouchInput {
+            down(Offset(width * 0.19f, height * 0.55f))
+            moveBy(Offset(width * 0.24f, 0f))
+        }
+        assertTrue(detail.getUnclippedBoundsInRoot().left > left)
+        capture("detail-swipe-partial")
+        detail.performTouchInput { up() }
+        route<ExternalRecipeRoute>()
+        assertEquals(left, detail.getUnclippedBoundsInRoot().left)
+        capture("detail-swipe-return")
+        dismissBySwipe(detail)
+        section(MainDestination.Catalog)
+        compose.runOnIdle {
+            assertEquals(listOf(EXTERNAL_ID), fixture.externalReads)
+            assertEquals(1, fixture.featuredCalls.size)
+        }
+        capture("detail-swipe-closed")
+    }
+
+    @Test
+    fun swipeClosesOnlyIngredientPickerThenHonorsDirtyEditorConfirmation() {
+        val ingredientResponse = CompletableDeferred<DomainResult<List<CatalogIngredient>>>()
+        fixture.loadIngredients = { ingredientResponse.await() }
+        start()
+        openCreate()
+        compose.runOnIdle { editorModel.editName("Жест и черновик") }
+        editorItem("+ Добавить ингредиент").performClick()
+        route<EditorIngredientRoute>()
+        val picker = compose.onNodeWithTag("route-EditorIngredientRoute", useUnmergedTree = true)
+        dismissBySwipe(picker)
+        route<CreateRecipeRoute>()
+        compose.runOnIdle {
+            assertEquals(
+                "Жест и черновик",
+                editorModel.uiState.value.form
+                    ?.name,
+            )
+        }
+
+        val editor = compose.onNodeWithTag("route-CreateRecipeRoute", useUnmergedTree = true)
+        val left = editor.getUnclippedBoundsInRoot().left
+        dismissBySwipe(editor)
+        compose.onNodeWithText("Выйти без сохранения?").assertIsDisplayed()
+        capture("editor-swipe-confirmation")
+        compose.onNodeWithText("Отмена").performClick()
+        route<CreateRecipeRoute>()
+        assertEquals(left, editor.getUnclippedBoundsInRoot().left)
+        compose.runOnIdle {
+            assertEquals(
+                "Жест и черновик",
+                editorModel.uiState.value.form
+                    ?.name,
+            )
+        }
+        dismissBySwipe(editor)
+        compose.onNodeWithText("Не сохранять").performClick()
+        section(MainDestination.Favorites)
+        compose.runOnIdle { assertEquals(0, fixture.writes) }
+    }
+
+    private fun dismissBySwipe(node: SemanticsNodeInteraction) {
+        node.performTouchInput {
+            down(Offset(width * 0.19f, height * 0.55f))
+            moveBy(Offset(width * 0.58f, 0f))
+            up()
         }
     }
 
@@ -554,7 +802,7 @@ internal class LibraryNavigationTest {
         section("Каталог")
         compose.onNodeWithText("Выйти без сохранения?").assertIsDisplayed()
         compose.onNodeWithText("Не сохранять").performClick()
-        route<CatalogRoute>()
+        section(MainDestination.Catalog)
         rotate(landscape = false)
         openCreate()
         compose.runOnIdle {
@@ -622,18 +870,18 @@ internal class LibraryNavigationTest {
             }
             assertEquals(2, fixture.editorNotices.pending.value)
             it.onBackPressedDispatcher.onBackPressed()
-            assertTrue(nav.currentDestination?.hasRoute<FavoritesRoute>() == true)
+            assertTrue(nav.currentMainSection() == MainDestination.Favorites)
             assertEquals(2, fixture.editorNotices.pending.value)
         }
 
-        route<FavoritesRoute>()
+        section(MainDestination.Favorites)
         compose.waitUntil(8_000) { fixture.editorNotices.pending.value == 1 }
         compose.onNodeWithText("Данные сохранены").assertIsDisplayed()
         compose.waitUntil(8_000) { fixture.editorNotices.pending.value == 0 }
         compose.onNodeWithText("Данные сохранены").assertIsDisplayed()
         capture("editor-queued-notice-after-back")
         activity.recreate()
-        route<FavoritesRoute>()
+        section(MainDestination.Favorites)
         compose.onNodeWithText("Данные сохранены").assertDoesNotExist()
         compose.runOnIdle {
             assertEquals(1, fixture.writes)
@@ -1162,6 +1410,10 @@ internal class LibraryNavigationTest {
     ): SemanticsNodeInteraction {
         compose.onNodeWithTag(tag).performScrollToNode(hasText(text))
         return compose.onNodeWithText(text)
+    }
+
+    private fun section(destination: MainDestination) {
+        compose.runOnIdle { assertTrue(nav.currentMainSection() == destination) }
     }
 
     private inline fun <reified T : Any> route() {

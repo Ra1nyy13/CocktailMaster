@@ -74,12 +74,8 @@ internal class NetworkErrorMapperTest {
 
     @Test
     fun mapsIoFailuresByCause() {
-        for (error in listOf(
-            UnknownHostException(),
-            ConnectException(),
-        )) {
-            assertEquals(DomainError.NetworkUnavailable, mapper.transport(error))
-        }
+        assertEquals(DomainError.DnsFailure, mapper.transport(UnknownHostException()))
+        assertEquals(DomainError.ConnectionFailed, mapper.transport(ConnectException()))
         for (error in listOf(
             SocketTimeoutException(),
             InterruptedIOException("timeout"),
@@ -90,7 +86,7 @@ internal class NetworkErrorMapperTest {
             IOException(),
             SSLHandshakeException("bad certificate"),
         )) {
-            assertEquals(DomainError.Unexpected, mapper.transport(error))
+            assertEquals(DomainError.TransportFailure, mapper.transport(error))
         }
     }
 }

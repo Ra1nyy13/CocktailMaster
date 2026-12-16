@@ -28,8 +28,22 @@ sealed interface DomainError {
     /** Нет доступа к сети. */
     data object NetworkUnavailable : DomainError
 
+    /** Имя сервиса не удалось разрешить через DNS. */
+    data object DnsFailure : DomainError
+
+    /** Не удалось установить соединение с сервисом. */
+    data object ConnectionFailed : DomainError
+
+    /** Передача данных прервалась на сетевом уровне. */
+    data object TransportFailure : DomainError
+
     /** Время ожидания операции истекло. */
     data object Timeout : DomainError
+
+    /** Шлюз превысил время ожидания и указал задержку перед следующим запросом. */
+    data class TimeoutWithRetry(
+        val retryAfterSeconds: Long,
+    ) : DomainError
 
     /** Сервис ограничил частоту операций. Время ожидания задаётся в секундах. */
     data class RateLimited(

@@ -32,11 +32,15 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import io.github.ra1nyy13.cocktailmaster.R
+import io.github.ra1nyy13.cocktailmaster.domain.device.ConnectivityStatus
 import io.github.ra1nyy13.cocktailmaster.domain.error.DomainError
 import io.github.ra1nyy13.cocktailmaster.domain.validation.InputValidationError
 import io.github.ra1nyy13.cocktailmaster.presentation.navigation.usesWideLayout
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.button.ButtonKind
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.button.CocktailButton
+import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.feedback.ErrorUiMapper
+import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.feedback.OfflineNotice
+import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.feedback.message
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.theme.Layout
 import androidx.compose.ui.layout.Layout as ComposeLayout
 
@@ -45,6 +49,7 @@ internal data class ConstructorCallbacks(
     val remove: (String) -> Unit = {},
     val clear: () -> Unit = {},
     val generate: () -> Unit = {},
+    val retryGeneration: () -> Unit = {},
     val cancel: () -> Unit = {},
     val refreshIngredients: () -> Unit = {},
 )
@@ -54,6 +59,7 @@ internal data class ConstructorCallbacks(
 internal fun ConstructorScreen(
     state: ConstructorUiState,
     actions: ConstructorCallbacks,
+    connectivity: ConnectivityStatus = ConnectivityStatus.UNKNOWN,
 ) {
     val scroll = rememberScrollState()
     if (usesWideLayout()) {
@@ -76,6 +82,7 @@ internal fun ConstructorScreen(
                     Modifier.weight(0.55f),
                     wide = true,
                     scrollIngredients = scrollIngredients,
+                    connectivity = connectivity,
                 )
             }
         }
@@ -86,10 +93,12 @@ internal fun ConstructorScreen(
                 state,
                 actions,
                 maxHeight - verticalPadding * 2,
-                Modifier
-                    .fillMaxSize()
-                    .verticalScroll(scroll)
-                    .padding(horizontal = Layout.space24, vertical = verticalPadding),
+                connectivity = connectivity,
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .verticalScroll(scroll)
+                        .padding(horizontal = Layout.space24, vertical = verticalPadding),
             )
         }
     } else {
@@ -98,7 +107,7 @@ internal fun ConstructorScreen(
             verticalArrangement = Arrangement.spacedBy(Layout.space16),
         ) {
             ConstructorScene(state)
-            ConstructorControls(state, actions)
+            ConstructorControls(state, actions, connectivity = connectivity)
         }
     }
 }
@@ -109,13 +118,14 @@ private fun FullPortraitConstructor(
     actions: ConstructorCallbacks,
     viewportHeight: Dp,
     modifier: Modifier,
+    connectivity: ConnectivityStatus,
 ) {
     ComposeLayout(
         modifier = modifier,
         content = {
             ConstructorTitle()
             BarScene(state.selected)
-            ConstructorControls(state, actions)
+            ConstructorControls(state, actions, connectivity = connectivity)
         },
     ) { (title, scene, controls), constraints ->
         val loose = constraints.copy(minWidth = 0, minHeight = 0)
@@ -159,6 +169,7 @@ private fun ConstructorControls(
     modifier: Modifier = Modifier,
     wide: Boolean = false,
     scrollIngredients: Boolean = false,
+    connectivity: ConnectivityStatus = ConnectivityStatus.UNKNOWN,
 ) {
     val spacing =
         when {
@@ -178,6 +189,7 @@ private fun ConstructorControls(
             )
             SelectedIngredients(state, actions.remove, scrollIngredients)
         }
+        OfflineNotice(connectivity)
         if (state.generationLocked) {
             Surface(shape = MaterialTheme.shapes.small, color = MaterialTheme.colorScheme.surfaceVariant) {
                 Row(
@@ -186,7 +198,7 @@ private fun ConstructorControls(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     CircularProgressIndicator(strokeWidth = Layout.focus)
-                    Text(stringResource(R.string.generating_recipe))
+                    Text(stringResource(state.generationWait.message(R.string.generating_recipe)))
                 }
             }
             CocktailButton(stringResource(R.string.cancel_generation), actions.cancel, Modifier.fillMaxWidth(), kind = ButtonKind.Outline)
@@ -205,7 +217,7 @@ private fun ConstructorControls(
             }
             if (state.sessionExpired) Message(R.string.recipe_session_expired)
             val failure = state.generation as? GenerationState.Failed
-            if (failure != null) GenerationFailure(failure, state.canGenerate, actions)
+            if (failure != null) GenerationFailure(failure, state, actions)
         }
     }
 }
@@ -247,12 +259,12 @@ private fun SelectedIngredients(
 @Composable
 private fun GenerationFailure(
     failure: GenerationState.Failed,
-    canGenerate: Boolean,
+    state: ConstructorUiState,
     actions: ConstructorCallbacks,
 ) {
     val cause = failure.cause
     Message(
-        errorMessage(cause),
+        generationErrorMessage(cause),
         important = cause == DomainError.ServiceUnavailable || cause is DomainError.ServiceUnavailableWithRetry,
     )
     if (failure.retrySeconds > 0) {
@@ -260,8 +272,14 @@ private fun GenerationFailure(
     }
     if (cause.selectionNeedsRefresh()) {
         CocktailButton(stringResource(R.string.refresh_catalog), actions.refreshIngredients, Modifier.fillMaxWidth(), ButtonKind.Outline)
-    } else {
-        CocktailButton(stringResource(R.string.retry), actions.generate, Modifier.fillMaxWidth(), ButtonKind.Outline, enabled = canGenerate)
+    } else if (state.canRetryGeneration) {
+        CocktailButton(
+            stringResource(R.string.retry),
+            actions.retryGeneration,
+            Modifier.fillMaxWidth(),
+            ButtonKind.Outline,
+            enabled = state.canGenerate,
+        )
     }
 }
 
@@ -286,17 +304,9 @@ private fun DomainError.selectionNeedsRefresh(): Boolean =
         issues.any { it is InputValidationError.UnknownSelectedIngredient || it == InputValidationError.InvalidIngredientSelection }
 
 @StringRes
-internal fun errorMessage(
-    error: DomainError,
-    catalog: Boolean = false,
-): Int =
-    when (error) {
-        DomainError.NetworkUnavailable -> R.string.constructor_offline
-        DomainError.Timeout -> R.string.constructor_timeout
-        DomainError.ServiceUnavailable, is DomainError.ServiceUnavailableWithRetry -> R.string.constructor_unavailable
-        is DomainError.RateLimited -> R.string.constructor_rate_limited
-        DomainError.InvalidResponse -> if (catalog) R.string.catalog_invalid_response else R.string.generation_invalid_response
-        is DomainError.Validation ->
-            if (error.selectionNeedsRefresh()) R.string.unknown_selected_ingredient else R.string.generation_invalid_selection
-        else -> if (catalog) R.string.catalog_load_error else R.string.generation_error
+private fun generationErrorMessage(error: DomainError): Int =
+    when {
+        error.selectionNeedsRefresh() -> R.string.unknown_selected_ingredient
+        error is DomainError.Validation -> R.string.generation_invalid_selection
+        else -> ErrorUiMapper.map(error, R.string.generation_error, R.string.generation_invalid_response).message
     }

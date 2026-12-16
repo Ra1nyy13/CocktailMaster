@@ -98,6 +98,8 @@ internal class LibraryFixture {
     var beforeDelete: suspend () -> Unit = {}
     var ingredients: DomainResult<List<CatalogIngredient>> = DomainResult.Failure(DomainError.NetworkUnavailable)
 
+    var loadIngredients: suspend () -> DomainResult<List<CatalogIngredient>> = { ingredients }
+
     private val catalog =
         object : CocktailCatalogRepository {
             override suspend fun getFeatured(filter: AlcoholFilter): DomainResult<List<CocktailPreview>> {
@@ -181,9 +183,10 @@ internal class LibraryFixture {
             }
         }
 
-    fun catalogModel() = CatalogViewModel(GetFeaturedCocktailsUseCase(catalog), SearchCocktailsUseCase(catalog))
+    fun catalogModel(open: Boolean = true) =
+        CatalogViewModel(GetFeaturedCocktailsUseCase(catalog), SearchCocktailsUseCase(catalog)).also { if (open) it.open() }
 
-    fun favoritesModel() = FavoritesViewModel(ObserveFavoritesUseCase(local))
+    fun favoritesModel(open: Boolean = true) = FavoritesViewModel(ObserveFavoritesUseCase(local)).also { if (open) it.open() }
 
     /** Подключает редактор к тому же локальному хранилищу и управляемому справочнику. */
     fun editorModel(
@@ -195,7 +198,7 @@ internal class LibraryFixture {
         GetSavedRecipeUseCase(local),
         GetIngredientsUseCase(
             object : IngredientCatalogRepository {
-                override suspend fun getAll() = ingredients
+                override suspend fun getAll() = loadIngredients()
 
                 override suspend fun getById(id: String) = DomainResult.Success(null)
             },

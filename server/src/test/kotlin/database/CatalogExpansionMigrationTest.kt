@@ -15,6 +15,7 @@ class CatalogExpansionMigrationTest {
     fun cleanDatabaseReceivesStableCatalogAndActions() = withDatabase { pool ->
         DatabaseMigrator().migrate(pool)
 
+        assertEquals("Дополнения", categories(pool)["ADDITIVE"])
         val rows = ingredients(pool)
         assertEquals(
             mapOf(
@@ -67,7 +68,30 @@ class CatalogExpansionMigrationTest {
         val rows = ingredients(pool)
         assertEquals(10, rows.size)
         assertEquals(old, rows.single { it.key == "ginger" })
+        assertEquals("5", flyway(pool).info().current().version.version)
+    }
+
+    @Test
+    fun upgradingV4OnlyAddsTheCategory() = withDatabase { pool ->
+        flyway(pool, "4").migrate()
+        val before = ingredients(pool)
+        val beforeCategories = categories(pool)
+        DatabaseMigrator().migrate(pool)
+        assertEquals("5", flyway(pool).info().current().version.version)
+        assertEquals(before, ingredients(pool))
+        assertEquals(beforeCategories + ("ADDITIVE" to "Дополнения"), categories(pool))
+    }
+
+    @Test
+    fun upgradingV4PreservesConflictingCustomCategory() = withDatabase { pool ->
+        flyway(pool, "4").migrate()
+        execute(pool, "INSERT INTO ingredient_categories VALUES ('ADDITIVE', 'Своя категория')")
+        val before = ingredients(pool)
+        val beforeCategories = categories(pool)
+        assertFailsWith<FlywayException> { DatabaseMigrator().migrate(pool) }
         assertEquals("4", flyway(pool).info().current().version.version)
+        assertEquals(before, ingredients(pool))
+        assertEquals(beforeCategories, categories(pool))
     }
 
     @Test
@@ -114,6 +138,15 @@ class CatalogExpansionMigrationTest {
     private fun execute(pool: HikariDataSource, sql: String) {
         pool.connection.use { connection -> connection.createStatement().use { it.execute(sql) } }
     }
+
+    private fun categories(pool: HikariDataSource): Map<String, String> =
+        pool.connection.use { connection ->
+            connection.createStatement().use { statement ->
+                statement.executeQuery("SELECT code, display_name FROM ingredient_categories").use { result ->
+                    buildMap { while (result.next()) put(result.getString(1), result.getString(2)) }
+                }
+            }
+        }
 
     private fun ingredients(pool: HikariDataSource): List<IngredientRow> =
         pool.connection.use { connection ->

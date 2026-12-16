@@ -1,6 +1,5 @@
 package io.github.ra1nyy13.cocktailmaster.presentation.navigation
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -25,6 +24,7 @@ import io.github.ra1nyy13.cocktailmaster.presentation.preparation.PreparationSes
 import io.github.ra1nyy13.cocktailmaster.presentation.preparation.PreparationViewModel
 import io.github.ra1nyy13.cocktailmaster.presentation.preparation.ResultViewModel
 import io.github.ra1nyy13.cocktailmaster.presentation.recipe.DetailsSource
+import io.github.ra1nyy13.cocktailmaster.presentation.recipe.LoadState
 import io.github.ra1nyy13.cocktailmaster.presentation.recipe.RecipeDetails
 import io.github.ra1nyy13.cocktailmaster.presentation.recipe.RecipeDetailsActions
 import io.github.ra1nyy13.cocktailmaster.presentation.recipe.RecipeDetailsScreen
@@ -61,17 +61,17 @@ internal fun RecipeDetailsDestination(
     val back: () -> Unit = {
         if (nav.currentBackStackEntry == entry && !model.uiState.value.writing) nav.popBackStack()
     }
-    BackHandler(enabled = state.writing) {}
+    ChildRouteExit(entry, canSwipe = !state.writing, onExit = back)
     LaunchedEffect(entry, model) {
-        model.open(source)
         entry.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-            model.refreshLocalCopy()
+            if (model.uiState.value.load is LoadState.Content) model.refreshLocalCopy()
+            model.open(source)
             if (source is DetailsSource.Saved && entry.savedStateHandle.remove<Boolean>(REFRESH_SAVED_DETAILS) == true) {
                 model.refreshSavedRecipe()
             }
             model.uiState.collect { current ->
                 if (current.deleted && nav.currentBackStackEntry == entry) {
-                    if (!nav.popBackStack<FavoritesRoute>(inclusive = false)) nav.selectSection(MainDestination.Favorites)
+                    nav.selectSection(MainDestination.Favorites)
                 }
             }
         }

@@ -74,7 +74,7 @@ internal fun RecipeDetailsScreen(
                             actionLabel = stringResource(R.string.retry),
                             onAction = actions.retryRead,
                         )
-                    is LoadState.Error -> RecipeLoadError(load.cause, R.string.recipe_details_error, actions.retryRead)
+                    is LoadState.Error -> RecipeLoadError(load.cause, R.string.recipe_details_error, actions.retryRead, load.retry)
                     is LoadState.Content -> DetailsBody(load.value, state, actions, wide, imageHeight)
                 }
             }

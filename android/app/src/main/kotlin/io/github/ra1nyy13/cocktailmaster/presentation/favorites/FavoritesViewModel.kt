@@ -24,8 +24,9 @@ internal class FavoritesViewModel
         val uiState = state.asStateFlow()
         private var job: Job? = null
 
-        init {
-            subscribe()
+        /** Подписывается при первом показе вкладки и сохраняет локальную выдачу. */
+        fun open() {
+            if (job == null) subscribe()
         }
 
         /** Заново подписывается на локальный поток после ошибки. */

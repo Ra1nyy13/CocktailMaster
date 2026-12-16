@@ -3,6 +3,7 @@ package io.github.ra1nyy13.cocktailmaster.presentation.editor
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import io.github.ra1nyy13.cocktailmaster.domain.device.ConnectivityObserver
 import io.github.ra1nyy13.cocktailmaster.domain.error.DomainError
 import io.github.ra1nyy13.cocktailmaster.domain.error.DomainResult
 import io.github.ra1nyy13.cocktailmaster.domain.model.catalog.CatalogIngredient
@@ -22,7 +23,12 @@ import io.github.ra1nyy13.cocktailmaster.domain.usecase.favorites.UpdateRecipeUs
 import io.github.ra1nyy13.cocktailmaster.presentation.constructor.RecipeSessionStore
 import io.github.ra1nyy13.cocktailmaster.presentation.recipe.LoadState
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.feedback.RecipeEditorNotices
+import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.feedback.ServerWait
+import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.feedback.UnknownConnectivity
+import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.feedback.reportServerWait
+import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.feedback.screenStatus
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
@@ -55,6 +61,8 @@ internal data class RecipeEditorUiState(
     val writing: Boolean = false,
     val saved: Boolean = false,
     val reviewInstructions: Boolean = false,
+    val catalogWait: ServerWait = ServerWait.Initial,
+    val catalogCancelled: Boolean = false,
 )
 
 /** Ведёт форму одного маршрута и сохраняет её через доменные операции с проверкой исходного снимка. */
@@ -69,9 +77,11 @@ internal class RecipeEditorViewModel
         private val notices: RecipeEditorNotices,
         private val add: AddToFavoritesUseCase,
         private val sessions: RecipeSessionStore,
+        connectivity: ConnectivityObserver = UnknownConnectivity,
     ) : ViewModel() {
         private val state = MutableStateFlow(RecipeEditorUiState(RecipeEditorMode.Create))
         val uiState = state.asStateFlow()
+        val connectivityStatus by lazy { connectivity.screenStatus(viewModelScope) }
         private var opened = false
         private var draftId: String? = null
         private var original: CocktailRecipe? = null
@@ -128,16 +138,30 @@ internal class RecipeEditorViewModel
         /** Запрашивает справочник по выбору пользователя, сохраняя ручной ввод доступным. */
         fun loadCatalog() {
             if (state.value.catalog is LoadState.Content || state.value.catalog == LoadState.Empty || catalogJob?.isActive == true) return
-            state.update { it.copy(catalog = LoadState.Loading) }
+            if (((state.value.catalog as? LoadState.Error)?.retry?.remainingSeconds() ?: 0) > 0) return
+            state.update { it.copy(catalog = LoadState.Loading, catalogWait = ServerWait.Initial, catalogCancelled = false) }
             catalogJob =
                 viewModelScope.launch {
+                    val result =
+                        reportServerWait(
+                            { wait -> state.update { it.copy(catalogWait = wait) } },
+                            { getIngredients() },
+                        )
+                    ensureActive()
                     val catalog =
-                        when (val result = getIngredients()) {
+                        when (result) {
                             is DomainResult.Success -> if (result.data.isEmpty()) LoadState.Empty else LoadState.Content(result.data)
                             is DomainResult.Failure -> LoadState.Error(result.error)
                         }
                     state.update { it.copy(catalog = catalog) }
                 }
+        }
+
+        /** Отменяет только загрузку справочника, сохраняя поля редактора. */
+        fun cancelCatalog() {
+            if (catalogJob?.isActive != true) return
+            catalogJob?.cancel()
+            state.update { it.copy(catalogCancelled = true, catalogWait = ServerWait.Initial) }
         }
 
         /** Меняет сырой текст названия. */

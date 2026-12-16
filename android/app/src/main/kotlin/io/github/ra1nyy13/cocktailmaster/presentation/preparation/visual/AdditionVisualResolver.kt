@@ -18,22 +18,27 @@ internal data class AdditionVisual(
 
 /** Выбирает способ показа добавления, сохраняя исходную меру рецепта. */
 internal object AdditionVisualResolver {
-    /** Учитывает последнюю подготовленную форму, затем точную или распознанную текстовую меру. */
+    /** Учитывает подготовленную форму, предпочтение модели и точную или текстовую меру. */
     fun resolve(
         quantity: IngredientQuantity,
         form: VisualForm,
         prepared: PreparedForm? = null,
+        preferredTool: AdditionTool? = null,
     ): AdditionVisual {
         val measure =
-            when (quantity) {
-                is IngredientQuantity.Measured ->
-                    when (quantity.unit) {
-                        MeasurementUnit.ML, MeasurementUnit.L -> liquid
-                        MeasurementUnit.G -> spoon
-                        MeasurementUnit.PCS -> pieces
-                    }
-                is IngredientQuantity.OriginalText -> infer(quantity.text)
-                IngredientQuantity.Unknown -> liquid
+            if (prepared == null && preferredTool != null) {
+                MeasureHint(preferredTool)
+            } else {
+                when (quantity) {
+                    is IngredientQuantity.Measured ->
+                        when (quantity.unit) {
+                            MeasurementUnit.ML, MeasurementUnit.L -> liquid
+                            MeasurementUnit.G -> spoon
+                            MeasurementUnit.PCS -> pieces
+                        }
+                    is IngredientQuantity.OriginalText -> infer(quantity.text)
+                    IngredientQuantity.Unknown -> liquid
+                }
             }
         val consume = measure.tool == AdditionTool.DIRECT || (form == VisualForm.SOLID && prepared != null)
         return when (prepared) {
@@ -65,7 +70,10 @@ internal object AdditionVisualResolver {
         listOf(
             units("pinch(?:es)?|щепотк[аиу]") to pinch,
             units("tsp|teaspoons?|tbsp|tablespoons?|[чс]\\.?\\s*л\\.?") to spoon,
-            units("slices?|leaf|leaves|sprigs?|pieces?|wedges?|chunks?|stalks?|sticks?|cloves?|pcs|шт\\.?|дольк[аиу]") to pieces,
+            units(
+                "slices?|leaf|leaves|sprigs?|pieces?|wedges?|chunks?|(?:ice\\s+)?cubes?|кубик(?:а|ов)?|куб|stalks?|sticks?|cloves?|pcs|шт\\.?|дольк[аиу]",
+            ) to
+                pieces,
             units("fl\\.?\\s*oz|oz|ml|cl|l|dash(?:es)?|мл|сл|л") to liquid,
         )
 

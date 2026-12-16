@@ -25,13 +25,16 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import io.github.ra1nyy13.cocktailmaster.R
-import io.github.ra1nyy13.cocktailmaster.domain.error.DomainError
+import io.github.ra1nyy13.cocktailmaster.domain.device.ConnectivityStatus
 import io.github.ra1nyy13.cocktailmaster.domain.model.catalog.CatalogIngredient
 import io.github.ra1nyy13.cocktailmaster.presentation.navigation.usesWideLayout
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.button.CocktailButton
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.chip.CocktailFilterChip
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.feedback.ContentState
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.feedback.ContentStatus
+import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.feedback.NetworkErrorContent
+import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.feedback.OfflineNotice
+import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.feedback.message
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.ingredient.IngredientTile
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.input.CocktailSearchField
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.theme.Layout
@@ -44,6 +47,7 @@ internal data class PickerCallbacks(
     val toggle: (CatalogIngredient) -> Unit = {},
     val reload: () -> Unit = {},
     val close: () -> Unit = {},
+    val cancel: () -> Unit = {},
 )
 
 /** Показывает справочник и меняет тот же выбор, который отображается на стойке. */
@@ -51,6 +55,7 @@ internal data class PickerCallbacks(
 internal fun IngredientPickerScreen(
     state: ConstructorUiState,
     actions: PickerCallbacks,
+    connectivity: ConnectivityStatus = ConnectivityStatus.UNKNOWN,
 ) {
     val keyboard = LocalSoftwareKeyboardController.current
     val wide = usesWideLayout()
@@ -62,13 +67,31 @@ internal fun IngredientPickerScreen(
                 verticalArrangement = Arrangement.spacedBy(if (wide) Layout.space4 else Layout.space8),
             ) {
                 item("header") { PickerHeader(state.query, actions, wide) }
+                item("connection") { OfflineNotice(connectivity) }
                 if (state.categories.isNotEmpty()) {
                     item("categories") { Categories(state, actions.filter) }
                 }
                 when (val catalog = state.catalog) {
                     IngredientCatalogState.NotLoaded, IngredientCatalogState.Loading -> {
                         item("loading") {
-                            ContentState(ContentStatus.Loading, stringResource(R.string.catalog_loading), Modifier.fillMaxWidth())
+                            ContentState(
+                                ContentStatus.Loading,
+                                stringResource(state.catalogWait.message(R.string.catalog_loading)),
+                                Modifier.fillMaxWidth(),
+                                actionLabel = stringResource(R.string.network_cancel),
+                                onAction = actions.cancel,
+                            )
+                        }
+                    }
+                    IngredientCatalogState.Cancelled -> {
+                        item("cancelled") {
+                            ContentState(
+                                ContentStatus.Empty,
+                                stringResource(R.string.network_cancelled),
+                                Modifier.fillMaxWidth(),
+                                actionLabel = stringResource(R.string.retry),
+                                onAction = actions.reload,
+                            )
                         }
                     }
                     IngredientCatalogState.Empty -> {
@@ -78,39 +101,39 @@ internal fun IngredientPickerScreen(
                     }
                     is IngredientCatalogState.Error -> {
                         item("error") {
-                            ContentState(
-                                if (catalog.cause == DomainError.NetworkUnavailable) ContentStatus.Offline else ContentStatus.Error,
-                                stringResource(errorMessage(catalog.cause, catalog = true)),
+                            NetworkErrorContent(
+                                catalog.cause,
+                                R.string.catalog_load_error,
+                                actions.reload,
                                 Modifier.fillMaxWidth(),
-                                actionLabel = stringResource(R.string.retry),
-                                onAction = actions.reload,
+                                invalidResponse = R.string.catalog_invalid_response,
+                                window = catalog.retry,
                             )
                         }
                     }
-                    is IngredientCatalogState.Content -> {
-                        val filtered = state.filteredIngredients
-                        if (filtered.isEmpty()) {
-                            item("filtered-empty") {
-                                ContentState(
-                                    ContentStatus.Empty,
-                                    stringResource(R.string.search_empty),
-                                    Modifier.fillMaxWidth(),
-                                    stringResource(R.string.search_empty_hint),
-                                )
-                            }
-                        }
-                        items(filtered, key = { it.id }) { ingredient ->
-                            val selected = state.isSelected(ingredient)
-                            IngredientTile(
-                                ingredient.name,
-                                selected,
-                                { actions.toggle(ingredient) },
-                                Modifier.fillMaxWidth(),
-                                enabled = selected || !state.atLimit,
-                                compact = true,
-                            )
-                        }
+                    is IngredientCatalogState.Content -> Unit
+                }
+                val filtered = state.filteredIngredients
+                if (filtered.isEmpty() && state.catalog is IngredientCatalogState.Content) {
+                    item("filtered-empty") {
+                        ContentState(
+                            ContentStatus.Empty,
+                            stringResource(R.string.search_empty),
+                            Modifier.fillMaxWidth(),
+                            stringResource(R.string.search_empty_hint),
+                        )
                     }
+                }
+                items(filtered, key = { it.id }) { ingredient ->
+                    val selected = state.isSelected(ingredient)
+                    IngredientTile(
+                        ingredient.name,
+                        selected,
+                        { actions.toggle(ingredient) },
+                        Modifier.fillMaxWidth(),
+                        enabled = selected || !state.atLimit,
+                        compact = true,
+                    )
                 }
                 if (state.unavailableSelection.isNotEmpty()) {
                     item("unavailable") { Message(R.string.unavailable_ingredients) }

@@ -33,4 +33,5 @@
     <string name="lab_measure_sprig">Текст · 1 sprig</string>
     <string name="lab_measure_text">Текст · to taste</string>
     <string name="lab_measure_unknown">Мера отсутствует</string>
+    <string name="lab_ice_and_soda">Лёд, кола и Sprite</string>
 </resources>

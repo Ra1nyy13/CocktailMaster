@@ -120,7 +120,10 @@ internal object NetworkModule {
 
     @Provides
     @Singleton
-    fun executor(mapper: NetworkErrorMapper): NetworkExecutor = NetworkExecutor(mapper)
+    fun executor(
+        mapper: NetworkErrorMapper,
+        connectivity: ConnectivityObserver,
+    ): NetworkExecutor = NetworkExecutor(mapper, connectivity)
 
     @Provides
     @Singleton

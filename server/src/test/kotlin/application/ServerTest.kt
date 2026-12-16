@@ -222,6 +222,39 @@ class ServerTest {
         assertEquals(ingredients.map { it.getValue("id") }.toSet(), steps.mapNotNull { it["recipeIngredientId"] }.toSet())
     }
 
+    /** Проверяет новые записи через публичный GET и генерацию с фейковым провайдером. */
+    @Test
+    fun addsNewDrinksThroughAdminApi() = withCatalog(enabled = true, provider = RecipeProvider { recipeDraft(it, "BUILD") }) {
+        val entries =
+            listOf(
+                Triple("3bcdc89b-ac82-4cf4-9ca0-9be86031b91e", "Лёд", "ADDITIVE"),
+                Triple("9c89409f-c6e5-40b6-a926-d057bef67178", "Кола", "BASE"),
+                Triple("5a650ae8-b302-41d9-a1f4-f299e6f8abc8", "Sprite", "BASE"),
+            ).zip(listOf("ice", "cola", "sprite"))
+        entries.forEach { (entry, key) ->
+            val (id, name, category) = entry
+            val body = """{"id":"$id","name":"$name","categoryCode":"$category","allowedActions":["ADD"],"assetKey":"$key"}"""
+            client.post(path) { payload(body, null) }.checkError(HttpStatusCode.Unauthorized, "UNAUTHORIZED")
+            client.post(path) { payload(body.replace("\"ADD\"", "\"MUDDLE\""), "test-token") }
+                .checkError(HttpStatusCode.UnprocessableEntity, "INVALID_INGREDIENT_DATA")
+            assertEquals(HttpStatusCode.Created, client.post(path) { payload(body, "test-token") }.status)
+            client.post(path) { payload(body, "test-token") }.checkError(HttpStatusCode.Conflict, "INGREDIENT_ID_CONFLICT")
+            val response = client.get("$path/$id")
+            assertEquals(HttpStatusCode.OK, response.status)
+            val item = Json.parseToJsonElement(response.bodyAsText()).jsonObject
+            assertEquals(JsonPrimitive(key), item["assetKey"])
+            assertEquals(JsonPrimitive(category), item.getValue("category").jsonObject["code"])
+            assertEquals(JsonArray(listOf(JsonPrimitive("ADD"))), item["allowedActions"])
+        }
+        val page = Json.parseToJsonElement(client.get(path).bodyAsText()).jsonObject
+        assertEquals(12, page.getValue("total").jsonPrimitive.int)
+        val selected = JsonArray(entries.map { JsonPrimitive(it.first.first) })
+        val response = generate("""{"ingredientIds":$selected}""")
+        assertEquals(HttpStatusCode.OK, response.status)
+        val recipe = Json.parseToJsonElement(response.bodyAsText()).jsonObject
+        assertEquals(selected.toSet(), recipe.getValue("ingredients").jsonArray.map { it.jsonObject["catalogId"] }.toSet())
+    }
+
     /** Проверяет разделение синтаксической ошибки, повторяющихся и неизвестных ID. */
     @Test
     fun generationSelectionErrors() = withCatalog(enabled = true) {

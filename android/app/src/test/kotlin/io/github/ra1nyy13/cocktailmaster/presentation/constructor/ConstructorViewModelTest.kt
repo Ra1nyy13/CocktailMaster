@@ -6,6 +6,7 @@ import io.github.ra1nyy13.cocktailmaster.domain.error.DomainResult
 import io.github.ra1nyy13.cocktailmaster.domain.model.catalog.CatalogIngredient
 import io.github.ra1nyy13.cocktailmaster.domain.model.recipe.CocktailRecipe
 import io.github.ra1nyy13.cocktailmaster.domain.validation.InputValidationError
+import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.feedback.ServerWait
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -50,6 +51,33 @@ internal class ConstructorViewModelTest {
     }
 
     @Test
+    fun catalogWaitPhasesAndCancellationPreserveSelectionAndQuery() =
+        runTest(dispatcher) {
+            openCatalog()
+            val lime = ingredientList[1]
+            model.toggleIngredient(lime)
+            model.search("лайм")
+            val gate = CompletableDeferred<Unit>()
+            fixture.load = { gate.await().let { DomainResult.Success(emptyList()) } }
+            model.reloadCatalog()
+            runCurrent()
+            assertEquals(ServerWait.Initial, state.catalogWait)
+            advanceTimeBy(5_000)
+            runCurrent()
+            assertEquals(ServerWait.Waiting, state.catalogWait)
+            advanceTimeBy(25_000)
+            runCurrent()
+            assertEquals(ServerWait.Prolonged, state.catalogWait)
+            model.cancelCatalog()
+            gate.complete(Unit)
+            runCurrent()
+            assertEquals(IngredientCatalogState.Cancelled, state.catalog)
+            assertEquals(listOf(lime), state.selected)
+            assertEquals("лайм", state.query)
+            assertEquals(ingredientList, state.loadedIngredients)
+        }
+
+    @Test
     fun loadsOnlyOnFirstPickerEntryAndReusesCatalog() =
         runTest(dispatcher) {
             runCurrent()
@@ -85,6 +113,24 @@ internal class ConstructorViewModelTest {
             runCurrent()
             assertEquals(IngredientCatalogState.Empty, state.catalog)
             assertEquals(2, fixture.reads)
+        }
+
+    @Test
+    fun blocksManualCatalogRetryWhileGatewayDelayRemains() =
+        runTest(dispatcher) {
+            val cause = DomainError.TimeoutWithRetry(180)
+            fixture.load = { DomainResult.Failure(cause) }
+            model.openPicker()
+            runCurrent()
+            val error = assertIs<IngredientCatalogState.Error>(state.catalog)
+            assertEquals(cause, error.cause)
+            assertTrue(checkNotNull(error.retry).remainingSeconds() > 0)
+
+            model.reloadCatalog()
+            runCurrent()
+
+            assertEquals(1, fixture.reads)
+            assertSame(error, state.catalog)
         }
 
     @Test
@@ -297,6 +343,26 @@ internal class ConstructorViewModelTest {
                 assertTrue(state.canGenerate)
                 assertEquals(count, fixture.generations.size)
             }
+        }
+
+    @Test
+    fun retryCannotSilentlyUseAnEditedSelectionDuringRateLimit() =
+        runTest(dispatcher) {
+            openWithSelection()
+            fixture.generate = { DomainResult.Failure(DomainError.RateLimited(1)) }
+            model.generate()
+            runCurrent()
+            assertTrue(state.canRetryGeneration)
+            model.toggleIngredient(ingredientList.last())
+            advanceTimeBy(1_000)
+            runCurrent()
+            model.retryGeneration()
+            runCurrent()
+            assertEquals(1, fixture.generations.size)
+            assertFalse(state.canRetryGeneration)
+            model.generate()
+            runCurrent()
+            assertEquals(state.selected.map { it.id }, fixture.generations.last())
         }
 
     @Test

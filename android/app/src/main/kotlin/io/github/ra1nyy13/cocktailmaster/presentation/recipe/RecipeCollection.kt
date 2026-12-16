@@ -18,8 +18,8 @@ import androidx.compose.ui.unit.dp
 import io.github.ra1nyy13.cocktailmaster.R
 import io.github.ra1nyy13.cocktailmaster.domain.error.DomainError
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.card.RecipeCard
-import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.feedback.ContentState
-import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.feedback.ContentStatus
+import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.feedback.NetworkErrorContent
+import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.feedback.RetryWindow
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.theme.Layout
 
 /** Раскладывает карточки по доступной ширине и оставляет заголовки полноширинными. */
@@ -71,20 +71,7 @@ internal fun RecipeLoadError(
     error: DomainError,
     @StringRes fallback: Int,
     retry: () -> Unit,
+    window: RetryWindow? = null,
 ) {
-    val message =
-        when (error) {
-            DomainError.NetworkUnavailable -> R.string.constructor_offline
-            DomainError.Timeout -> R.string.constructor_timeout
-            DomainError.ServiceUnavailable, is DomainError.ServiceUnavailableWithRetry -> R.string.constructor_unavailable
-            is DomainError.RateLimited -> R.string.constructor_rate_limited
-            else -> fallback
-        }
-    ContentState(
-        if (error == DomainError.NetworkUnavailable) ContentStatus.Offline else ContentStatus.Error,
-        stringResource(message),
-        Modifier.fillMaxWidth(),
-        actionLabel = stringResource(R.string.retry),
-        onAction = retry,
-    )
+    NetworkErrorContent(error, fallback, retry, Modifier.fillMaxWidth(), window = window)
 }

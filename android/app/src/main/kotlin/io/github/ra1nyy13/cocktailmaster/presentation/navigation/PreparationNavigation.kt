@@ -77,7 +77,7 @@ internal fun PreparationDestination(
     val fromConstructor = route.source == PreparationSource.CONSTRUCTOR
     val constructor =
         if (fromConstructor) {
-            constructorModel(remember(owner) { nav.getBackStackEntry<ConstructorGraph>() })
+            constructorModel(remember(owner) { nav.getBackStackEntry<MainRoute>() })
         } else {
             null
         }
@@ -142,7 +142,7 @@ internal fun PreparationLoadContent(
             ContentState(ContentStatus.Loading, stringResource(R.string.recipe_details_loading), Modifier.fillMaxWidth())
         LoadState.Empty ->
             ContentState(ContentStatus.Empty, stringResource(R.string.recipe_details_missing), Modifier.fillMaxWidth())
-        is LoadState.Error -> RecipeLoadError(load.cause, R.string.recipe_details_error, retry)
+        is LoadState.Error -> RecipeLoadError(load.cause, R.string.recipe_details_error, retry, load.retry)
         is LoadState.Content -> Unit
     }
 }

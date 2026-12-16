@@ -18,7 +18,8 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import okhttp3.mockwebserver.MockResponse
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
@@ -31,7 +32,7 @@ import kotlin.test.assertIs
 internal class IngredientCatalogTest {
     @Test
     fun emptyCatalogRequestsFirstPage() =
-        runTest {
+        runBlocking {
             LocalHttp().use { http ->
                 http.enqueue(page(total = 0))
                 assertEquals(DomainResult.Success(emptyList()), repository(http).getAll())
@@ -44,7 +45,7 @@ internal class IngredientCatalogTest {
     fun advancesByActualPageSizeAndStopsAtTotal(
         total: Int,
         requests: Int,
-    ) = runTest {
+    ) = runBlocking {
         LocalHttp().use { http ->
             (1..total).chunked(100).forEachIndexed { index, items ->
                 http.enqueue(page(index * 100L, total.toLong(), *items.map { ingredient(it) }.toTypedArray()))
@@ -57,7 +58,7 @@ internal class IngredientCatalogTest {
 
     @Test
     fun preservesFirstDuplicateAndUsesRawItemsToAdvance() =
-        runTest {
+        runBlocking {
             LocalHttp().use { http ->
                 http.enqueue(page(0, 5, ingredient(1), ingredient(2)))
                 http.enqueue(page(2, 5, ingredient(2, "Изменённый", id(2).uppercase()), ingredient(3)))
@@ -71,7 +72,7 @@ internal class IngredientCatalogTest {
 
     @Test
     fun acceptsLatestTotalIncludingEmptyPageAfterShrink() =
-        runTest {
+        runBlocking {
             LocalHttp().use { http ->
                 http.enqueue(page(0, 10, ingredient()))
                 http.enqueue(page(1, 0))
@@ -81,7 +82,7 @@ internal class IngredientCatalogTest {
 
     @Test
     fun followsTotalWhenItIncreases() =
-        runTest {
+        runBlocking {
             LocalHttp().use { http ->
                 http.enqueue(page(0, 2, ingredient(1)))
                 http.enqueue(page(1, 3, ingredient(2)))
@@ -97,7 +98,7 @@ internal class IngredientCatalogTest {
         offset: Long,
         total: Long,
         limit: Int,
-    ) = runTest {
+    ) = runBlocking {
         LocalHttp().use { http ->
             http.enqueue(page(offset, total, limit = limit))
             assertEquals(DomainResult.Failure(DomainError.InvalidResponse), repository(http).getAll())
@@ -106,19 +107,19 @@ internal class IngredientCatalogTest {
 
     @Test
     fun returnsErrorAtSafetyBoundOrLaterHttpFailure() =
-        runTest {
+        runBlocking {
             LocalHttp().use { http ->
                 http.enqueue(page(0, Long.MAX_VALUE, ingredient()))
                 assertEquals(DomainResult.Failure(DomainError.InvalidResponse), repository(http, 1).getAll())
                 http.enqueue(page(0, 2, ingredient()))
-                http.enqueue("<html>", 503)
+                repeat(2) { http.enqueue("<html>", 503) }
                 assertEquals(DomainResult.Failure(DomainError.ServiceUnavailable), repository(http).getAll())
             }
         }
 
     @Test
     fun loadsDetailAndRejectsMismatchedId() =
-        runTest {
+        runBlocking {
             LocalHttp().use { http ->
                 http.enqueue(ingredient(1))
                 http.enqueue(ingredient(2))
@@ -133,7 +134,7 @@ internal class IngredientCatalogTest {
 
     @Test
     fun distinguishes404FromBadJsonAndInvalidInput() =
-        runTest {
+        runBlocking {
             LocalHttp().use { http ->
                 val repo = repository(http)
                 http.enqueue("""{"error":{"code":"INGREDIENT_NOT_FOUND","message":"Missing ingredient","details":[]}}""", 404)
@@ -150,7 +151,7 @@ internal class IngredientCatalogTest {
 
     @Test
     fun rejects404WithoutAConfirmedMissingIngredient() =
-        runTest {
+        runBlocking {
             LocalHttp().use { http ->
                 http.server.enqueue(MockResponse().setResponseCode(404).setHeader("Content-Type", "text/html").setBody("<html>404</html>"))
                 http.enqueue("{", 404)
@@ -168,7 +169,7 @@ internal class IngredientCatalogTest {
 
     @Test
     fun rejectsErrorsForTheWrongBackendOperation() =
-        runTest {
+        runBlocking {
             LocalHttp().use { http ->
                 http.enqueue("""{"error":{"code":"INGREDIENT_NOT_FOUND","message":"Missing ingredient","details":[]}}""", 404)
                 val invalidSelection = """{"error":{"code":"INVALID_INGREDIENT_SELECTION","message":"Invalid selection","details":[]}}"""
@@ -183,7 +184,7 @@ internal class IngredientCatalogTest {
 
     @Test
     fun cancellationAfterFirstPagePreventsNextCall() =
-        runTest {
+        runBlocking {
             var calls = 0
             val api =
                 object : IngredientApi {
@@ -203,6 +204,59 @@ internal class IngredientCatalogTest {
             val load = async { catalog.getAll() }
             assertFailsWith<CancellationException> { load.await() }
             assertEquals(1, calls)
+        }
+
+    @Test
+    fun retries503OnlyOnceAcrossPagesIncludingZeroRetryAfter() =
+        runBlocking {
+            LocalHttp().use { http ->
+                http.server.enqueue(MockResponse().setResponseCode(503).addHeader("Retry-After", "0"))
+                http.enqueue(page(0, 2, ingredient()))
+                http.enqueue("", 504)
+                assertEquals(DomainResult.Failure(DomainError.Timeout), repository(http).getAll())
+                assertEquals(3, http.server.requestCount)
+                assertEquals(listOf("0", "0", "1"), List(3) { http.request().requestUrl?.queryParameter("offset") })
+            }
+        }
+
+    @ParameterizedTest
+    @CsvSource("502,2", "503,2", "504,2")
+    fun retriesGatewayErrorsRespectingRetryAfter(
+        status: Int,
+        seconds: Long,
+    ) = runBlocking {
+        LocalHttp().use { http ->
+            http.server.enqueue(MockResponse().setResponseCode(status).addHeader("Retry-After", seconds))
+            http.enqueue(page(total = 0))
+            assertEquals(DomainResult.Success(emptyList()), repository(http).getAll())
+            assertEquals(2, http.server.requestCount)
+        }
+    }
+
+    @ParameterizedTest
+    @CsvSource("502,unavailable", "503,unavailable", "504,timeout")
+    fun gatewayRetryAfterBeyondBudgetReturnsWithoutAnotherHttpCall(
+        status: Int,
+        expected: String,
+    ) = runBlocking {
+        LocalHttp().use { http ->
+            http.server.enqueue(MockResponse().setResponseCode(status).addHeader("Retry-After", "180"))
+            http.enqueue(page(total = 0))
+            val error = if (expected == "timeout") DomainError.TimeoutWithRetry(180) else DomainError.ServiceUnavailableWithRetry(180)
+            assertEquals(DomainResult.Failure(error), withTimeout(5_000) { repository(http).getAll() })
+            assertEquals(1, http.server.requestCount)
+        }
+    }
+
+    @ParameterizedTest
+    @CsvSource("400", "404", "408", "422", "429", "500")
+    fun doesNotRetryOtherHttpFailures(status: Int) =
+        runBlocking {
+            LocalHttp().use { http ->
+                http.enqueue("", status)
+                assertIs<DomainResult.Failure>(repository(http).getAll())
+                assertEquals(1, http.server.requestCount)
+            }
         }
 
     private fun repository(

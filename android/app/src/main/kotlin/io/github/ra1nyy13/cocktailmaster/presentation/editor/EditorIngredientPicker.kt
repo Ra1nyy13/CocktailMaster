@@ -1,9 +1,14 @@
 package io.github.ra1nyy13.cocktailmaster.presentation.editor
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Icon
@@ -21,15 +26,19 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.unit.dp
 import io.github.ra1nyy13.cocktailmaster.R
-import io.github.ra1nyy13.cocktailmaster.domain.error.DomainError
+import io.github.ra1nyy13.cocktailmaster.domain.device.ConnectivityStatus
 import io.github.ra1nyy13.cocktailmaster.domain.model.catalog.CatalogIngredient
 import io.github.ra1nyy13.cocktailmaster.presentation.recipe.LoadState
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.button.CocktailButton
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.chip.CocktailFilterChip
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.feedback.ContentState
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.feedback.ContentStatus
+import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.feedback.NetworkErrorContent
+import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.feedback.OfflineNotice
+import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.feedback.ServerWait
+import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.feedback.message
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.ingredient.IngredientTile
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.input.CocktailSearchField
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.input.CocktailTextField
@@ -43,15 +52,19 @@ internal fun EditorIngredientPicker(
     loadCatalog: () -> Unit,
     select: (String, String?) -> Unit,
     close: () -> Unit,
+    cancelCatalog: () -> Unit = {},
+    cancelled: Boolean = false,
+    wait: ServerWait = ServerWait.Initial,
+    connectivity: ConnectivityStatus = ConnectivityStatus.UNKNOWN,
 ) {
     var fromCatalog by rememberSaveable { mutableStateOf(false) }
     var name by rememberSaveable { mutableStateOf(previous?.name.orEmpty()) }
     var query by rememberSaveable { mutableStateOf("") }
     val keyboard = LocalSoftwareKeyboardController.current
-    Dialog(onDismissRequest = close) {
-        Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surface) {
+    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
+        Box(Modifier.fillMaxSize().safeDrawingPadding().imePadding(), contentAlignment = Alignment.TopCenter) {
             LazyColumn(
-                Modifier.fillMaxWidth(),
+                Modifier.widthIn(max = 600.dp).fillMaxSize(),
                 contentPadding = PaddingValues(Layout.space16),
                 verticalArrangement = Arrangement.spacedBy(Layout.space8),
             ) {
@@ -66,7 +79,10 @@ internal fun EditorIngredientPicker(
                 }
                 item("tabs") {
                     Row(horizontalArrangement = Arrangement.spacedBy(Layout.space8)) {
-                        CocktailFilterChip(stringResource(R.string.editor_manual), !fromCatalog, { fromCatalog = false })
+                        CocktailFilterChip(stringResource(R.string.editor_manual), !fromCatalog, {
+                            fromCatalog = false
+                            cancelCatalog()
+                        })
                         CocktailFilterChip(
                             stringResource(R.string.editor_dictionary),
                             fromCatalog,
@@ -78,22 +94,28 @@ internal fun EditorIngredientPicker(
                     }
                 }
                 if (fromCatalog) {
+                    item("connection") { OfflineNotice(connectivity) }
                     item("search") { CocktailSearchField(query, { query = it }, { keyboard?.hide() }, Modifier.fillMaxWidth()) }
                     when (catalog) {
                         LoadState.Loading ->
-                            item(
-                                "loading",
-                            ) { ContentState(ContentStatus.Loading, stringResource(R.string.catalog_loading)) }
+                            item("loading") {
+                                ContentState(
+                                    if (cancelled) ContentStatus.Empty else ContentStatus.Loading,
+                                    stringResource(if (cancelled) R.string.network_cancelled else wait.message(R.string.catalog_loading)),
+                                    actionLabel = stringResource(if (cancelled) R.string.retry else R.string.network_cancel),
+                                    onAction = if (cancelled) loadCatalog else cancelCatalog,
+                                )
+                            }
                         LoadState.Empty ->
                             item("empty") { ContentState(ContentStatus.Empty, stringResource(R.string.ingredient_catalog_empty)) }
                         is LoadState.Error ->
                             item("error") {
-                                val offline = catalog.cause == DomainError.NetworkUnavailable
-                                ContentState(
-                                    if (offline) ContentStatus.Offline else ContentStatus.Error,
-                                    stringResource(if (offline) R.string.editor_dictionary_offline else R.string.catalog_load_error),
-                                    actionLabel = stringResource(R.string.retry),
-                                    onAction = loadCatalog,
+                                NetworkErrorContent(
+                                    catalog.cause,
+                                    R.string.catalog_load_error,
+                                    loadCatalog,
+                                    invalidResponse = R.string.catalog_invalid_response,
+                                    window = catalog.retry,
                                 )
                             }
                         is LoadState.Content -> {

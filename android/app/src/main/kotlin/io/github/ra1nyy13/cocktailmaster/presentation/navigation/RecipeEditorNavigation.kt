@@ -1,6 +1,5 @@
 package io.github.ra1nyy13.cocktailmaster.presentation.navigation
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -8,7 +7,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavHostController
 import io.github.ra1nyy13.cocktailmaster.R
@@ -32,6 +33,12 @@ internal data class EditRecipeRoute(
     val recipeId: String,
 )
 
+/** Выбирает новый продукт либо заменяет конкретную строку в открытом редакторе. */
+@Serializable
+internal data class EditorIngredientRoute(
+    val rowId: String? = null,
+)
+
 internal const val REFRESH_SAVED_DETAILS = "refresh-saved-details"
 
 /** Связывает редактор с текущим маршрутом, подтверждением выхода. */
@@ -48,8 +55,9 @@ internal fun RecipeEditorDestination(
 ) {
     val state by model.uiState.collectAsStateWithLifecycle()
     var exitRequest by rememberSaveable { mutableStateOf<String?>(null) }
-    var pickerRow by rememberSaveable { mutableStateOf<String?>(null) }
-    LaunchedEffect(model, mode) { model.open(mode) }
+    LaunchedEffect(entry, model, mode) {
+        entry.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) { model.open(mode) }
+    }
     val visible = if (state.form == null) state.copy(mode = mode) else state
 
     fun leave(section: MainDestination?) {
@@ -66,7 +74,7 @@ internal fun RecipeEditorDestination(
         }
     }
 
-    BackHandler { requestExit(null) }
+    ChildRouteExit(entry, canSwipe = !state.writing && exitRequest == null) { requestExit(null) }
     PrimarySection(
         activeSection,
         settings,
@@ -76,19 +84,7 @@ internal fun RecipeEditorDestination(
         wideBackTitle = visible.mode.title,
         hideBottomNavigationForIme = true,
     ) {
-        RecipeEditorScreen(visible, model, chooseIngredient = { pickerRow = it.orEmpty() })
-    }
-    pickerRow?.let { rowId ->
-        EditorIngredientPicker(
-            previous = state.form?.ingredients?.firstOrNull { it.id == rowId },
-            catalog = state.catalog,
-            loadCatalog = model::loadCatalog,
-            select = { name, catalogId ->
-                model.chooseIngredient(rowId.ifEmpty { null }, name, catalogId)
-                pickerRow = null
-            },
-            close = { pickerRow = null },
-        )
+        RecipeEditorScreen(visible, model, chooseIngredient = { nav.openFrom(entry, EditorIngredientRoute(it)) })
     }
     exitRequest?.let { target ->
         CocktailConfirmDialog(
@@ -102,4 +98,38 @@ internal fun RecipeEditorDestination(
             onDismiss = { exitRequest = null },
         )
     }
+}
+
+/** Возвращает выбранный продукт родительской форме и отменяет справочник при фактическом выходе. */
+@Composable
+internal fun EditorIngredientDestination(
+    entry: NavBackStackEntry,
+    route: EditorIngredientRoute,
+    model: RecipeEditorViewModel,
+    nav: NavHostController,
+) {
+    val state by model.uiState.collectAsStateWithLifecycle()
+
+    fun close() {
+        if (nav.currentBackStackEntry != entry) return
+        model.cancelCatalog()
+        nav.popBackStack()
+    }
+    ChildRouteExit(entry, onExit = ::close)
+    EditorIngredientPicker(
+        previous = state.form?.ingredients?.firstOrNull { it.id == route.rowId },
+        catalog = state.catalog,
+        loadCatalog = model::loadCatalog,
+        select = { name, catalogId ->
+            if (nav.currentBackStackEntry == entry && entry.lifecycle.currentState == Lifecycle.State.RESUMED) {
+                model.chooseIngredient(route.rowId, name, catalogId)
+                close()
+            }
+        },
+        close = ::close,
+        cancelCatalog = model::cancelCatalog,
+        cancelled = state.catalogCancelled,
+        wait = state.catalogWait,
+        connectivity = model.connectivityStatus.collectAsStateWithLifecycle().value,
+    )
 }

@@ -8,6 +8,7 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.components.ViewModelComponent
 import dagger.hilt.android.lifecycle.HiltViewModel
+import io.github.ra1nyy13.cocktailmaster.domain.device.ConnectivityObserver
 import io.github.ra1nyy13.cocktailmaster.domain.error.DomainError
 import io.github.ra1nyy13.cocktailmaster.domain.error.DomainResult
 import io.github.ra1nyy13.cocktailmaster.domain.model.catalog.CatalogIngredient
@@ -16,6 +17,10 @@ import io.github.ra1nyy13.cocktailmaster.domain.usecase.constructor.GenerateReci
 import io.github.ra1nyy13.cocktailmaster.domain.usecase.constructor.GetIngredientsUseCase
 import io.github.ra1nyy13.cocktailmaster.domain.validation.InputValidationError
 import io.github.ra1nyy13.cocktailmaster.presentation.preparation.visual.visualAssetKeys
+import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.feedback.ServerWait
+import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.feedback.UnknownConnectivity
+import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.feedback.reportServerWait
+import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.feedback.screenStatus
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
@@ -45,9 +50,12 @@ internal class ConstructorViewModel
         private val generateRecipe: GenerateRecipeUseCase,
         private val sessions: RecipeSessionStore,
         private val clock: ElapsedClock,
+        connectivity: ConnectivityObserver = UnknownConnectivity,
     ) : ViewModel() {
         private val state = MutableStateFlow(ConstructorUiState())
         val uiState = state.asStateFlow()
+        val connectivityStatus by lazy { connectivity.screenStatus(viewModelScope) }
+        private var catalogJob: Job? = null
         private var generationJob: Job? = null
         private var cooldownJob: Job? = null
         private var retryDeadline = 0L
@@ -59,28 +67,47 @@ internal class ConstructorViewModel
 
         /** По явному запросу заново читает справочник, сохраняя текущий выбор. */
         fun reloadCatalog() {
-            if (state.value.catalog == IngredientCatalogState.Loading || state.value.generationLocked) return
-            state.update { it.copy(catalog = IngredientCatalogState.Loading) }
-            viewModelScope.launch {
-                val catalog =
-                    when (val result = getIngredients()) {
-                        is DomainResult.Success -> {
-                            val items = result.data.filter { it.identity != null }.distinctBy { it.identity }
-                            if (items.isEmpty()) IngredientCatalogState.Empty else IngredientCatalogState.Content(items)
+            val current = state.value
+            if (catalogJob?.isActive == true || current.generationLocked) return
+            if (((current.catalog as? IngredientCatalogState.Error)?.retry?.remainingSeconds() ?: 0) > 0) return
+            state.update { it.copy(catalog = IngredientCatalogState.Loading, catalogWait = ServerWait.Initial) }
+            catalogJob =
+                viewModelScope.launch {
+                    val result =
+                        reportServerWait(
+                            { wait -> state.update { it.copy(catalogWait = wait) } },
+                            { getIngredients() },
+                        )
+                    ensureActive()
+                    val catalog =
+                        when (result) {
+                            is DomainResult.Success -> {
+                                val items = result.data.filter { it.identity != null }.distinctBy { it.identity }
+                                if (items.isEmpty()) IngredientCatalogState.Empty else IngredientCatalogState.Content(items)
+                            }
+                            is DomainResult.Failure -> IngredientCatalogState.Error(result.error)
                         }
-                        is DomainResult.Failure -> IngredientCatalogState.Error(result.error)
+                    state.update { current ->
+                        if (catalog is IngredientCatalogState.Error) return@update current.copy(catalog = catalog)
+                        val available = (catalog as? IngredientCatalogState.Content)?.ingredients.orEmpty()
+                        val availableIds = available.mapNotNull { it.identity }.toSet()
+                        val category = current.categoryCode?.takeIf { code -> available.any { it.category.code == code } }
+                        current.copy(
+                            catalog = catalog,
+                            loadedIngredients = available,
+                            categoryCode = category,
+                            unavailableIngredientIds = current.selected.mapNotNull { it.identity }.toSet() - availableIds,
+                        )
                     }
-                state.update { current ->
-                    if (catalog is IngredientCatalogState.Error) return@update current.copy(catalog = catalog)
-                    val available = (catalog as? IngredientCatalogState.Content)?.ingredients.orEmpty()
-                    val availableIds = available.mapNotNull { it.identity }.toSet()
-                    val category = current.categoryCode?.takeIf { code -> available.any { it.category.code == code } }
-                    current.copy(
-                        catalog = catalog,
-                        categoryCode = category,
-                        unavailableIngredientIds = current.selected.mapNotNull { it.identity }.toSet() - availableIds,
-                    )
                 }
+        }
+
+        /** Отменяет чтение справочника и оставляет последний загруженный список. */
+        fun cancelCatalog() {
+            if (state.value.catalog != IngredientCatalogState.Loading) return
+            catalogJob?.cancel()
+            state.update {
+                it.copy(catalog = IngredientCatalogState.Cancelled, catalogWait = ServerWait.Initial)
             }
         }
 
@@ -97,7 +124,7 @@ internal class ConstructorViewModel
             if (current.isSelected(ingredient)) {
                 removeIngredient(ingredient.id)
             } else if (!current.atLimit && key !in current.unavailableIngredientIds) {
-                val item = (current.catalog as? IngredientCatalogState.Content)?.ingredients?.firstOrNull { it.identity == key }
+                val item = current.catalogItems.firstOrNull { it.identity == key }
                 if (item != null) editSelection(current.selected + item)
             }
         }
@@ -126,12 +153,23 @@ internal class ConstructorViewModel
             if (!current.canGenerate || remainingSeconds() > 0) return
             cooldownJob?.cancel()
             val ids = current.selected.map { it.id }
-            val availableCatalog = (current.catalog as? IngredientCatalogState.Content)?.ingredients.orEmpty()
+            val availableCatalog = current.catalogItems
             val visualKeys = (current.selected + availableCatalog).visualAssetKeys()
-            state.update { it.copy(generation = GenerationState.Running, sessionExpired = false) }
+            state.update {
+                it.copy(
+                    generation = GenerationState.Running,
+                    sessionExpired = false,
+                    generationWait = ServerWait.Initial,
+                    generationIds = ids,
+                )
+            }
             generationJob =
                 viewModelScope.launch {
-                    val result = generateRecipe(ids)
+                    val result =
+                        reportServerWait(
+                            { wait -> state.update { it.copy(generationWait = wait) } },
+                            { generateRecipe(ids) },
+                        )
                     ensureActive()
                     when (result) {
                         is DomainResult.Success -> {
@@ -141,6 +179,11 @@ internal class ConstructorViewModel
                         is DomainResult.Failure -> publishFailure(result.error, ids)
                     }
                 }
+        }
+
+        /** Повторяет прежнюю генерацию только при неизменном наборе ингредиентов. */
+        fun retryGeneration() {
+            if (state.value.generation is GenerationState.Failed && state.value.canRetryGeneration) generate()
         }
 
         /** Отменяет запрос или ещё не открытый переход, сохраняя состав стойки. */

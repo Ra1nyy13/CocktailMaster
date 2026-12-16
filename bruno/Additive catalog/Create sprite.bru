@@ -1,0 +1,36 @@
+meta {
+  name: Create sprite
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/api/v1/ingredients
+  body: json
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{process.env.ADMIN_TOKEN}}
+  Content-Type: application/json
+}
+
+body:json {
+  {"id":"5a650ae8-b302-41d9-a1f4-f299e6f8abc8","name":"Sprite","categoryCode":"BASE","assetKey":"sprite","allowedActions":["ADD"]}
+}
+
+assert {
+  res.status: eq 201
+}
+
+tests {
+  test("Сохранены UUID, категория, графика и действие", function () {
+    const body = res.getBody();
+    expect(body.id).to.equal("5a650ae8-b302-41d9-a1f4-f299e6f8abc8");
+    expect(body.name).to.equal("Sprite");
+    expect(body.category.code).to.equal("BASE");
+    expect(body.assetKey).to.equal("sprite");
+    expect(body.allowedActions).to.deep.equal(["ADD"]);
+    expect(res.getHeader("location")).to.equal("/api/v1/ingredients/5a650ae8-b302-41d9-a1f4-f299e6f8abc8");
+  });
+}

@@ -20,14 +20,15 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -52,6 +53,7 @@ import io.github.ra1nyy13.cocktailmaster.presentation.SettingsUiState
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.button.ButtonKind
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.button.CocktailButton
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.navigation.CocktailBottomNavigation
+import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.navigation.CocktailBrand
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.navigation.MainDestination
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.theme.Layout
 
@@ -74,6 +76,7 @@ internal fun usesWideLayout(): Boolean {
     return config.orientation == Configuration.ORIENTATION_LANDSCAPE || width >= 600.dp
 }
 
+/** Применяет общий каркас раздела и сохраняет измерения панелей при анимации вкладок. */
 @Composable
 internal fun PrimarySection(
     current: MainDestination,
@@ -99,8 +102,9 @@ internal fun PrimarySection(
             config.orientation == Configuration.ORIENTATION_LANDSCAPE -> NavigationLayout.Menu
             else -> NavigationLayout.Bottom
         }
-    Surface(color = MaterialTheme.colorScheme.background) {
-        Row(Modifier.fillMaxSize().safeDrawingPadding()) {
+    val scheme = MaterialTheme.colorScheme
+    CompositionLocalProvider(LocalContentColor provides scheme.onBackground) {
+        Row(Modifier.fillMaxSize().background(scheme.background).safeDrawingPadding()) {
             if (showNavigation && layout == NavigationLayout.Rail) {
                 NavigationRail(windowInsets = WindowInsets()) {
                     MainDestination.entries.forEach { destination ->
@@ -118,6 +122,7 @@ internal fun PrimarySection(
                     modifier =
                         Modifier
                             .fillMaxWidth()
+                            .background(scheme.background)
                             .padding(horizontal = Layout.space24)
                             .heightIn(min = if (layout == NavigationLayout.Menu) Layout.button else Layout.space64),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -135,11 +140,11 @@ internal fun PrimarySection(
                         }
                     } else {
                         val wideTitle = sectionTitle?.takeIf { usesWideLayout() }
-                        Text(
-                            stringResource(wideTitle ?: R.string.app_name),
-                            color = MaterialTheme.colorScheme.primary,
-                            style = if (wideTitle == null) MaterialTheme.typography.labelMedium else MaterialTheme.typography.titleMedium,
-                        )
+                        if (wideTitle == null) {
+                            CocktailBrand(Modifier.weight(1f, fill = false))
+                        } else {
+                            Text(stringResource(wideTitle), color = scheme.primary, style = MaterialTheme.typography.titleMedium)
+                        }
                     }
                     if (showNavigation) {
                         AppearanceMenu(layout, current, settings, appearance, onSection)

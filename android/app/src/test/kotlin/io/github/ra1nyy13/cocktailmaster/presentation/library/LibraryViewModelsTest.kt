@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import io.github.ra1nyy13.cocktailmaster.domain.error.DomainError
 import io.github.ra1nyy13.cocktailmaster.domain.error.DomainResult
 import io.github.ra1nyy13.cocktailmaster.domain.model.catalog.AlcoholFilter
+import io.github.ra1nyy13.cocktailmaster.domain.model.catalog.AlcoholType
 import io.github.ra1nyy13.cocktailmaster.domain.model.catalog.CocktailPreview
 import io.github.ra1nyy13.cocktailmaster.domain.model.catalog.SearchMode
 import io.github.ra1nyy13.cocktailmaster.presentation.catalog.CatalogRequest
@@ -48,6 +49,141 @@ internal class LibraryViewModelsTest {
         models.forEach { it.viewModelScope.cancel() }
         Dispatchers.resetMain()
     }
+
+    @Test
+    fun filtersNameResultsLocallyEvenWhenFilterChangesDuringRequest() =
+        runTest(dispatcher) {
+            val model = track(fixture.catalogModel())
+            runCurrent()
+            var pending: Continuation<DomainResult<List<CocktailPreview>>>? = null
+            fixture.searchByName = { suspendCoroutine { pending = it } }
+            model.editQuery("Lime")
+            model.submit()
+            runCurrent()
+            model.selectAlcohol(AlcoholFilter.NON_ALCOHOLIC)
+            val all = AlcoholType.entries.map { CocktailPreview(it.name, it.name, null, it) }
+            checkNotNull(pending).resume(DomainResult.Success(all))
+            runCurrent()
+            assertEquals(
+                listOf(
+                    AlcoholType.NON_ALCOHOLIC,
+                ),
+                assertIs<LoadState.Content<List<CocktailPreview>>>(model.uiState.value.results).value.map {
+                    it.alcoholType
+                },
+            )
+            model.selectAlcohol(AlcoholFilter.ALCOHOLIC)
+            assertEquals(
+                listOf(
+                    AlcoholType.ALCOHOLIC,
+                ),
+                assertIs<LoadState.Content<List<CocktailPreview>>>(model.uiState.value.results).value.map {
+                    it.alcoholType
+                },
+            )
+            model.selectMode(SearchMode.INGREDIENT)
+            model.selectAlcohol(AlcoholFilter.NON_ALCOHOLIC)
+            assertEquals(AlcoholFilter.ALL, model.uiState.value.alcohol)
+            assertEquals(all, assertIs<LoadState.Content<List<CocktailPreview>>>(model.uiState.value.results).value)
+        }
+
+    @Test
+    fun ingredientSearchKeepsOneHundredDistinctCardsAndCancellationKeepsPreviousResults() =
+        runTest(dispatcher) {
+            val model = track(fixture.catalogModel())
+            runCurrent()
+            model.selectMode(SearchMode.INGREDIENT)
+            model.editQuery("Vodka")
+            val all = (1..100).map { CocktailPreview("$it", "Cocktail $it", null) }
+            fixture.searchByIngredient = { DomainResult.Success(all + all.first().copy(name = "duplicate")) }
+            model.submit()
+            runCurrent()
+            assertEquals(all, assertIs<LoadState.Content<List<CocktailPreview>>>(model.uiState.value.results).value)
+            fixture.searchByIngredient = { suspendCoroutine { } }
+            model.editQuery("Lime")
+            model.submit()
+            model.cancel()
+            assertEquals(all, model.uiState.value.previousResults)
+            assertEquals(CatalogRequest.Search("Lime", SearchMode.INGREDIENT), model.uiState.value.request)
+        }
+
+    @Test
+    fun keepsAlcoholFiltersDisabledForIngredientResultsWhileEditingNextNameQuery() =
+        runTest(dispatcher) {
+            val model = track(fixture.catalogModel())
+            runCurrent()
+            val vodka = listOf(CocktailPreview("15346", "155 Belmont", null))
+            fixture.searchByIngredient = { DomainResult.Success(vodka) }
+            model.selectMode(SearchMode.INGREDIENT)
+            model.editQuery("Vodka")
+            model.submit()
+            runCurrent()
+
+            model.selectMode(SearchMode.NAME)
+            model.editQuery("Mojito")
+            model.selectAlcohol(AlcoholFilter.NON_ALCOHOLIC)
+            runCurrent()
+
+            val state = model.uiState.value
+            assertEquals(SearchMode.NAME, state.mode)
+            assertEquals("Mojito", state.query)
+            assertEquals(CatalogRequest.Search("Vodka", SearchMode.INGREDIENT), state.request)
+            assertEquals(LoadState.Content(vodka), state.results)
+            assertEquals(AlcoholFilter.ALL, state.alcohol)
+            assertFalse(state.alcoholFiltersEnabled)
+            assertEquals(listOf("Vodka"), fixture.ingredientSearches)
+            assertTrue(fixture.nameSearches.isEmpty())
+        }
+
+    @Test
+    fun preservesPreviousIngredientResultsAndEnablesFiltersAfterSuccessfulNameRetry() =
+        runTest(dispatcher) {
+            val model = track(fixture.catalogModel())
+            runCurrent()
+            val vodka = listOf(CocktailPreview("15346", "155 Belmont", null))
+            fixture.searchByIngredient = { DomainResult.Success(vodka) }
+            model.selectMode(SearchMode.INGREDIENT)
+            model.editQuery("Vodka")
+            model.submit()
+            runCurrent()
+
+            model.selectMode(SearchMode.NAME)
+            model.editQuery("Mojito")
+            fixture.searchByName = { DomainResult.Failure(DomainError.Timeout) }
+            model.submit()
+            assertEquals(LoadState.Loading, model.uiState.value.results)
+            assertEquals(vodka, model.uiState.value.previousResults)
+            assertFalse(model.uiState.value.alcoholFiltersEnabled)
+            runCurrent()
+
+            model.editQuery("Another draft")
+            model.selectAlcohol(AlcoholFilter.NON_ALCOHOLIC)
+            assertEquals(LoadState.Error(DomainError.Timeout), model.uiState.value.results)
+            assertEquals(vodka, model.uiState.value.previousResults)
+            assertEquals(AlcoholFilter.ALL, model.uiState.value.alcohol)
+            assertFalse(model.uiState.value.alcoholFiltersEnabled)
+
+            val mojito = listOf(CocktailPreview("11000", "Mojito", null, AlcoholType.ALCOHOLIC))
+            fixture.searchByName = { DomainResult.Success(mojito) }
+            model.retry()
+            runCurrent()
+            assertEquals(listOf("Mojito", "Mojito"), fixture.nameSearches)
+            assertEquals("Another draft", model.uiState.value.query)
+            assertTrue(
+                model.uiState.value.previousResults
+                    .isEmpty(),
+            )
+            assertTrue(model.uiState.value.alcoholFiltersEnabled)
+            model.selectAlcohol(AlcoholFilter.NON_ALCOHOLIC)
+            assertEquals(LoadState.Empty, model.uiState.value.results)
+            assertEquals(listOf("Mojito", "Mojito"), fixture.nameSearches)
+
+            model.showFeatured()
+            runCurrent()
+            model.selectAlcohol(AlcoholFilter.ALCOHOLIC)
+            runCurrent()
+            assertEquals(listOf(AlcoholFilter.ALL, AlcoholFilter.NON_ALCOHOLIC, AlcoholFilter.ALCOHOLIC), fixture.featuredCalls)
+        }
 
     @Test
     fun featuredLoadsOnceAndLimitsUniqueCardsWithoutReadingDetails() =

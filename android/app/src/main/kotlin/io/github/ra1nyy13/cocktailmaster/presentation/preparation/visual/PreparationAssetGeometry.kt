@@ -194,6 +194,55 @@ internal object PreparationAssetGeometry {
             ),
         )
 
+    // Источник опор новых продуктов — docs/design/preparation/practice22/geometry.json.
+    val ingredientIce =
+        AssetGeometry(
+            192f,
+            154f,
+            SceneBounds(21.5f, 19.5f, 175.5f, 153.0f),
+            mapOf(
+                "base" to ScenePoint(127f, 152.5f),
+                "transfer_center" to ScenePoint(98.5f, 86f),
+            ),
+        )
+
+    val ingredientIceCube =
+        AssetGeometry(
+            112f,
+            112f,
+            SceneBounds(9.0f, 8.5f, 103.0f, 108.0f),
+            mapOf(
+                "base" to ScenePoint(50.5f, 107f),
+                "transfer_center" to ScenePoint(56f, 58f),
+            ),
+        )
+
+    val ingredientCola =
+        AssetGeometry(
+            176f,
+            260f,
+            SceneBounds(27.0f, 5.0f, 147.0f, 255.0f),
+            mapOf(
+                "base" to ScenePoint(88f, 254f),
+                "pour_left" to ScenePoint(62f, 16f),
+                "pour_right" to ScenePoint(115f, 16f),
+                "neck_center" to ScenePoint(88.5f, 12f),
+            ),
+        )
+
+    val ingredientSprite =
+        AssetGeometry(
+            176f,
+            260f,
+            SceneBounds(25.0f, 4.0f, 151.0f, 255.0f),
+            mapOf(
+                "base" to ScenePoint(88f, 254f),
+                "pour_left" to ScenePoint(64f, 13f),
+                "pour_right" to ScenePoint(112f, 13f),
+                "neck_center" to ScenePoint(88f, 10f),
+            ),
+        )
+
     val ingredientBottleLight =
         AssetGeometry(
             176f,

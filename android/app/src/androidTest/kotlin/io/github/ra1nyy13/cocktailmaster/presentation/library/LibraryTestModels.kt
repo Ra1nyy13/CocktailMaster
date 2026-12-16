@@ -13,8 +13,8 @@ internal fun LibraryFixture.routeModels(
     sessions: RecipeSessionStore,
     clock: ElapsedClock? = null,
 ) = LibraryModels(
-    catalog = { fixtureModel(it, ::catalogModel) },
-    favorites = { fixtureModel(it, ::favoritesModel) },
+    catalog = { fixtureModel(it, { catalogModel(open = false) }) },
+    favorites = { fixtureModel(it, { favoritesModel(open = false) }) },
     details = { fixtureModel(it, ::detailsModel) },
     editor = { entry -> fixtureModel(entry) { editorModel(sessions) } },
     preparation = { entry -> fixtureModel(entry) { preparationModel(clock) } },

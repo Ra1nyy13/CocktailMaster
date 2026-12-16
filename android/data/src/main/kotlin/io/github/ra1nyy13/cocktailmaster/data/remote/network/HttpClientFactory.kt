@@ -38,16 +38,23 @@ internal class HttpClientFactory(
         installation: Interceptor? = null,
     ): OkHttpClient {
         require(installation == null || role == HttpClientRole.GENERATION)
+        val (readSeconds, callSeconds) =
+            when (role) {
+                HttpClientRole.CATALOG -> 90L to 120L
+                HttpClientRole.GENERATION -> 150L to 180L
+                HttpClientRole.COCKTAIL_DB -> 20L to 30L
+            }
         val generation = role == HttpClientRole.GENERATION
+        val cocktailDb = role == HttpClientRole.COCKTAIL_DB
         val builder =
             OkHttpClient
                 .Builder()
                 .connectTimeout(10, TimeUnit.SECONDS)
-                .readTimeout(if (generation) 70 else 20, TimeUnit.SECONDS)
-                .callTimeout(if (generation) 70 else 30, TimeUnit.SECONDS)
+                .readTimeout(readSeconds, TimeUnit.SECONDS)
+                .callTimeout(callSeconds, TimeUnit.SECONDS)
                 .writeTimeout(10, TimeUnit.SECONDS)
-                .retryOnConnectionFailure(!generation)
-                .followRedirects(!generation)
+                .retryOnConnectionFailure(cocktailDb)
+                .followRedirects(cocktailDb)
                 .followSslRedirects(false)
         if (installation != null) builder.addInterceptor(installation)
         if (generation) {
@@ -55,6 +62,17 @@ internal class HttpClientFactory(
                 val request = chain.request()
                 val body = request.body
                 chain.proceed(if (body == null) request else request.newBuilder().method(request.method, SingleAttemptBody(body)).build())
+            }
+        }
+        if (role == HttpClientRole.CATALOG) {
+            builder.addNetworkInterceptor { chain ->
+                val response = chain.proceed(chain.request())
+                // Для 503 с Retry-After: 0 OkHttp иначе выполняет собственный повтор.
+                if (response.code == 503 && response.header("Retry-After")?.trim()?.toLongOrNull() == 0L) {
+                    response.newBuilder().removeHeader("Retry-After").build()
+                } else {
+                    response
+                }
             }
         }
         if (log != null) {

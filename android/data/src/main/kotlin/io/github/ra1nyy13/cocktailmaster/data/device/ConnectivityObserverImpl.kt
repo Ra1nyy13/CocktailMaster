@@ -70,7 +70,12 @@ internal class AndroidConnectivitySource(
 internal fun connectivityStatus(
     internet: Boolean,
     validated: Boolean,
-): ConnectivityStatus = if (internet && validated) ConnectivityStatus.AVAILABLE else ConnectivityStatus.UNAVAILABLE
+): ConnectivityStatus =
+    when {
+        !internet -> ConnectivityStatus.UNAVAILABLE
+        validated -> ConnectivityStatus.AVAILABLE
+        else -> ConnectivityStatus.UNKNOWN
+    }
 
 internal class ConnectivityObserverImpl<N : Any>(
     private val source: ConnectivitySource<N>,

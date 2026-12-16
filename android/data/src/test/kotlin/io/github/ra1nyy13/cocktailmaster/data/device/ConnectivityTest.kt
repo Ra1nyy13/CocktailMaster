@@ -9,9 +9,9 @@ import kotlin.test.assertNull
 
 internal class ConnectivityTest {
     @Test
-    fun requiresInternetAndValidation() {
+    fun distinguishesUnvalidatedInternetFromConfirmedOffline() {
         assertEquals(ConnectivityStatus.AVAILABLE, connectivityStatus(true, true))
-        assertEquals(ConnectivityStatus.UNAVAILABLE, connectivityStatus(true, false))
+        assertEquals(ConnectivityStatus.UNKNOWN, connectivityStatus(true, false))
         assertEquals(ConnectivityStatus.UNAVAILABLE, connectivityStatus(false, true))
         assertEquals(ConnectivityStatus.UNAVAILABLE, connectivityStatus(false, false))
     }
