@@ -71,7 +71,7 @@ internal fun RecipeDetailsDestination(
             }
             model.uiState.collect { current ->
                 if (current.deleted && nav.currentBackStackEntry == entry) {
-                    if (!nav.popBackStack<FavoritesRoute>(inclusive = false)) nav.selectSection(MainDestination.Favorites)
+                    nav.selectSection(MainDestination.Favorites)
                 }
             }
         }

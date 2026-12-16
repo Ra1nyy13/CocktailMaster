@@ -77,7 +77,7 @@ internal fun PreparationDestination(
     val fromConstructor = route.source == PreparationSource.CONSTRUCTOR
     val constructor =
         if (fromConstructor) {
-            constructorModel(remember(owner) { nav.getBackStackEntry<ConstructorGraph>() })
+            constructorModel(remember(owner) { nav.getBackStackEntry<MainRoute>() })
         } else {
             null
         }

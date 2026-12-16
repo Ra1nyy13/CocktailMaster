@@ -149,7 +149,7 @@ internal fun WorkbenchStillLife(
 ) {
     val layout = remember(models) { WorkbenchLayout(models) }
     val vessel = remember { WorkbenchVessel(shaker = false) }
-    val art = rememberWorkbenchArt(vessel)
+    val art = rememberStillGlassArt(vessel, hasDrink = drinkColor != null)
     val counter =
         painterResource(if (LocalDarkTheme.current) R.drawable.art_prep_bar_counter_dark else R.drawable.art_prep_bar_counter_light)
     val ingredients = models.values.distinct().associateWith { painterResource(it.drawable) }

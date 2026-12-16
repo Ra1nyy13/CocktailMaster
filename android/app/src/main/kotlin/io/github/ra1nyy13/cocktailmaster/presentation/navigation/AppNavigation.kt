@@ -13,10 +13,8 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
@@ -29,7 +27,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavDestination.Companion.hasRoute
-import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -40,17 +37,11 @@ import androidx.navigation.createGraph
 import androidx.navigation.toRoute
 import io.github.ra1nyy13.cocktailmaster.R
 import io.github.ra1nyy13.cocktailmaster.presentation.SettingsUiState
-import io.github.ra1nyy13.cocktailmaster.presentation.catalog.CatalogActions
-import io.github.ra1nyy13.cocktailmaster.presentation.catalog.CatalogScreen
-import io.github.ra1nyy13.cocktailmaster.presentation.constructor.ConstructorCallbacks
-import io.github.ra1nyy13.cocktailmaster.presentation.constructor.ConstructorScreen
 import io.github.ra1nyy13.cocktailmaster.presentation.constructor.ConstructorViewModel
-import io.github.ra1nyy13.cocktailmaster.presentation.constructor.GenerationState
 import io.github.ra1nyy13.cocktailmaster.presentation.constructor.IngredientPickerScreen
 import io.github.ra1nyy13.cocktailmaster.presentation.constructor.PickerCallbacks
 import io.github.ra1nyy13.cocktailmaster.presentation.constructor.RecipeSessionStore
 import io.github.ra1nyy13.cocktailmaster.presentation.editor.RecipeEditorMode
-import io.github.ra1nyy13.cocktailmaster.presentation.favorites.FavoritesScreen
 import io.github.ra1nyy13.cocktailmaster.presentation.recipe.DetailsSource
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.feedback.RecipeEditorNotices
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.feedback.SavedRecipeSnackbar
@@ -58,20 +49,12 @@ import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.navigation.M
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.theme.Layout
 import kotlinx.serialization.Serializable
 
+/** Корневой маршрут трёх основных разделов. */
 @Serializable
-internal data object ConstructorGraph
-
-@Serializable
-internal data object ConstructorRoute
+internal data object MainRoute
 
 @Serializable
 internal data object IngredientPickerRoute
-
-@Serializable
-internal data object CatalogRoute
-
-@Serializable
-internal data object FavoritesRoute
 
 @Serializable
 internal data class ExternalRecipeRoute(
@@ -99,131 +82,46 @@ internal fun AppNavigation(
     val currentAppearance = rememberUpdatedState(appearance)
     val modelForEntry = rememberUpdatedState(constructorModel)
     val library = rememberUpdatedState(libraryModels)
-    val currentEntry by navController.currentBackStackEntryAsState()
-    val constructorLocked = remember { mutableStateOf(false) }
     val graph =
         remember(navController, sessions) {
-            navController.createGraph(startDestination = ConstructorGraph) {
-                navigation<ConstructorGraph>(startDestination = ConstructorRoute) {
-                    composable<ConstructorRoute> { entry ->
-                        val model = modelForEntry.value(remember(entry) { navController.getBackStackEntry<ConstructorGraph>() })
-                        val state by model.uiState.collectAsStateWithLifecycle()
-                        SideEffect {
-                            if (navController.currentBackStackEntry == entry) constructorLocked.value = state.generationLocked
-                        }
-                        BackHandler(
-                            state.generationLocked && navController.currentBackStackEntry == entry,
-                            model::cancelGeneration,
-                        )
-                        LaunchedEffect(entry, model) {
-                            entry.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-                                model.uiState.collect { current ->
-                                    val ready = current.generation as? GenerationState.Ready ?: return@collect
-                                    if (navController.currentBackStackEntry == entry) {
-                                        navController.navigate(PreparationGraph(ready.recipeId)) { launchSingleTop = true }
-                                        model.recipeOpened(ready.recipeId)
-                                    }
-                                }
-                            }
-                        }
-                        val openPicker: () -> Unit = {
-                            if (navController.currentBackStackEntry == entry) {
-                                navController.navigate(IngredientPickerRoute) { launchSingleTop = true }
-                            }
-                        }
-                        PrimarySection(
-                            MainDestination.Constructor,
-                            currentSettings.value,
-                            currentAppearance.value,
-                            navigateSection,
-                            !state.generationLocked,
-                            chrome = SectionChrome.Reserved,
-                        ) {
-                            ConstructorScreen(
-                                state,
-                                ConstructorCallbacks(
-                                    openPicker = openPicker,
-                                    remove = model::removeIngredient,
-                                    clear = model::clearSelection,
-                                    generate = model::generate,
-                                    retryGeneration = model::retryGeneration,
-                                    cancel = model::cancelGeneration,
-                                    refreshIngredients = {
-                                        model.reloadCatalog()
-                                        openPicker()
-                                    },
-                                ),
-                                connectivity = model.connectivityStatus.collectAsStateWithLifecycle().value,
-                            )
-                        }
-                    }
-                    composable<IngredientPickerRoute> { entry ->
-                        val model = modelForEntry.value(remember(entry) { navController.getBackStackEntry<ConstructorGraph>() })
-                        val state by model.uiState.collectAsStateWithLifecycle()
-                        LaunchedEffect(model) { model.openPicker() }
-                        val close = {
-                            if (navController.currentBackStackEntry == entry) {
-                                model.cancelCatalog()
-                                navController.popBackStack()
-                            }
-                            Unit
-                        }
-                        BackHandler(navController.currentBackStackEntry == entry) { close() }
-                        IngredientPickerScreen(
-                            state,
-                            PickerCallbacks(
-                                search = model::search,
-                                filter = model::selectCategory,
-                                toggle = model::toggleIngredient,
-                                reload = model::reloadCatalog,
-                                cancel = model::cancelCatalog,
-                                close = close,
-                            ),
-                            connectivity = model.connectivityStatus.collectAsStateWithLifecycle().value,
-                        )
-                    }
-                }
-                composable<CatalogRoute> { entry ->
-                    val model = library.value.catalog(entry)
-                    val state by model.uiState.collectAsStateWithLifecycle()
-                    PrimarySection(
-                        MainDestination.Catalog,
+            navController.createGraph(startDestination = MainRoute) {
+                composable<MainRoute> { entry ->
+                    MainSections(
+                        entry,
+                        navController,
+                        modelForEntry.value(entry),
+                        library.value,
                         currentSettings.value,
                         currentAppearance.value,
                         navigateSection,
-                        chrome = SectionChrome.Reserved,
-                    ) {
-                        CatalogScreen(
-                            state,
-                            CatalogActions(
-                                model::editQuery,
-                                model::selectMode,
-                                model::submit,
-                                model::cancel,
-                                model::retry,
-                                model::showFeatured,
-                                model::selectAlcohol,
-                            ) { id -> navController.openFrom(entry, ExternalRecipeRoute(id)) },
-                            connectivity = model.connectivityStatus.collectAsStateWithLifecycle().value,
-                        )
-                    }
+                    )
                 }
-                composable<FavoritesRoute> { entry ->
-                    val model = library.value.favorites(entry)
+                composable<IngredientPickerRoute> { entry ->
+                    val model = modelForEntry.value(remember(entry) { navController.getBackStackEntry<MainRoute>() })
                     val state by model.uiState.collectAsStateWithLifecycle()
-                    PrimarySection(
-                        MainDestination.Favorites,
-                        currentSettings.value,
-                        currentAppearance.value,
-                        navigateSection,
-                        chrome = SectionChrome.Reserved,
-                    ) {
-                        FavoritesScreen(
-                            state,
-                            model::retry,
-                            { navController.openFrom(entry, CreateRecipeRoute) },
-                        ) { id -> navController.openFrom(entry, SavedRecipeRoute(id)) }
+                    LaunchedEffect(entry, model) {
+                        entry.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) { model.openPicker() }
                     }
+                    val close = {
+                        if (navController.currentBackStackEntry == entry) {
+                            model.cancelCatalog()
+                            navController.popBackStack()
+                        }
+                        Unit
+                    }
+                    BackHandler(navController.currentBackStackEntry == entry) { close() }
+                    IngredientPickerScreen(
+                        state,
+                        PickerCallbacks(
+                            search = model::search,
+                            filter = model::selectCategory,
+                            toggle = model::toggleIngredient,
+                            reload = model::reloadCatalog,
+                            cancel = model::cancelCatalog,
+                            close = close,
+                        ),
+                        connectivity = model.connectivityStatus.collectAsStateWithLifecycle().value,
+                    )
                 }
                 composable<ExternalRecipeRoute> { entry ->
                     RecipeDetailsDestination(
@@ -337,16 +235,6 @@ internal fun AppNavigation(
             popEnterTransition = { routeSlide(pop = true).enter() },
             popExitTransition = { routeSlide(pop = true).exit() },
         )
-        currentEntry?.destination?.mainSection()?.let { active ->
-            PrimarySection(
-                active,
-                settings,
-                appearance,
-                navigateSection,
-                showNavigation = active != MainDestination.Constructor || !constructorLocked.value,
-                chrome = SectionChrome.Overlay,
-            ) {}
-        }
         EditorSaveFeedback(navController, editorNotices, Modifier.align(Alignment.TopCenter))
     }
 }
@@ -377,31 +265,18 @@ private fun EditorSaveFeedback(
     )
 }
 
+/** Возвращает к основной странице и передаёт Pager выбранный раздел. */
 internal fun NavHostController.selectSection(section: MainDestination) {
-    val current = currentDestination ?: return
-    val active =
-        when (section) {
-            MainDestination.Constructor -> current.hasRoute<ConstructorRoute>()
-            MainDestination.Catalog -> current.hasRoute<CatalogRoute>()
-            MainDestination.Favorites -> current.hasRoute<FavoritesRoute>()
-        }
-    if (active) return
-    val destination =
-        when (section) {
-            MainDestination.Constructor -> ConstructorRoute
-            MainDestination.Catalog -> CatalogRoute
-            MainDestination.Favorites -> FavoritesRoute
-        }
-    val detailInSameSection =
-        section == MainDestination.Catalog && current.hasRoute<ExternalRecipeRoute>() ||
-            section == MainDestination.Favorites && current.hasRoute<SavedRecipeRoute>()
-    if (detailInSameSection && popBackStack(destination, inclusive = false)) return
-    navigate(destination) {
-        popUpTo(graph.findStartDestination().id) { saveState = true }
-        launchSingleTop = true
-        restoreState = true
-    }
+    val root = getBackStackEntry<MainRoute>()
+    root.savedStateHandle[MAIN_SECTION_KEY] = section.ordinal
+    if (currentBackStackEntry != root) popBackStack<MainRoute>(inclusive = false)
 }
+
+/** Возвращает выбранный основной раздел, когда открыт корневой маршрут. */
+internal fun NavHostController.currentMainSection(): MainDestination? =
+    currentBackStackEntry
+        ?.takeIf { it.destination.hasRoute<MainRoute>() }
+        ?.let { MainDestination.entries[it.savedStateHandle[MAIN_SECTION_KEY] ?: 0] }
 
 internal fun NavHostController.openFrom(
     entry: NavBackStackEntry,

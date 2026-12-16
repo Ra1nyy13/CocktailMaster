@@ -55,6 +55,7 @@ internal fun CatalogScreen(
     state: CatalogUiState,
     actions: CatalogActions,
     connectivity: ConnectivityStatus = ConnectivityStatus.UNKNOWN,
+    canLoadImages: Boolean = true,
 ) {
     val wide = usesWideLayout()
     RecipeCollection(Modifier.testTag(CATALOG_LIST_TAG)) {
@@ -103,7 +104,7 @@ internal fun CatalogScreen(
                     Text(stringResource(heading), style = MaterialTheme.typography.titleLarge)
                 }
                 items(results.value, key = { "external-${it.id}" }) { preview ->
-                    RecipeListCard(preview.name, preview.image, cacheOnly = false, onOpen = { actions.openRecipe(preview.id) })
+                    RecipeListCard(preview.name, preview.image, cacheOnly = !canLoadImages, onOpen = { actions.openRecipe(preview.id) })
                 }
             }
         }

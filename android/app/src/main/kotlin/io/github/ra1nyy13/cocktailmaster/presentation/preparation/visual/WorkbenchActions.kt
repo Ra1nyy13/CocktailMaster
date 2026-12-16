@@ -41,11 +41,11 @@ internal class WorkbenchArt(
     fun path(data: String): Path = paths.getValue(data)
 }
 
-private val vectorLayers =
+private val glassLayers =
+    listOf(R.drawable.art_prep_glass_back, R.drawable.art_prep_glass_front, R.drawable.art_prep_glass_highlights)
+
+private val toolLayers =
     listOf(
-        R.drawable.art_prep_glass_back,
-        R.drawable.art_prep_glass_front,
-        R.drawable.art_prep_glass_highlights,
         R.drawable.art_prep_shaker_body,
         R.drawable.art_prep_shaker_lid,
         R.drawable.art_prep_shaker_cap,
@@ -64,7 +64,7 @@ private val vectorLayers =
 /** Загружает утверждённые векторы и исходные SVG-контуры конкретной ёмкости. */
 @Composable
 internal fun rememberWorkbenchArt(vessel: WorkbenchVessel): WorkbenchArt {
-    val painters = vectorLayers.associateWith { painterResource(it) }
+    val painters = (glassLayers + toolLayers).associateWith { painterResource(it) }
     val paths =
         remember(vessel) {
             val toolMasks =
@@ -72,6 +72,20 @@ internal fun rememberWorkbenchArt(vessel: WorkbenchVessel): WorkbenchArt {
                     listOf(jigger, teaspoon, preparationBowl, cuttingBoard, knife, muddler, barSpoon).flatMap { it.masks.values }
                 }
             (toolMasks + vessel.contentMask + vessel.openingMask).associateWith { PathParser().parsePathString(it).toPath() }
+        }
+    return WorkbenchArt(painters, paths)
+}
+
+/** Загружает только слои стакана и, при наличии напитка, контур его содержимого. */
+@Composable
+internal fun rememberStillGlassArt(
+    vessel: WorkbenchVessel,
+    hasDrink: Boolean,
+): WorkbenchArt {
+    val painters = glassLayers.associateWith { painterResource(it) }
+    val paths =
+        remember(vessel, hasDrink) {
+            if (hasDrink) mapOf(vessel.contentMask to PathParser().parsePathString(vessel.contentMask).toPath()) else emptyMap()
         }
     return WorkbenchArt(painters, paths)
 }

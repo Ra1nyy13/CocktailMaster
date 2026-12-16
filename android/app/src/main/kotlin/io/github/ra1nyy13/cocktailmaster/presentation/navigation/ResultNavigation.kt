@@ -127,7 +127,7 @@ internal fun PreparedDetailsDestination(
                 }
             }
             model.uiState.collect { state ->
-                if (state.deleted && nav.currentBackStackEntry == entry && !nav.popBackStack<FavoritesRoute>(inclusive = false)) {
+                if (state.deleted && nav.currentBackStackEntry == entry) {
                     if (nav.closePreparation(entry)) selectSection(MainDestination.Favorites)
                 }
             }

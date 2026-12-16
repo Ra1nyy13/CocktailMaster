@@ -67,7 +67,12 @@ internal class CatalogViewModel
         private var job: Job? = null
         private var nameResults = emptyList<CocktailPreview>()
 
-        init {
+        private var opened = false
+
+        /** Запускает начальную подборку после первого показа вкладки. */
+        fun open() {
+            if (opened) return
+            opened = true
             load(CatalogRequest.Featured())
         }
 

@@ -16,6 +16,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -26,6 +27,7 @@ import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
@@ -40,6 +42,9 @@ import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.core.view.ViewCompat
@@ -67,13 +72,13 @@ import io.github.ra1nyy13.cocktailmaster.presentation.library.LibraryFixture
 import io.github.ra1nyy13.cocktailmaster.presentation.library.routeModels
 import io.github.ra1nyy13.cocktailmaster.presentation.navigation.AppNavigation
 import io.github.ra1nyy13.cocktailmaster.presentation.navigation.AppearanceActions
-import io.github.ra1nyy13.cocktailmaster.presentation.navigation.CatalogRoute
-import io.github.ra1nyy13.cocktailmaster.presentation.navigation.ConstructorRoute
-import io.github.ra1nyy13.cocktailmaster.presentation.navigation.FavoritesRoute
 import io.github.ra1nyy13.cocktailmaster.presentation.navigation.IngredientPickerRoute
+import io.github.ra1nyy13.cocktailmaster.presentation.navigation.MAIN_PAGER_TAG
 import io.github.ra1nyy13.cocktailmaster.presentation.navigation.PreparationGraph
 import io.github.ra1nyy13.cocktailmaster.presentation.navigation.PreparationRoute
+import io.github.ra1nyy13.cocktailmaster.presentation.navigation.currentMainSection
 import io.github.ra1nyy13.cocktailmaster.presentation.testing.ConstructorTestActivity
+import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.navigation.MainDestination
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.theme.CocktailMasterTheme
 import kotlinx.coroutines.CompletableDeferred
 import org.junit.After
@@ -116,14 +121,14 @@ internal class ConstructorNavigationTest {
     @Test
     fun tabsAndBackKeepOneConstructorWithTheSameSelection() {
         start(testController = true)
-        route<ConstructorRoute>()
+        section(MainDestination.Constructor)
         compose.onNodeWithText("Что есть под рукой?").assertIsDisplayed()
         capture("constructor-empty-portrait")
         compose.runOnIdle { assertEquals(0, fixture.reads) }
         openPicker()
         compose.onNodeWithText("Джин").performClick()
         systemBack()
-        route<ConstructorRoute>()
+        section(MainDestination.Constructor)
         compose.onNodeWithText("Создать коктейль").assertIsNotEnabled()
         val initialModel = displayedModel
         openPicker()
@@ -133,22 +138,86 @@ internal class ConstructorNavigationTest {
         compose.onNodeWithText("Создать коктейль").assertIsEnabled()
         capture("constructor-selected-portrait")
         compose.onNodeWithText("Каталог").performClick()
-        route<CatalogRoute>()
+        section(MainDestination.Catalog)
         val catalogEntry = compose.runOnIdle { nav.currentBackStackEntry?.id }
         compose.onAllNodes(hasText("Каталог") and hasClickAction())[0].performClick()
-        route<CatalogRoute>()
+        section(MainDestination.Catalog)
         compose.runOnIdle { assertEquals(catalogEntry, nav.currentBackStackEntry?.id) }
         systemBack()
-        route<ConstructorRoute>()
+        section(MainDestination.Constructor)
         compose.onNodeWithText("Избранное").performClick()
-        route<FavoritesRoute>()
+        section(MainDestination.Favorites)
         compose.onNodeWithText("Конструктор").performClick()
-        route<ConstructorRoute>()
+        section(MainDestination.Constructor)
         compose.onNodeWithText("Выбрано 2 из 8").assertIsDisplayed()
         compose.runOnIdle {
             assertSame(initialModel, displayedModel)
             assertEquals(1, fixture.reads)
         }
+    }
+
+    @Test
+    fun preparesAdjacentPagesWithoutLoadingAndMovesByButton() {
+        start()
+        compose.waitUntil(5_000) {
+            compose
+                .onAllNodes(SemanticsMatcher.expectValue(SemanticsProperties.TestTag, "tab-Favorites"), useUnmergedTree = true)
+                .fetchSemanticsNodes()
+                .isNotEmpty()
+        }
+        compose.runOnIdle {
+            assertTrue(libraryFixture.featuredCalls.isEmpty())
+            assertEquals(0, libraryFixture.subscriptions)
+        }
+        val origin = compose.onNodeWithTag("tab-Constructor", useUnmergedTree = true)
+        val initialBounds = origin.getUnclippedBoundsInRoot()
+        capture("pager-button-start")
+        compose.mainClock.autoAdvance = false
+        try {
+            compose.onNodeWithText("Каталог").performClick()
+            compose.mainClock.advanceTimeBy(112)
+            val displaced = origin.getUnclippedBoundsInRoot().left
+            assertTrue(displaced < initialBounds.left && displaced > initialBounds.left * 2 - initialBounds.right)
+            compose.runOnIdle { assertTrue(libraryFixture.featuredCalls.isEmpty()) }
+            capture("pager-button-middle")
+        } finally {
+            compose.mainClock.autoAdvance = true
+        }
+        section(MainDestination.Catalog)
+        compose.onNode(hasText("Каталог") and hasClickAction()).assertIsSelected()
+        compose.runOnIdle { assertEquals(1, libraryFixture.featuredCalls.size) }
+        capture("pager-button-settled")
+    }
+
+    @Test
+    fun pagerTracksFingerInBothDirectionsAndStopsAtEdges() {
+        start()
+        val pager = compose.onNodeWithTag(MAIN_PAGER_TAG)
+        val page = compose.onNodeWithTag("tab-Constructor", useUnmergedTree = true)
+        val start = page.getUnclippedBoundsInRoot().left
+        pager.performTouchInput {
+            down(center)
+            moveBy(Offset(-width * 0.26f, 0f))
+        }
+        assertTrue(page.getUnclippedBoundsInRoot().left < start)
+        section(MainDestination.Constructor)
+        capture("pager-swipe-middle")
+        pager.performTouchInput { cancel() }
+        section(MainDestination.Constructor)
+        assertEquals(start, page.getUnclippedBoundsInRoot().left)
+        pager.performTouchInput { swipeRight() }
+        section(MainDestination.Constructor)
+        pager.performTouchInput { swipeLeft() }
+        section(MainDestination.Catalog)
+        pager.performTouchInput { swipeLeft() }
+        section(MainDestination.Favorites)
+        pager.performTouchInput { swipeLeft() }
+        section(MainDestination.Favorites)
+        pager.performTouchInput { swipeRight() }
+        section(MainDestination.Catalog)
+        pager.performTouchInput { swipeRight() }
+        section(MainDestination.Constructor)
+        compose.runOnIdle { assertEquals(1, libraryFixture.featuredCalls.size) }
     }
 
     @Test
@@ -213,13 +282,13 @@ internal class ConstructorNavigationTest {
             assertEquals(1, fixture.generations.size)
         }
         systemBack()
-        route<ConstructorRoute>()
+        section(MainDestination.Constructor)
         compose.onNodeWithText("Выбрано 2 из 8").assertIsDisplayed()
         compose.runOnIdle {
             response.complete(DomainResult.Success(recipeFixture(fixture.generations.single())))
             assertNull(fixture.sessions.find(fixtureId(100)))
         }
-        route<ConstructorRoute>()
+        section(MainDestination.Constructor)
     }
 
     @Test
@@ -229,7 +298,7 @@ internal class ConstructorNavigationTest {
         selectTwo()
         compose.onNodeWithText("Создать коктейль").performClick()
         compose.onNodeWithText("Ответ сервиса занял слишком много времени. Повторите попытку.").performScrollTo().assertIsDisplayed()
-        route<ConstructorRoute>()
+        section(MainDestination.Constructor)
         compose.onNodeWithText("Выбрано 2 из 8").performScrollTo().assertIsDisplayed()
         val selectedIds = ingredientList.take(2).map { it.id }
         compose.runOnIdle {
@@ -258,7 +327,7 @@ internal class ConstructorNavigationTest {
         elapsedMillis.set(10_000)
         waitForRetrySeconds(20)
         rotate(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE, Configuration.ORIENTATION_LANDSCAPE)
-        route<ConstructorRoute>()
+        section(MainDestination.Constructor)
         compose.onNodeWithText("Повтор через 20 с").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Повторить").performScrollTo().assertIsNotEnabled()
         compose.onNodeWithText("Создать коктейль").performScrollTo().assertIsNotEnabled()
@@ -271,7 +340,7 @@ internal class ConstructorNavigationTest {
         waitForRetrySeconds(0)
         compose.onNodeWithText("Повтор через 20 с").assertDoesNotExist()
         compose.onNodeWithText("Повторить").performScrollTo().assertIsEnabled()
-        route<ConstructorRoute>()
+        section(MainDestination.Constructor)
         compose.runOnIdle { assertEquals(1, fixture.generations.size) }
     }
 
@@ -353,7 +422,7 @@ internal class ConstructorNavigationTest {
         scenario.moveToState(Lifecycle.State.CREATED)
         response.complete(DomainResult.Success(recipe))
         InstrumentationRegistry.getInstrumentation().waitForIdleSync()
-        scenario.onActivity { assertTrue(nav.currentDestination?.hasRoute<ConstructorRoute>() == true) }
+        scenario.onActivity { assertTrue(nav.currentMainSection() == MainDestination.Constructor) }
         scenario.moveToState(Lifecycle.State.RESUMED)
         compose.onNodeWithText(recipe.name).assertIsDisplayed()
         route<PreparationRoute>()
@@ -363,7 +432,7 @@ internal class ConstructorNavigationTest {
         compose.onNodeWithText(recipe.name).assertIsDisplayed()
         route<PreparationRoute>()
         systemBack()
-        route<ConstructorRoute>()
+        section(MainDestination.Constructor)
         compose.onNodeWithText("Выбрано 2 из 8").assertIsDisplayed()
         compose.runOnIdle {
             assertNull(fixture.sessions.find(recipe.id))
@@ -376,7 +445,7 @@ internal class ConstructorNavigationTest {
         start()
         compose.runOnIdle { nav.navigate(PreparationGraph(fixtureId(99))) }
         compose.onNodeWithText("Этот рецепт больше недоступен в текущей сессии.").assertIsDisplayed()
-        route<ConstructorRoute>()
+        section(MainDestination.Constructor)
         compose.runOnIdle { assertTrue(fixture.generations.isEmpty()) }
     }
 
@@ -404,7 +473,7 @@ internal class ConstructorNavigationTest {
             compose.runOnIdle { assertEquals(true, preferences.dynamicColors) }
         }
         compose.onNodeWithText("Каталог").performScrollTo().performClick()
-        route<CatalogRoute>()
+        section(MainDestination.Catalog)
     }
 
     private fun start(testController: Boolean = false) {
@@ -497,7 +566,7 @@ internal class ConstructorNavigationTest {
 
     private fun done(count: Int) {
         compose.onNodeWithText("Готово · выбрано $count").performClick()
-        route<ConstructorRoute>()
+        section(MainDestination.Constructor)
     }
 
     private fun systemBack() {
@@ -511,6 +580,10 @@ internal class ConstructorNavigationTest {
     ) {
         scenario.onActivity { it.requestedOrientation = request }
         compose.waitUntil(10_000) { orientation == expected }
+    }
+
+    private fun section(destination: MainDestination) {
+        compose.runOnIdle { assertTrue(nav.currentMainSection() == destination) }
     }
 
     private inline fun <reified T : Any> route() {

@@ -89,24 +89,24 @@ import io.github.ra1nyy13.cocktailmaster.presentation.editor.RecipeEditorViewMod
 import io.github.ra1nyy13.cocktailmaster.presentation.favorites.FAVORITES_LIST_TAG
 import io.github.ra1nyy13.cocktailmaster.presentation.navigation.AppNavigation
 import io.github.ra1nyy13.cocktailmaster.presentation.navigation.AppearanceActions
-import io.github.ra1nyy13.cocktailmaster.presentation.navigation.CatalogRoute
 import io.github.ra1nyy13.cocktailmaster.presentation.navigation.CreateRecipeRoute
 import io.github.ra1nyy13.cocktailmaster.presentation.navigation.EditGeneratedRoute
 import io.github.ra1nyy13.cocktailmaster.presentation.navigation.EditPreparedSavedRoute
 import io.github.ra1nyy13.cocktailmaster.presentation.navigation.EditRecipeRoute
 import io.github.ra1nyy13.cocktailmaster.presentation.navigation.ExternalRecipeRoute
-import io.github.ra1nyy13.cocktailmaster.presentation.navigation.FavoritesRoute
 import io.github.ra1nyy13.cocktailmaster.presentation.navigation.LibraryModels
 import io.github.ra1nyy13.cocktailmaster.presentation.navigation.PreparationGraph
 import io.github.ra1nyy13.cocktailmaster.presentation.navigation.PreparationRoute
 import io.github.ra1nyy13.cocktailmaster.presentation.navigation.PreparedDetailsRoute
 import io.github.ra1nyy13.cocktailmaster.presentation.navigation.ResultRoute
 import io.github.ra1nyy13.cocktailmaster.presentation.navigation.SavedRecipeRoute
+import io.github.ra1nyy13.cocktailmaster.presentation.navigation.currentMainSection
 import io.github.ra1nyy13.cocktailmaster.presentation.recipe.LoadState
 import io.github.ra1nyy13.cocktailmaster.presentation.recipe.RECIPE_DETAILS_TAG
 import io.github.ra1nyy13.cocktailmaster.presentation.recipe.RecipeDetailsViewModel
 import io.github.ra1nyy13.cocktailmaster.presentation.testing.ConstructorTestActivity
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.feedback.ServerWait
+import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.navigation.MainDestination
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.theme.CocktailMasterTheme
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.flowOf
@@ -296,7 +296,7 @@ internal class LibraryNavigationTest {
         fixture.searchByIngredient = { DomainResult.Success(cards) }
         start()
         section("Каталог")
-        route<CatalogRoute>()
+        section(MainDestination.Catalog)
         gridItem(CATALOG_LIST_TAG, fixture.preview.name).assertIsDisplayed()
         capture("catalog-featured-portrait")
         compose.runOnIdle { assertTrue(fixture.externalReads.isEmpty()) }
@@ -313,15 +313,15 @@ internal class LibraryNavigationTest {
         compose.onNodeWithText("Не указано").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Не указан").performScrollTo().assertIsDisplayed()
         back()
-        route<CatalogRoute>()
+        section(MainDestination.Catalog)
         rotate(landscape = true)
-        route<CatalogRoute>()
+        section(MainDestination.Catalog)
         gridItem(CATALOG_LIST_TAG, fixture.preview.name).assertIsDisplayed()
         capture("catalog-results-landscape")
         section("Избранное")
-        route<FavoritesRoute>()
+        section(MainDestination.Favorites)
         section("Каталог")
-        route<CatalogRoute>()
+        section(MainDestination.Catalog)
         compose.onNodeWithTag(CATALOG_LIST_TAG).performScrollToIndex(0)
         compose.onNode(hasSetTextAction() and hasText("lime")).assertIsDisplayed()
         compose.runOnIdle {
@@ -492,7 +492,7 @@ internal class LibraryNavigationTest {
         compose.runOnIdle { assertEquals(0, fixture.deletes) }
         compose.onNodeWithText("Удалить").performScrollTo().performClick()
         compose.onNodeWithText("Удалить рецепт").performClick()
-        route<FavoritesRoute>()
+        section(MainDestination.Favorites)
         gridItem(FAVORITES_LIST_TAG, "Здесь будут любимые рецепты.").assertIsDisplayed()
         compose.runOnIdle {
             assertEquals(1, fixture.deletes)
@@ -706,7 +706,7 @@ internal class LibraryNavigationTest {
         section("Каталог")
         compose.onNodeWithText("Выйти без сохранения?").assertIsDisplayed()
         compose.onNodeWithText("Не сохранять").performClick()
-        route<CatalogRoute>()
+        section(MainDestination.Catalog)
         rotate(landscape = false)
         openCreate()
         compose.runOnIdle {
@@ -774,18 +774,18 @@ internal class LibraryNavigationTest {
             }
             assertEquals(2, fixture.editorNotices.pending.value)
             it.onBackPressedDispatcher.onBackPressed()
-            assertTrue(nav.currentDestination?.hasRoute<FavoritesRoute>() == true)
+            assertTrue(nav.currentMainSection() == MainDestination.Favorites)
             assertEquals(2, fixture.editorNotices.pending.value)
         }
 
-        route<FavoritesRoute>()
+        section(MainDestination.Favorites)
         compose.waitUntil(8_000) { fixture.editorNotices.pending.value == 1 }
         compose.onNodeWithText("Данные сохранены").assertIsDisplayed()
         compose.waitUntil(8_000) { fixture.editorNotices.pending.value == 0 }
         compose.onNodeWithText("Данные сохранены").assertIsDisplayed()
         capture("editor-queued-notice-after-back")
         activity.recreate()
-        route<FavoritesRoute>()
+        section(MainDestination.Favorites)
         compose.onNodeWithText("Данные сохранены").assertDoesNotExist()
         compose.runOnIdle {
             assertEquals(1, fixture.writes)
@@ -1314,6 +1314,10 @@ internal class LibraryNavigationTest {
     ): SemanticsNodeInteraction {
         compose.onNodeWithTag(tag).performScrollToNode(hasText(text))
         return compose.onNodeWithText(text)
+    }
+
+    private fun section(destination: MainDestination) {
+        compose.runOnIdle { assertTrue(nav.currentMainSection() == destination) }
     }
 
     private inline fun <reified T : Any> route() {
