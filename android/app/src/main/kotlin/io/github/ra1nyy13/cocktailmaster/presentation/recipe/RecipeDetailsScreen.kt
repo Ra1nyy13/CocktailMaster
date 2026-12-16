@@ -44,7 +44,7 @@ internal data class RecipeDetailsActions(
     val prepare: (RecipeDetails) -> Unit,
 )
 
-/** Использует общий макет оригинала и локального снимка с действиями по источнику. */
+// Использует общий макет оригинала и локального снимка с действиями по источнику.
 @Composable
 internal fun RecipeDetailsScreen(
     state: RecipeDetailsUiState,

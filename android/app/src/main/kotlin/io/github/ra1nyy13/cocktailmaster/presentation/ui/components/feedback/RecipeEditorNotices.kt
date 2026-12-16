@@ -6,7 +6,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import javax.inject.Inject
 
-/** Хранит подтверждения записи рецепта до первого видимого кадра и переживает смену маршрута и поворот. */
+// Хранит подтверждения записи рецепта до первого видимого кадра и переживает смену маршрута и поворот.
 @ActivityRetainedScoped
 internal class RecipeEditorNotices
     @Inject
@@ -14,12 +14,12 @@ internal class RecipeEditorNotices
         private val count = MutableStateFlow(0)
         val pending = count.asStateFlow()
 
-        /** Добавляет одно подтверждение выполненной записи. */
+        // Добавляет одно подтверждение выполненной записи.
         fun enqueue() {
             count.update { it + 1 }
         }
 
-        /** Убирает из очереди уведомление после его первого видимого кадра. */
+        // Убирает из очереди уведомление после его первого видимого кадра.
         fun acknowledgeDrawn() {
             count.update { (it - 1).coerceAtLeast(0) }
         }

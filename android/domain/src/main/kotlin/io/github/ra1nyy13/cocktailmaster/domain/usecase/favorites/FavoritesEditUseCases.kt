@@ -14,17 +14,15 @@ import io.github.ra1nyy13.cocktailmaster.domain.repository.SavedRecipeRepository
 import io.github.ra1nyy13.cocktailmaster.domain.validation.InputValidationError
 import io.github.ra1nyy13.cocktailmaster.domain.validation.RecipeValidator
 
-/** Обновляет только существующий локальный рецепт по исходному снимку. */
+// Обновляет только существующий локальный рецепт по исходному снимку.
 class UpdateRecipeUseCase(
     private val repository: SavedRecipeRepository,
     private val validator: RecipeValidator = RecipeValidator(),
 ) {
-    /**
-     * Проверяет правки и атомарно записывает их, пока исходный снимок редактора актуален.
-     *
-     * @param original Сохранённый рецепт, загруженный при открытии или обновлении формы.
-     * @param edits Изменения, сделанные на основе этого снимка.
-     */
+    // Проверяет правки и атомарно записывает их, пока исходный снимок редактора актуален.
+    //
+    // Параметр `original`. Сохраненный рецепт, загруженный при открытии или обновлении формы.
+    // Параметр `edits`. Изменения, сделанные на основе этого снимка.
     suspend operator fun invoke(
         original: CocktailRecipe,
         edits: RecipeEdits,
@@ -54,11 +52,11 @@ class UpdateRecipeUseCase(
     }
 }
 
-/** Удаляет одну запись из локальной коллекции. */
+// Удаляет одну запись из локальной коллекции.
 class DeleteRecipeUseCase(
     private val repository: SavedRecipeRepository,
 ) {
-    /** Удаляет по UUID и отличает выполненное удаление от уже отсутствующей записи. */
+    // Удаляет по UUID и отличает выполненное удаление от уже отсутствующей записи.
     suspend operator fun invoke(id: String): DomainResult<DeleteRecipeResult> {
         val key = InternalId.canonical(id) ?: return invalidInput(InputValidationError.InvalidInternalId)
         return when (val result = repository.deleteById(key)) {

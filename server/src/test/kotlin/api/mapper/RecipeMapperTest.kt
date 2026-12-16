@@ -6,9 +6,9 @@ import support.catalog
 import support.recipeDraft
 import kotlin.test.*
 
-/** Проверяет JSON готового рецепта по контракту. */
+// Проверяет JSON готового рецепта по контракту.
 class RecipeMapperTest {
-    /** Сверяет дискриминаторы, поля шагов, идентификаторы и вложенное количество. */
+    // Сверяет дискриминаторы, поля шагов, идентификаторы и вложенное количество.
     @Test fun preservesRecipeContract() {
         val selected = catalog(2)
         val recipe = RecipeValidator().validate(recipeDraft(selected, "STIR"), selected)

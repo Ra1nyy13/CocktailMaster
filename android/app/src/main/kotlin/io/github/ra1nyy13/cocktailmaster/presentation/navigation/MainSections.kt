@@ -45,7 +45,7 @@ internal const val MAIN_PAGER_TAG = "main-pager"
 private const val SECTION_SLIDE_MS = 240
 private const val PREPARE_PAGE_DELAY_MS = 170L
 
-/** Хранит положение основных страниц в Pager, а выбор сохраняет в корневой записи NavController. */
+// Хранит положение основных страниц в Pager, а выбор сохраняет в корневой записи NavController.
 @Composable
 internal fun MainSections(
     entry: NavBackStackEntry,

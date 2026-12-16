@@ -1,6 +1,6 @@
 package io.github.ra1nyy13.cocktailmaster.presentation.preparation.visual
 
-/** Рабочая ёмкость, её отверстие и области заполнения в системе координат сцены. */
+// Рабочая емкость, ее отверстие и области заполнения в системе координат сцены.
 internal class WorkbenchVessel(
     val shaker: Boolean,
 ) {
@@ -22,10 +22,8 @@ internal class WorkbenchVessel(
     val maxFillRight = transform.place(art.anchor("max_fill_line_right"))
     val surfaceLimit get() = (maxFillLeft.y + maxFillRight.y) / 2f
 
-    /**
-     * Совмещает три слоя по посадочным опорам. При встряхивании все детали вращаются
-     * вокруг центра одного корпуса, сохраняя общее начало координат.
-     */
+    // Совмещает три слоя по посадочным опорам.
+    // При встряхивании все детали вращаются вокруг центра корпуса, сохраняя общее начало координат.
     fun shakerAssembly(
         closure: Float,
         tilt: Float,
@@ -56,10 +54,10 @@ internal class WorkbenchVessel(
         )
     }
 
-    /** Возвращает уровень жидкости. Нулевое заполнение соответствует внутреннему дну. */
+    // Возвращает уровень жидкости. Нулевое заполнение соответствует внутреннему дну.
     fun surface(fill: Float): Float = floor.y + (surfaceLimit - floor.y) * fill.coerceIn(0f, 1f)
 
-    /** Общая кривая для отрисовки напитка и отсечения тона погружённого инструмента. */
+    // Общая кривая для отрисовки напитка и отсечения тона погруженного инструмента.
     fun liquidSurface(
         level: Float,
         agitation: Float,
@@ -71,14 +69,14 @@ internal class WorkbenchVessel(
             transform.targetAnchor.y,
         )
 
-    /** Размещает твёрдые порции внутри ёмкости в положениях, устойчивых к перемотке. */
+    // Размещает твердые порции внутри емкости в положениях, устойчивых к перемотке.
     fun restingPortion(slot: Int): ScenePoint {
         val width = rimRight.x - rimLeft.x
         return ScenePoint(opening.x + (slot % 4 - 1.5f) * width * 0.13f, floor.y - 5f - ((slot / 4) % 3) * 5f)
     }
 }
 
-/** Граница напитка в координатах сцены с квадратичным изгибом от размешивания. */
+// Граница напитка в координатах сцены с квадратичным изгибом от размешивания.
 internal data class LiquidSurface(
     val left: ScenePoint,
     val control: ScenePoint,
@@ -86,23 +84,23 @@ internal data class LiquidSurface(
     val bottom: Float,
 )
 
-/** Положение и видимость отдельной детали шейкера. */
+// Положение и видимость отдельной детали шейкера.
 internal data class ShakerPart(
     val pose: SceneTransform,
     val opacity: Float,
 )
 
-/** Согласованные слои открытого, собирающегося или закрытого шейкера. */
+// Согласованные слои открытого, собирающегося или закрытого шейкера.
 internal data class ShakerAssembly(
     val body: SceneTransform,
     val lid: ShakerPart,
     val cap: ShakerPart,
 )
 
-/** Проверяет форму содержимого, способную изменить условный уровень жидкости. */
+// Проверяет форму содержимого, способную изменить условный уровень жидкости.
 internal val VisualForm.fillsVessel: Boolean get() = this == VisualForm.LIQUID || this == VisualForm.VISCOUS
 
-/** Вычисляет уровень из перенесённого жидкого содержимого, включая текущий налив. */
+// Вычисляет уровень из перенесенного жидкого содержимого, включая текущий налив.
 internal fun SceneStep.liquidFraction(incoming: Float): Float {
     val completed = portions.count { it.addition.contents.fillsVessel }
     val current = if (addition?.addition?.contents?.fillsVessel == true) incoming else 0f

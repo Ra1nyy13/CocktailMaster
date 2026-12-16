@@ -2,9 +2,7 @@ package database.table
 
 import org.jetbrains.exposed.v1.core.Table
 
-/**
- * Описывает таблицу категорий ингредиентов.
- */
+// Описывает таблицу категорий ингредиентов.
 object IngredientCategoriesTable: Table("ingredient_categories") {
     val code = text("code")
     val displayName = text("display_name")

@@ -18,14 +18,12 @@ import io.github.ra1nyy13.cocktailmaster.R
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.theme.Layout
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.theme.LocalPalette
 
-/**
- * Показывает краткое сообщение об успехе или ошибке.
- *
- * @param message Текст сообщения.
- * @param isError Переключает оформление на вариант ошибки.
- * @param modifier Модификатор Snackbar.
- * @param action Необязательный слот действия. Для собственного цвета используйте контрастную пару контейнера.
- */
+// Показывает краткое сообщение об успехе или ошибке.
+//
+// Параметр `message`. Текст сообщения.
+// Параметр `isError`. Переключает оформление на вариант ошибки.
+// Параметр `modifier`. Модификатор Snackbar.
+// Параметр `action`. Необязательный слот действия. Для собственного цвета используйте контрастную пару контейнера.
 @Composable
 fun CocktailSnackbar(
     message: String,

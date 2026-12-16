@@ -35,11 +35,11 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-/** Определяет источник формы и способ первой записи. */
+// Определяет источник формы и способ первой записи.
 internal sealed interface RecipeEditorMode {
     data object Create : RecipeEditorMode
 
-    /** Редактирует оригинал генерации перед его первой записью. */
+    // Редактирует оригинал генерации перед его первой записью.
     data class EditGenerated(
         val recipeId: String,
     ) : RecipeEditorMode
@@ -49,7 +49,7 @@ internal sealed interface RecipeEditorMode {
     ) : RecipeEditorMode
 }
 
-/** Состояние формы, записи и необязательного справочника. */
+// Состояние формы, записи и необязательного справочника.
 internal data class RecipeEditorUiState(
     val mode: RecipeEditorMode,
     val form: RecipeEditorForm? = null,
@@ -65,7 +65,7 @@ internal data class RecipeEditorUiState(
     val catalogCancelled: Boolean = false,
 )
 
-/** Ведёт форму одного маршрута и сохраняет её через доменные операции с проверкой исходного снимка. */
+// Ведет форму одного маршрута и сохраняет ее через доменные операции с проверкой исходного снимка.
 @HiltViewModel
 internal class RecipeEditorViewModel
     @Inject
@@ -90,7 +90,7 @@ internal class RecipeEditorViewModel
         private var readJob: Job? = null
         private var catalogJob: Job? = null
 
-        /** Загружает исходный снимок один раз за время жизни редактора. */
+        // Загружает исходный снимок один раз за время жизни редактора.
         fun open(mode: RecipeEditorMode) {
             if (opened) return
             opened = true
@@ -117,7 +117,7 @@ internal class RecipeEditorViewModel
             state.update { it.copy(form = baseline) }
         }
 
-        /** Повторяет начальное чтение, пока форма не открыта. */
+        // Повторяет начальное чтение, пока форма не открыта.
         fun retryRead() {
             val mode = state.value.mode as? RecipeEditorMode.EditSaved ?: return
             if (state.value.form != null || readJob?.isActive == true) return
@@ -135,7 +135,7 @@ internal class RecipeEditorViewModel
                 }
         }
 
-        /** Запрашивает справочник по выбору пользователя, сохраняя ручной ввод доступным. */
+        // Запрашивает справочник по выбору пользователя, сохраняя ручной ввод доступным.
         fun loadCatalog() {
             if (state.value.catalog is LoadState.Content || state.value.catalog == LoadState.Empty || catalogJob?.isActive == true) return
             if (((state.value.catalog as? LoadState.Error)?.retry?.remainingSeconds() ?: 0) > 0) return
@@ -157,23 +157,23 @@ internal class RecipeEditorViewModel
                 }
         }
 
-        /** Отменяет только загрузку справочника, сохраняя поля редактора. */
+        // Отменяет только загрузку справочника, сохраняя поля редактора.
         fun cancelCatalog() {
             if (catalogJob?.isActive != true) return
             catalogJob?.cancel()
             state.update { it.copy(catalogCancelled = true, catalogWait = ServerWait.Initial) }
         }
 
-        /** Меняет сырой текст названия. */
+        // Меняет сырой текст названия.
         fun editName(value: String) = edit { it.copy(name = value) }
 
-        /** Меняет исходный текст инструкции. */
+        // Меняет исходный текст инструкции.
         fun editInstructions(value: String) = edit { it.copy(instructions = value) }
 
-        /** Меняет метод приготовления. */
+        // Меняет метод приготовления.
         fun selectMethod(value: PreparationMethod?) = edit { it.copy(method = value) }
 
-        /** Добавляет продукт либо заменяет исходный продукт новой строкой на том же месте. */
+        // Добавляет продукт либо заменяет исходный продукт новой строкой на том же месте.
         fun chooseIngredient(
             replaceId: String?,
             name: String,
@@ -193,25 +193,25 @@ internal class RecipeEditorViewModel
             }
         }
 
-        /** Меняет текст количества и сохраняет UUID строки. */
+        // Меняет текст количества и сохраняет UUID строки.
         fun editAmount(
             id: String,
             amount: String,
         ) = editIngredient(id) { it.copy(amount = amount) }
 
-        /** Меняет единицу измерения и сохраняет UUID строки. */
+        // Меняет единицу измерения и сохраняет UUID строки.
         fun selectUnit(
             id: String,
             unit: MeasurementUnit,
         ) = editIngredient(id) { it.copy(unit = unit) }
 
-        /** Открывает ввод точной меры вместо исходной импортированной меры. */
+        // Открывает ввод точной меры вместо исходной импортированной меры.
         fun useMeasuredQuantity(id: String) = editIngredient(id) { it.copy(preservedMeasure = null) }
 
-        /** Убирает строку состава по UUID. */
+        // Убирает строку состава по UUID.
         fun removeIngredient(id: String) = edit { form -> form.copy(ingredients = form.ingredients.filterNot { it.id == id }) }
 
-        /** Меняет позицию строки на одну вверх или вниз. */
+        // Меняет позицию строки на одну вверх или вниз.
         fun moveIngredient(
             id: String,
             offset: Int,
@@ -227,7 +227,7 @@ internal class RecipeEditorViewModel
             }
         }
 
-        /** Проверяет и записывает текущий снимок, блокируя повторный запуск и изменения во время операции. */
+        // Проверяет и записывает текущий снимок, блокируя повторный запуск и изменения во время операции.
         fun save() {
             val current = state.value
             val form = current.form ?: return

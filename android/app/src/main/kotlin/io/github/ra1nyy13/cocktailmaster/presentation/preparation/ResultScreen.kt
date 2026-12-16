@@ -27,7 +27,7 @@ import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.button.Cockt
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.feedback.CocktailSnackbar
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.theme.Layout
 
-/** Отображает итог приготовления и действия в пределах той же сессии. */
+// Отображает итог приготовления и действия в пределах той же сессии.
 @Composable
 internal fun ResultScreen(
     recipe: CocktailRecipe,

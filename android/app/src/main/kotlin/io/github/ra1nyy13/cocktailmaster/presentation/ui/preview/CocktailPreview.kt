@@ -54,13 +54,13 @@ import io.github.ra1nyy13.cocktailmaster.presentation.ui.theme.Layout
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.theme.LocalPalette
 import kotlinx.coroutines.flow.flowOf
 
-/** Набор явных режимов для светлого и тёмного предпросмотра. */
+// Набор явных режимов для светлого и темного предпросмотра.
 class PreviewThemes : PreviewParameterProvider<Boolean> {
-    /** Сначала фирменная тёмная тема, затем светлая. */
+    // Сначала фирменная темная тема, затем светлая.
     override val values = sequenceOf(true, false)
 }
 
-/** Оборачивает образец палитрой и фоном выбранной темы. */
+// Оборачивает образец палитрой и фоном выбранной темы.
 @Composable
 internal fun CocktailPreview(
     dark: Boolean,

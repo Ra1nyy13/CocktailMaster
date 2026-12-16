@@ -1,6 +1,6 @@
 package io.github.ra1nyy13.cocktailmaster.presentation.preparation.visual
 
-/** Опоры и маски из утверждённого экспорта Figma. Источник — docs/design/preparation/geometry.json. */
+// Опоры и маски из утвержденного экспорта Figma. Источник — docs/design/preparation/geometry.json.
 internal object PreparationAssetGeometry {
     val jigger =
         AssetGeometry(

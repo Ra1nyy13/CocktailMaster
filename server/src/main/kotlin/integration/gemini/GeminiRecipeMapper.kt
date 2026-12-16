@@ -7,7 +7,7 @@ import domain.model.DraftStep
 import domain.model.RecipeDraft
 import kotlinx.serialization.json.*
 
-/** Извлекает структурированный черновик из завершённого ответа Gemini. */
+// Извлекает структурированный черновик из завершенного ответа Gemini.
 internal fun decodeGeminiRecipe(body: String): RecipeDraft {
     try {
         val candidate = Json.parseToJsonElement(body).jsonObject.getValue("candidates").jsonArray.first().jsonObject

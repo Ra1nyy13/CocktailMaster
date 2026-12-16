@@ -39,7 +39,7 @@ internal sealed interface RecipeDetails {
         override val recipe get() = original.recipe
     }
 
-    /** Снимок результата без повторной загрузки из каталога. */
+    // Снимок результата без повторной загрузки из каталога.
     data class Temporary(
         override val recipe: CocktailRecipe,
         val canEdit: Boolean = false,
@@ -72,7 +72,7 @@ internal data class RecipeDetailsUiState(
     val savedNotice: Boolean = false,
 )
 
-/** Открывает рецепт из указанного источника и выполняет явные локальные операции. */
+// Открывает рецепт из указанного источника и выполняет явные локальные операции.
 @HiltViewModel
 internal class RecipeDetailsViewModel
     @Inject
@@ -89,28 +89,28 @@ internal class RecipeDetailsViewModel
         private var loadJob: Job? = null
         private var lookupJob: Job? = null
 
-        /** Загружает один снимок для данного маршрута. Рекомпозиция не повторяет загрузку. */
+        // Загружает один снимок для данного маршрута. Рекомпозиция не повторяет загрузку.
         fun open(source: DetailsSource) {
             if (this.source != null) return
             this.source = source
             retryRead()
         }
 
-        /** Принимает актуальный локальный снимок, уже прочитанный графом подготовки. */
+        // Принимает актуальный локальный снимок, уже прочитанный графом подготовки.
         fun showSavedSnapshot(recipe: CocktailRecipe) {
             if (state.value.writing || state.value.deleted) return
             source = DetailsSource.Saved(recipe.id)
             state.update { it.copy(load = LoadState.Content(RecipeDetails.Saved(recipe))) }
         }
 
-        /** Повторяет чтение того же рецепта после ошибки или отсутствия данных. */
+        // Повторяет чтение того же рецепта после ошибки или отсутствия данных.
         fun retryRead() {
             val request = source ?: return
             if (state.value.load is LoadState.Content) return
             read(request)
         }
 
-        /** Актуализирует локальные подробности при возврате из редактора. */
+        // Актуализирует локальные подробности при возврате из редактора.
         fun refreshSavedRecipe() {
             val request = source as? DetailsSource.Saved ?: return
             read(request)
@@ -131,7 +131,7 @@ internal class RecipeDetailsViewModel
                 }
         }
 
-        /** Проверяет связь с текущей локальной копией без повторного сетевого запроса. */
+        // Проверяет связь с текущей локальной копией без повторного сетевого запроса.
         fun refreshLocalCopy() {
             val original = details() as? RecipeDetails.External ?: return
             if (state.value.writing || lookupJob?.isActive == true) return
@@ -148,7 +148,7 @@ internal class RecipeDetailsViewModel
                 }
         }
 
-        /** Сохраняет оригинал и подготавливает одно уведомление только после создания записи. */
+        // Сохраняет оригинал и подготавливает одно уведомление только после создания записи.
         fun save() {
             val original = (details() as? RecipeDetails.External)?.original ?: return
             val current = state.value
@@ -169,19 +169,19 @@ internal class RecipeDetailsViewModel
             }
         }
 
-        /** Запрашивает подтверждение локального удаления. */
+        // Запрашивает подтверждение локального удаления.
         fun requestDelete() {
             if (details() is RecipeDetails.Saved && !state.value.writing && !state.value.deleted) {
                 state.update { it.copy(confirmDelete = true) }
             }
         }
 
-        /** Закрывает подтверждение без изменения данных. */
+        // Закрывает подтверждение без изменения данных.
         fun cancelDelete() {
             state.update { it.copy(confirmDelete = false) }
         }
 
-        /** Удаляет локальный рецепт из коллекции после подтверждения. */
+        // Удаляет локальный рецепт из коллекции после подтверждения.
         fun deleteConfirmed() {
             val recipe = (details() as? RecipeDetails.Saved)?.recipe ?: return
             val current = state.value
@@ -195,7 +195,7 @@ internal class RecipeDetailsViewModel
             }
         }
 
-        /** Подтверждает доставку уведомления после его первой отрисовки на активном маршруте. */
+        // Подтверждает доставку уведомления после его первой отрисовки на активном маршруте.
         fun acknowledgeSavedNotice(): Boolean {
             if (!state.value.savedNotice) return false
             state.update { it.copy(savedNotice = false) }

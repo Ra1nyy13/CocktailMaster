@@ -10,20 +10,20 @@ import io.github.ra1nyy13.cocktailmaster.domain.repository.RecipeGenerationRepos
 import io.github.ra1nyy13.cocktailmaster.domain.validation.InputValidationError
 import io.github.ra1nyy13.cocktailmaster.domain.validation.RecipeValidator
 
-/** Читает полный справочник продуктов конструктора. */
+// Читает полный справочник продуктов конструктора.
 class GetIngredientsUseCase(
     private val repository: IngredientCatalogRepository,
 ) {
-    /** Возвращает каталог, включая допустимый пустой список, либо ошибку чтения. */
+    // Возвращает каталог, включая допустимый пустой список, либо ошибку чтения.
     suspend operator fun invoke(): DomainResult<List<CatalogIngredient>> = repository.getAll()
 }
 
-/** Проверяет выбор и полученный от сервера рецепт для предварительного просмотра. */
+// Проверяет выбор и полученный от сервера рецепт для предварительного просмотра.
 class GenerateRecipeUseCase(
     private val repository: RecipeGenerationRepository,
     private val validator: RecipeValidator = RecipeValidator(),
 ) {
-    /** Возвращает исходный снимок генерации по двум–восьми уникальным внутренним UUID. */
+    // Возвращает исходный снимок генерации по двум–восьми уникальным внутренним UUID.
     suspend operator fun invoke(ingredientIds: List<String>): DomainResult<ImportedRecipe> {
         val ids = linkedSetOf<String>()
         val issues =

@@ -13,7 +13,7 @@ import java.time.LocalDate
 import java.time.ZoneOffset
 import kotlin.uuid.Uuid
 
-/** Проверяет выбор, ограничивает нагрузку и резервирует попытку перед обращением к провайдеру. */
+// Проверяет выбор, ограничивает нагрузку и резервирует попытку перед обращением к провайдеру.
 class GenerationService(
     private val repository: CatalogSelectionRepository,
     private val quotas: GenerationQuotaRepository,
@@ -25,10 +25,10 @@ class GenerationService(
     private val concurrency: GenerationConcurrencyLimiter = GenerationConcurrencyLimiter()
 ) {
     private val validator = RecipeValidator()
-    /** Учитывает входящий запрос до проверки тела и заголовков. */
+    // Учитывает входящий запрос до проверки тела и заголовков.
     fun countRequest(ip: String) = rateLimiter.countRequest(ip)
 
-    /** Проверяет снимок каталога и освобождает слот при любом исходе запроса. */
+    // Проверяет снимок каталога и освобождает слот при любом исходе запроса.
     suspend fun generate(ip: String, installation: Uuid, ids: List<Uuid>): GeneratedRecipe {
         if (ids.size !in 2..8 || ids.distinct().size != ids.size) {
             throw InvalidIngredientSelection("INVALID_COUNT", "Выберите 2–8 разных ингредиентов")
@@ -43,7 +43,7 @@ class GenerationService(
         }
     }
 
-    /** Резервирует попытку за текущие сутки UTC или рассчитывает Retry-After. */
+    // Резервирует попытку за текущие сутки UTC или рассчитывает Retry-After.
     private suspend fun reserve(installation: Uuid) {
         val today = LocalDate.now(clock.withZone(ZoneOffset.UTC))
         if (!quotas.tryReserve(installation, today, serverLimit, installationLimit)) {

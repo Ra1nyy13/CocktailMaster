@@ -23,17 +23,17 @@ import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.dialog.Cockt
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.navigation.MainDestination
 import kotlinx.serialization.Serializable
 
-/** Маршрут создания рецепта вручную. */
+// Маршрут создания рецепта вручную.
 @Serializable
 internal data object CreateRecipeRoute
 
-/** Маршрут редактирования локального рецепта по UUID. */
+// Маршрут редактирования локального рецепта по UUID.
 @Serializable
 internal data class EditRecipeRoute(
     val recipeId: String,
 )
 
-/** Выбирает новый продукт либо заменяет конкретную строку в открытом редакторе. */
+// Выбирает новый продукт либо заменяет конкретную строку в открытом редакторе.
 @Serializable
 internal data class EditorIngredientRoute(
     val rowId: String? = null,
@@ -41,7 +41,7 @@ internal data class EditorIngredientRoute(
 
 internal const val REFRESH_SAVED_DETAILS = "refresh-saved-details"
 
-/** Связывает редактор с текущим маршрутом, подтверждением выхода. */
+// Связывает редактор с текущим маршрутом, подтверждением выхода.
 @Composable
 internal fun RecipeEditorDestination(
     entry: NavBackStackEntry,
@@ -100,7 +100,7 @@ internal fun RecipeEditorDestination(
     }
 }
 
-/** Возвращает выбранный продукт родительской форме и отменяет справочник при фактическом выходе. */
+// Возвращает выбранный продукт родительской форме и отменяет справочник при фактическом выходе.
 @Composable
 internal fun EditorIngredientDestination(
     entry: NavBackStackEntry,

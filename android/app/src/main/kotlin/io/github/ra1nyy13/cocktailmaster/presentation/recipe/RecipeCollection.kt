@@ -22,7 +22,7 @@ import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.feedback.Net
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.feedback.RetryWindow
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.theme.Layout
 
-/** Раскладывает карточки по доступной ширине и оставляет заголовки полноширинными. */
+// Раскладывает карточки по доступной ширине и оставляет заголовки полноширинными.
 @Composable
 internal fun RecipeCollection(
     modifier: Modifier = Modifier,

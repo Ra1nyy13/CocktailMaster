@@ -5,9 +5,9 @@ import domain.model.*
 import domain.model.RecipeDraft
 import kotlin.uuid.Uuid
 
-/** Проверяет рецепт по снимку каталога и назначает UUID рецепту и его строкам. */
+// Проверяет рецепт по снимку каталога и назначает UUID рецепту и его строкам.
 class RecipeValidator {
-    /** Строит готовый рецепт, если все поля, действия и ссылки прошли проверку. */
+    // Строит готовый рецепт, если все поля, действия и ссылки прошли проверку.
     fun validate(draft: RecipeDraft, selected: List<CatalogIngredient>): GeneratedRecipe {
         checkRule(draft.name.isNotBlank() && draft.instructions.isNotBlank())
         val method = PreparationMethod.entries.firstOrNull { it.name == draft.method } ?: throw InvalidGenerationResult()
@@ -46,7 +46,7 @@ class RecipeValidator {
         return GeneratedRecipe(Uuid.random(), draft.name, draft.instructions, method, ingredients, PreparationPlan(steps))
     }
 
-    /** Отклоняет рецепт при нарушении обязательного правила. */
+    // Отклоняет рецепт при нарушении обязательного правила.
     private fun checkRule(condition: Boolean) {
         if (!condition) throw InvalidGenerationResult()
     }

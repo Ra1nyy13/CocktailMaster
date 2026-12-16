@@ -1,6 +1,6 @@
 package io.github.ra1nyy13.cocktailmaster.domain.model.ingredient
 
-/** Строка состава с отдельным UUID и названием, сохранённым независимо от каталога. */
+// Строка состава с отдельным UUID и названием, сохраненным независимо от каталога.
 data class RecipeIngredient(
     val id: String,
     val catalogId: String?,
@@ -9,5 +9,5 @@ data class RecipeIngredient(
     val origin: IngredientOrigin,
 )
 
-/** Происхождение строки состава в рамках конкретного рецепта. */
+// Происхождение строки состава в рамках конкретного рецепта.
 enum class IngredientOrigin { IMPORTED, USER_ADDED }

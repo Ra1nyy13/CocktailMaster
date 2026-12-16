@@ -5,7 +5,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Shapes
 import androidx.compose.ui.unit.dp
 
-/** Размеры и отступы библиотеки компонентов. */
+// Размеры и отступы библиотеки компонентов.
 internal object Layout {
     val space0 = 0.dp
     val space4 = 4.dp

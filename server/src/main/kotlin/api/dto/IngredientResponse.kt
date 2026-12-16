@@ -2,7 +2,7 @@ package api.dto
 
 import kotlinx.serialization.Serializable
 
-/** Представляет ингредиент в публичном API. */
+// Представляет ингредиент в публичном API.
 @Serializable
 data class IngredientResponse (
     val id: String,
@@ -12,10 +12,10 @@ data class IngredientResponse (
     val allowedActions: List<String>
 )
 
-/** Передаёт код и отображаемое имя категории. */
+// Передает код и отображаемое имя категории.
 @Serializable
 data class CategoryResponse(val code: String, val displayName: String)
 
-/** Возвращает записи каталога и параметры страницы. */
+// Возвращает записи каталога и параметры страницы.
 @Serializable
 data class IngredientPageResponse(val items: List<IngredientResponse>, val limit: Int, val offset: Long, val total: Long)

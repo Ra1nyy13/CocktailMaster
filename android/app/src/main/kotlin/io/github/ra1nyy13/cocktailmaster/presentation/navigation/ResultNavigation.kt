@@ -26,19 +26,19 @@ import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.navigation.M
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 
-/** Показывает подробности из снимка текущей сессии. */
+// Показывает подробности из снимка текущей сессии.
 @Serializable
 internal data object PreparedDetailsRoute
 
-/** Редактирует сохранённую версию, оставаясь внутри графа. */
+// Редактирует сохраненную версию, оставаясь внутри графа.
 @Serializable
 internal data object EditPreparedSavedRoute
 
-/** Открывает форму несохранённого оригинала Gemini. */
+// Открывает форму несохраненного оригинала Gemini.
 @Serializable
 internal data object EditGeneratedRoute
 
-/** Показывает результат и сохраняет оригинал в той же сессии. */
+// Показывает результат и сохраняет оригинал в той же сессии.
 @Composable
 internal fun ResultDestination(
     entry: NavBackStackEntry,
@@ -94,7 +94,7 @@ internal fun ResultDestination(
     }
 }
 
-/** Использует общий экран подробностей для актуального снимка из текущей сессии. */
+// Использует общий экран подробностей для актуального снимка из текущей сессии.
 @Composable
 internal fun PreparedDetailsDestination(
     entry: NavBackStackEntry,
@@ -180,7 +180,7 @@ internal fun PreparedDetailsDestination(
     }
 }
 
-/** Загружает оригинал или восстановленную локальную запись перед открытием формы Gemini. */
+// Загружает оригинал или восстановленную локальную запись перед открытием формы Gemini.
 @Composable
 internal fun GeneratedEditorDestination(
     entry: NavBackStackEntry,
@@ -230,7 +230,7 @@ internal fun GeneratedEditorDestination(
     }
 }
 
-/** Возвращает исходный раздел для вложенных экранов сценария. */
+// Возвращает исходный раздел для вложенных экранов сценария.
 internal val PreparationSource.section: MainDestination
     get() =
         when (this) {

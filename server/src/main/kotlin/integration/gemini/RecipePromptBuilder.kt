@@ -6,9 +6,9 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
-/** Формирует инструкции Gemini и снимок выбранных ингредиентов. */
+// Формирует инструкции Gemini и снимок выбранных ингредиентов.
 internal class RecipePromptBuilder {
-    /** Передаёт состав и действия для одной порции согласно действующей JSON-схеме. */
+    // Передает состав и действия для одной порции согласно действующей JSON-схеме.
     fun build(selected: List<CatalogIngredient>): String {
         val catalog = JsonArray(selected.map { item ->
             buildJsonObject {

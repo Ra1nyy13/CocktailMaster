@@ -7,7 +7,7 @@ import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
 
-/** Калибруемые интервалы прототипа в миллисекундах. */
+// Калибруемые интервалы прототипа в миллисекундах.
 internal object SceneTiming {
     const val READ = 1_000L
     const val APPROACH = 500L
@@ -21,7 +21,7 @@ internal object SceneTiming {
     const val SHAKE_UNCAP = 750L
     const val TREATMENT_MOTION = TREATMENT - READ - HOLD
 
-    /** Возвращает длительность действия лаборатории или диапазон предпросмотра SHAKE. */
+    // Возвращает длительность действия лаборатории или диапазон предпросмотра SHAKE.
     fun duration(step: PreparationStep): Long =
         when (step) {
             is PreparationStep.IngredientStep -> if (step.action == IngredientAction.ADD) TOTAL else TREATMENT
@@ -29,10 +29,10 @@ internal object SceneTiming {
         }
 }
 
-/** Текущая фаза переноса с общим положением инструмента и содержимого. */
+// Текущая фаза переноса с общим положением инструмента и содержимого.
 internal enum class AdditionPhase { READ, APPROACH, TRANSFER, RETREAT, HOLD }
 
-/** Совмещает видимый инструмент или копию ингредиента с прогрессом переноса. */
+// Совмещает видимый инструмент или копию ингредиента с прогрессом переноса.
 internal data class AdditionFrame(
     val phase: AdditionPhase,
     val toolPose: SceneTransform?,
@@ -43,16 +43,16 @@ internal data class AdditionFrame(
     val shelfReleased: Boolean,
 )
 
-/** Струя пересекает отверстие, затем достигает текущей поверхности или внутреннего дна. */
+// Струя пересекает отверстие, затем достигает текущей поверхности или внутреннего дна.
 internal data class PourTrajectory(
     val lip: ScenePoint,
     val opening: ScenePoint,
     val contact: ScenePoint,
 )
 
-/** Вычисляет перемещение и контакт независимо от Compose и частоты кадров. */
+// Вычисляет перемещение и контакт независимо от Compose и частоты кадров.
 internal object ActionAnimator {
-    /** Строит кадр из опор инструмента, отверстия ёмкости и места осевшей порции. */
+    // Строит кадр из опор инструмента, отверстия емкости и места осевшей порции.
     fun addition(
         tool: AdditionTool,
         elapsed: Long,
@@ -140,7 +140,7 @@ internal object ActionAnimator {
         return pose.copy(targetAnchor = position.copy(y = position.y + 0f.coerceIn(topClearance, rimClearance)))
     }
 
-    /** Совмещает фактический край вылива с отверстием и точкой контакта жидкости. */
+    // Совмещает фактический край вылива с отверстием и точкой контакта жидкости.
     fun pour(
         pose: SceneTransform,
         vessel: WorkbenchVessel,
@@ -153,10 +153,10 @@ internal object ActionAnimator {
     private fun pourEdge(asset: AssetGeometry): ScenePoint =
         asset.anchor(if (asset == PreparationAssetGeometry.jigger) "pour_right" else "pour_edge")
 
-    /** Учитывает время пролёта первой капли до начала подъёма уровня. */
+    // Учитывает время пролета первой капли до начала подъема уровня.
     fun landed(transfer: Float): Float = ((transfer - 0.12f) / 0.88f).coerceIn(0f, 1f)
 
-    /** Ведёт чашу барной ложки по эллипсу внутри ёмкости. */
+    // Ведет чашу барной ложки по эллипсу внутри емкости.
     fun stir(
         elapsed: Long,
         vessel: WorkbenchVessel,
@@ -167,7 +167,7 @@ internal object ActionAnimator {
         return SceneTransform(asset, asset.anchor("bowl_center"), target, 0.31f, 7f * sin(angle))
     }
 
-    /** Возвращает промежуточную точку капли или частицы между двумя опорами. */
+    // Возвращает промежуточную точку капли или частицы между двумя опорами.
     fun particle(
         start: ScenePoint,
         end: ScenePoint,
@@ -179,7 +179,7 @@ internal object ActionAnimator {
         return position.copy(x = position.x + spread * sin(PI.toFloat() * t))
     }
 
-    /** За время активной фазы выполняет заданное число циклов до контакта. */
+    // За время активной фазы выполняет заданное число циклов до контакта.
     fun pulse(
         elapsed: Long,
         times: Int,
@@ -188,7 +188,7 @@ internal object ActionAnimator {
         return ((1f - cos(progress * 2f * PI.toFloat() * times)) / 2f)
     }
 
-    /** Преобразует время в ограниченный относительный прогресс. */
+    // Преобразует время в ограниченный относительный прогресс.
     fun fraction(
         elapsed: Long,
         duration: Long = SceneTiming.TOTAL,

@@ -9,31 +9,31 @@ import io.ktor.server.response.*
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.Serializable
 
-/** Содержит единый объект ошибки согласно OpenAPI. */
+// Содержит единый объект ошибки согласно OpenAPI.
 @Serializable
 private data class ErrorResponse(val error: ErrorBody)
 
-/** Описывает конкретную причину ошибки и связанное поле запроса. */
+// Описывает конкретную причину ошибки и связанное поле запроса.
 @Serializable
 data class ErrorDetail(val reason: String, val message: String, val field: String? = null)
 
-/** Передаёт стабильный код, пояснение и подробности ошибки. */
+// Передает стабильный код, пояснение и подробности ошибки.
 @Serializable
 private data class ErrorBody(val code: String, val message: String, val details: List<ErrorDetail>)
 
-/** Передаёт в обработчик HTTP-статус и код. */
+// Передает в обработчик HTTP-статус и код.
 class ApiException(val status: HttpStatusCode, val code: String, override val message: String) : RuntimeException(message)
 
-/** Отклоняет синтаксически некорректный запрос. */
+// Отклоняет синтаксически некорректный запрос.
 fun invalidRequest(): Nothing = throw ApiException(HttpStatusCode.BadRequest, "INVALID_REQUEST", "Некорректный запрос")
-/** Сообщает об отсутствии ингредиента по UUID. */
+// Сообщает об отсутствии ингредиента по UUID.
 fun ingredientNotFound(): Nothing = throw ApiException(HttpStatusCode.NotFound, "INGREDIENT_NOT_FOUND", "Ингредиент не найден")
 
-/** Отправляет JSON ошибки с заданным HTTP-статусом. */
+// Отправляет JSON ошибки с заданным HTTP-статусом.
 private suspend fun ApplicationCall.error(status: HttpStatusCode, code: String, message: String, details: List<ErrorDetail> = emptyList()) =
     respond(status, ErrorResponse(ErrorBody(code, message, details)))
 
-/** Сопоставляет ошибки сервиса и транспорта с контрактом OpenAPI. */
+// Сопоставляет ошибки сервиса и транспорта с контрактом OpenAPI.
 fun Application.configureStatusPages() {
     install(StatusPages) {
         status(HttpStatusCode.Unauthorized) { call, status ->

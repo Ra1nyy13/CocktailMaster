@@ -33,20 +33,20 @@ internal const val REQUIRED_SHAKES = 6
 private const val SCREEN_SHAKE_MILLIS = 3_000L
 private const val FRAME_MILLIS = 32L
 
-/** Определяет источник прогресса текущего встряхивания. */
+// Определяет источник прогресса текущего встряхивания.
 internal enum class ShakePhase { Listening, OnScreen, Complete }
 
-/** Описывает состояние одного шага SHAKE. */
+// Описывает состояние одного шага SHAKE.
 internal data class ShakeUiState(
     val phase: ShakePhase = ShakePhase.Listening,
     val count: Int = 0,
     val sensorFailure: ShakeObservationFailure? = null,
 )
 
-/** Режим перехода к следующему шагу по завершении анимации. */
+// Режим перехода к следующему шагу по завершении анимации.
 internal enum class PlaybackMode { AUTOMATIC, MANUAL }
 
-/** Снимок воспроизведения, включая точный порядок шагов, оставшийся прогресс и диалог пропуска. */
+// Снимок воспроизведения, включая точный порядок шагов, оставшийся прогресс и диалог пропуска.
 internal data class PreparationUiState(
     val recipe: CocktailRecipe,
     val steps: List<PreparationStep>,
@@ -92,7 +92,7 @@ private data class ActiveStep(
     val awaiting: Boolean,
 )
 
-/** Управляет воспроизведением одного запуска, сохраняя состояние между пересозданиями экрана. */
+// Управляет воспроизведением одного запуска, сохраняя состояние между пересозданиями экрана.
 @HiltViewModel
 internal class PreparationViewModel
     @Inject
@@ -107,12 +107,12 @@ internal class PreparationViewModel
         private var run = 0
         private var screenJob: Job? = null
 
-        /** Начинает шаги после первой загрузки снимка. */
+        // Начинает шаги после первой загрузки снимка.
         fun open(recipe: CocktailRecipe) {
             if (state.value == null) restart(recipe)
         }
 
-        /** Строит последовательность выбранной версии рецепта и начинает с первого шага. */
+        // Строит последовательность выбранной версии рецепта и начинает с первого шага.
         fun restart(recipe: CocktailRecipe) {
             screenJob?.cancel()
             run++
@@ -123,39 +123,39 @@ internal class PreparationViewModel
                 }
         }
 
-        /** Приостанавливает ввод или продолжает выбранный шаг с сохранённой позиции. */
+        // Приостанавливает ввод или продолжает выбранный шаг с сохраненной позиции.
         fun togglePause() {
             state.update { it?.copy(paused = !it.paused) }
         }
 
-        /** Приостанавливает текущий шаг с сохранением прогресса. */
+        // Приостанавливает текущий шаг с сохранением прогресса.
         fun pause() {
             state.update { it?.copy(paused = true) }
         }
 
-        /** Переключает режим перехода между шагами. */
+        // Переключает режим перехода между шагами.
         fun setMode(mode: PlaybackMode) {
             state.update { it?.copy(mode = mode) }
         }
 
-        /** Приостанавливает воспроизведение и датчик на время модального плана. */
+        // Приостанавливает воспроизведение и датчик на время модального плана.
         fun setModalPlan(open: Boolean) {
             state.update { it?.copy(modalPlan = open) }
         }
 
-        /** Переходит к выбранному шагу, сохраняя исходный рецепт. */
+        // Переходит к выбранному шагу, сохраняя исходный рецепт.
         fun selectStep(index: Int) {
             val current = state.value ?: return
             if (index in current.steps.indices) seek(current, index, PlaybackMode.MANUAL)
         }
 
-        /** Повторяет выбранное действие с исходной сцены. */
+        // Повторяет выбранное действие с исходной сцены.
         fun replayStep() {
             val current = state.value ?: return
             if (current.step != null) seek(current, current.index, current.mode)
         }
 
-        /** Открывает следующий шаг или итог после завершения последнего. */
+        // Открывает следующий шаг или итог после завершения последнего.
         fun advanceStep() {
             val current = state.value ?: return
             if (current.step == null) return
@@ -163,7 +163,7 @@ internal class PreparationViewModel
             seek(current, current.index + 1, current.mode)
         }
 
-        /** Возвращает предыдущий шаг, сохраняя режим воспроизведения. */
+        // Возвращает предыдущий шаг, сохраняя режим воспроизведения.
         fun previousStep() {
             val current = state.value ?: return
             if (current.index > 0) seek(current, current.index - 1, current.mode)
@@ -190,7 +190,7 @@ internal class PreparationViewModel
                 )
         }
 
-        /** Воспроизводит обычные шаги и читает датчик только в области RESUMED. */
+        // Воспроизводит обычные шаги и читает датчик только в области RESUMED.
         suspend fun observeWhileResumed() {
             foreground.withLock {
                 state
@@ -215,7 +215,7 @@ internal class PreparationViewModel
             }
         }
 
-        /** Продолжает текущий прогресс экранным смешиванием длительностью три секунды. */
+        // Продолжает текущий прогресс экранным смешиванием длительностью три секунды.
         fun shakeOnScreen() {
             val current = state.value ?: return
             val shake = current.shake ?: return
@@ -232,7 +232,7 @@ internal class PreparationViewModel
                 }
         }
 
-        /** Завершает текущий SHAKE. Переход к следующему шагу выполняет область RESUMED. */
+        // Завершает текущий SHAKE. Переход к следующему шагу выполняет область RESUMED.
         fun skipShake() {
             val current = state.value ?: return
             if (!current.canUseShake || current.shake == null || current.shake.phase == ShakePhase.Complete) return
@@ -240,17 +240,17 @@ internal class PreparationViewModel
             state.value = current.completedShake()
         }
 
-        /** Приостанавливает воспроизведение, пока открыт диалог пропуска. */
+        // Приостанавливает воспроизведение, пока открыт диалог пропуска.
         fun requestSkip() {
             state.update { if (it?.step != null) it.copy(confirmSkip = true) else it }
         }
 
-        /** Продолжает текущий шаг после отмены диалога. */
+        // Продолжает текущий шаг после отмены диалога.
         fun cancelSkip() {
             state.update { it?.copy(confirmSkip = false) }
         }
 
-        /** Завершает сценарий после подтверждения пропуска. */
+        // Завершает сценарий после подтверждения пропуска.
         fun confirmSkip() {
             val current = state.value ?: return
             if (!current.confirmSkip) return

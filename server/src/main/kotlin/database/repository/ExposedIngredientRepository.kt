@@ -28,9 +28,9 @@ import java.sql.Connection
 import java.sql.SQLException
 import kotlin.uuid.Uuid
 
-/** Выполняет транзакционные операции каталога через Exposed. */
+// Выполняет транзакционные операции каталога через Exposed.
 class ExposedIngredientRepository(private val database: Database) : IngredientRepository, CatalogSelectionRepository {
-    /** Возвращает страницу и размер каталога в одном снимке PostgreSQL. */
+    // Возвращает страницу и размер каталога в одном снимке PostgreSQL.
     override suspend fun getPage(limit: Int, offset: Long): CatalogPage = withContext(Dispatchers.IO) {
         transaction(transactionIsolation = Connection.TRANSACTION_REPEATABLE_READ, db = database) {
             val ids = IngredientsTable.select(IngredientsTable.id)
@@ -40,12 +40,12 @@ class ExposedIngredientRepository(private val database: Database) : IngredientRe
         }
     }
 
-    /** Читает ингредиент вместе с категорией и действиями по UUID. */
+    // Читает ингредиент вместе с категорией и действиями по UUID.
     override suspend fun getById(id: Uuid): CatalogIngredient? = withContext(Dispatchers.IO) {
         transaction(db = database) { load(listOf(id)).singleOrNull() }
     }
 
-    /** Сохраняет ингредиент и разрешения одной транзакцией, сообщает о конфликте UUID. */
+    // Сохраняет ингредиент и разрешения одной транзакцией, сообщает о конфликте UUID.
     override suspend fun create(id: Uuid, fields: IngredientFields): CatalogIngredient = withContext(Dispatchers.IO) {
         transaction(db = database) {
             validateReferences(fields)
@@ -61,7 +61,7 @@ class ExposedIngredientRepository(private val database: Database) : IngredientRe
         }
     }
 
-    /** Полностью заменяет поля и разрешения одной транзакцией, возвращает null при отсутствии записи. */
+    // Полностью заменяет поля и разрешения одной транзакцией, возвращает null при отсутствии записи.
     override suspend fun update(id: Uuid, fields: IngredientFields): CatalogIngredient? = withContext(Dispatchers.IO) {
         transaction(db = database) {
             validateReferences(fields)
@@ -77,14 +77,14 @@ class ExposedIngredientRepository(private val database: Database) : IngredientRe
         }
     }
 
-    /** Удаляет ингредиент вместе с разрешениями, возвращает признак удаления. */
+    // Удаляет ингредиент вместе с разрешениями, возвращает признак удаления.
     override suspend fun delete(id: Uuid): Boolean = withContext(Dispatchers.IO) {
         transaction(db = database) {
             IngredientsTable.deleteWhere { IngredientsTable.id eq id } > 0
         }
     }
 
-    /** Проверяет существование категории и всех указанных действий. */
+    // Проверяет существование категории и всех указанных действий.
     private fun validateReferences(fields: IngredientFields) {
         val categoryExists = !IngredientCategoriesTable.selectAll()
             .where { IngredientCategoriesTable.code eq fields.categoryCode }.empty()
@@ -94,7 +94,7 @@ class ExposedIngredientRepository(private val database: Database) : IngredientRe
         if (actionCount != fields.allowedActions.size.toLong()) throw InvalidIngredientData("UNKNOWN_ACTION", "allowedActions", "Неизвестное действие")
     }
 
-    /** Добавляет разрешения внутри транзакции создания или замены. */
+    // Добавляет разрешения внутри транзакции создания или замены.
     private fun insertActions(id: Uuid, actions: List<String>) {
         for (action in actions) {
             IngredientAllowedActionsTable.insert {
@@ -104,7 +104,7 @@ class ExposedIngredientRepository(private val database: Database) : IngredientRe
         }
     }
 
-    /** Загружает снимок выбранных ингредиентов одним SQL-запросом. */
+    // Загружает снимок выбранных ингредиентов одним SQL-запросом.
     override suspend fun selection(ids: List<Uuid>) = withContext(Dispatchers.IO) {
         try {
             transaction(db = database) { load(ids) }
@@ -113,7 +113,7 @@ class ExposedIngredientRepository(private val database: Database) : IngredientRe
         }
     }
 
-    /** Собирает строки соединённых таблиц в доменные объекты. */
+    // Собирает строки соединенных таблиц в доменные объекты.
     private fun load(ids: List<Uuid>): List<CatalogIngredient> {
         if (ids.isEmpty()) return emptyList()
         return ((IngredientsTable innerJoin IngredientCategoriesTable) leftJoin IngredientAllowedActionsTable)

@@ -45,7 +45,7 @@ import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.navigation.M
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.theme.Layout
 import kotlinx.serialization.Serializable
 
-/** Корневой маршрут трёх основных разделов. */
+// Корневой маршрут трех основных разделов.
 @Serializable
 internal data object MainRoute
 
@@ -62,7 +62,7 @@ internal data class SavedRecipeRoute(
     val recipeId: String,
 )
 
-/** Собирает разделы, подробности, редактор и общий маршрут приготовления. */
+// Собирает разделы, подробности, редактор и общий маршрут приготовления.
 @Composable
 internal fun AppNavigation(
     sessions: RecipeSessionStore,
@@ -265,14 +265,14 @@ private fun EditorSaveFeedback(
     )
 }
 
-/** Возвращает к основной странице и передаёт Pager выбранный раздел. */
+// Возвращает к основной странице и передает Pager выбранный раздел.
 internal fun NavHostController.selectSection(section: MainDestination) {
     val root = getBackStackEntry<MainRoute>()
     root.savedStateHandle[MAIN_SECTION_REQUEST_KEY] = section.ordinal
     if (currentBackStackEntry != root) popBackStack<MainRoute>(inclusive = false)
 }
 
-/** Возвращает выбранный основной раздел, когда открыт корневой маршрут. */
+// Возвращает выбранный основной раздел, когда открыт корневой маршрут.
 internal fun NavHostController.currentMainSection(): MainDestination? =
     currentBackStackEntry
         ?.takeIf { it.destination.hasRoute<MainRoute>() }

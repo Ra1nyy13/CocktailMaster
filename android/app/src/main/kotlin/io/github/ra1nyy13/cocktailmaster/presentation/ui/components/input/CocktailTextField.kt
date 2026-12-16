@@ -17,21 +17,19 @@ import androidx.compose.ui.semantics.semantics
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.theme.LocalPalette
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.theme.disabledLabel
 
-/**
- * Редактирует текст и показывает постоянную подпись и ошибку формы.
- *
- * @param value Текущее значение.
- * @param onValueChange Обработчик изменения текста.
- * @param label Видимая и доступная подпись поля.
- * @param modifier Модификатор блока поля.
- * @param placeholder Подсказка для пустого поля.
- * @param errorMessage Текст ошибки, если она есть.
- * @param enabled Доступность редактирования.
- * @param singleLine Ограничивает ввод одной строкой.
- * @param interactionSource Источник состояний взаимодействия с полем.
- * @param keyboardOptions Тип клавиатуры и действие IME.
- * @param maxLines Ограничивает высоту многострочного поля.
- */
+// Редактирует текст и показывает постоянную подпись и ошибку формы.
+//
+// Параметр `value`. Текущее значение.
+// Параметр `onValueChange`. Обработчик изменения текста.
+// Параметр `label`. Видимая и доступная подпись поля.
+// Параметр `modifier`. Модификатор блока поля.
+// Параметр `placeholder`. Подсказка для пустого поля.
+// Параметр `errorMessage`. Текст ошибки, если она есть.
+// Параметр `enabled`. Доступность редактирования.
+// Параметр `singleLine`. Ограничивает ввод одной строкой.
+// Параметр `interactionSource`. Источник состояний взаимодействия с полем.
+// Параметр `keyboardOptions`. Тип клавиатуры и действие IME.
+// Параметр `maxLines`. Ограничивает высоту многострочного поля.
 @Composable
 fun CocktailTextField(
     value: String,

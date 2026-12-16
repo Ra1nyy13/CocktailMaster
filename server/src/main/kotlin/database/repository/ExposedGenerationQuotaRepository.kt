@@ -13,9 +13,9 @@ import java.sql.SQLException
 import java.time.LocalDate
 import kotlin.uuid.Uuid
 
-/** Хранит счётчики генерации в PostgreSQL. */
+// Хранит счетчики генерации в PostgreSQL.
 class ExposedGenerationQuotaRepository(private val db: Database) : GenerationQuotaRepository {
-    /** Берёт блокировки в порядке общей и персональной квот, при отказе откатывает транзакцию. */
+    // Берет блокировки в порядке общей и персональной квот, при отказе откатывает транзакцию.
     override suspend fun tryReserve(installation: Uuid, date: LocalDate, serverLimit: Int, installationLimit: Int): Boolean =
         withContext(Dispatchers.IO) {
             try {

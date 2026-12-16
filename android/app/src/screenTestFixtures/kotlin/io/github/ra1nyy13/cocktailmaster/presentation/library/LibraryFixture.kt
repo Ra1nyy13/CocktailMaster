@@ -188,7 +188,7 @@ internal class LibraryFixture {
 
     fun favoritesModel(open: Boolean = true) = FavoritesViewModel(ObserveFavoritesUseCase(local)).also { if (open) it.open() }
 
-    /** Подключает редактор к тому же локальному хранилищу и управляемому справочнику. */
+    // Подключает редактор к тому же локальному хранилищу и управляемому справочнику.
     fun editorModel(
         sessions: RecipeSessionStore = RecipeSessionStore(),
         generateId: () -> String = InternalId::generate,

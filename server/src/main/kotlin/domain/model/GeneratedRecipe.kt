@@ -2,7 +2,7 @@ package domain.model
 
 import kotlin.uuid.Uuid
 
-/** Проверенный рецепт с серверным идентификатором. */
+// Проверенный рецепт с серверным идентификатором.
 data class GeneratedRecipe(
     val id: Uuid,
     val name: String,

@@ -20,7 +20,7 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
 
-/** Разделяет бюджет и единственный повтор между запросами одной операции каталога. */
+// Разделяет бюджет и единственный повтор между запросами одной операции каталога.
 internal class CatalogRequestBudget(
     private val connectivity: ConnectivityObserver?,
     private val clock: TimeSource = TimeSource.Monotonic,
@@ -28,11 +28,11 @@ internal class CatalogRequestBudget(
     private val startedAt = clock.markNow()
     private var retried = false
 
-    /** Отлавливает только истечение собственного бюджета и сохраняет внешнюю отмену. */
+    // Отлавливает только истечение собственного бюджета и сохраняет внешнюю отмену.
     suspend fun <T> run(block: suspend CatalogRequestBudget.() -> DomainResult<T>): DomainResult<T> =
         withTimeoutOrNull(BUDGET) { block() } ?: DomainResult.Failure(DomainError.Timeout)
 
-    /** Повторяет текущую страницу или запрос записи при допустимом сетевом отказе. */
+    // Повторяет текущую страницу или запрос записи при допустимом сетевом отказе.
     suspend fun <T> request(block: suspend () -> Response<T>): Response<T> {
         val response =
             try {
@@ -98,15 +98,15 @@ private fun <T> Response<T>.withRemainingRetryAfter(
     return Response.error(body, rawResponse)
 }
 
-/** Наблюдает краткий снимок, оставляя запрос доступным при задержке системного callback. */
+// Наблюдает краткий снимок, оставляя запрос доступным при задержке системного callback.
 internal suspend fun ConnectivityObserver?.networkStatus(): ConnectivityStatus =
     withTimeoutOrNull(250) { this@networkStatus?.observeConnectivity()?.firstOrNull() } ?: ConnectivityStatus.UNKNOWN
 
-/** Распознаёт сетевой тайм-аут, включая истечение срока вызова OkHttp. */
+// Распознает сетевой тайм-аут, включая истечение срока вызова OkHttp.
 internal fun IOException.isNetworkTimeout(): Boolean =
     this is SocketTimeoutException || (this is InterruptedIOException && message == "timeout")
 
-/** Читает положительную задержку Retry-After в секундах или в формате HTTP-даты. */
+// Читает положительную задержку Retry-After в секундах или в формате HTTP-даты.
 internal fun retryAfterSeconds(
     header: String?,
     now: Instant = Instant.now(),

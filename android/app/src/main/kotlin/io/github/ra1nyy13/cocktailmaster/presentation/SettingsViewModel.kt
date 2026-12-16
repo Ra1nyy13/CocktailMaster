@@ -17,7 +17,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import javax.inject.Inject
 
-/** Снимок экрана настроек с последними подтверждёнными значениями и состоянием операций. */
+// Снимок экрана настроек с последними подтвержденными значениями и состоянием операций.
 internal data class SettingsUiState(
     val settings: AppSettings? = null,
     val loading: Boolean = true,
@@ -29,7 +29,7 @@ internal data class SettingsUiState(
     val canChange: Boolean get() = settings != null && !loading && readError == null
 }
 
-/** Применяет только настройки, подтверждённые потоком хранилища. */
+// Применяет только настройки, подтвержденные потоком хранилища.
 @HiltViewModel
 internal class SettingsViewModel
     @Inject
@@ -45,15 +45,15 @@ internal class SettingsViewModel
             observeSettings()
         }
 
-        /** Ставит переключение темы в очередь сохранения. */
+        // Ставит переключение темы в очередь сохранения.
         @MainThread
         fun toggleTheme() = enqueue(repository::toggleDarkTheme)
 
-        /** Ставит переключение динамических цветов в очередь сохранения. */
+        // Ставит переключение динамических цветов в очередь сохранения.
         @MainThread
         fun toggleDynamicColors() = enqueue(repository::toggleDynamicColors)
 
-        /** Создаёт новую подписку после ошибки чтения. */
+        // Создает новую подписку после ошибки чтения.
         @MainThread
         fun retryRead() {
             if (state.value.readError != null) observeSettings()

@@ -16,7 +16,7 @@ import io.github.ra1nyy13.cocktailmaster.domain.model.preparation.PreparationMet
 import io.github.ra1nyy13.cocktailmaster.domain.model.recipe.CocktailRecipe
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.theme.Layout
 
-/** Отображает состав, способ приготовления и исходную инструкцию рецепта. */
+// Отображает состав, способ приготовления и исходную инструкцию рецепта.
 @Composable
 internal fun RecipeSections(recipe: CocktailRecipe) {
     Column(verticalArrangement = Arrangement.spacedBy(Layout.space8)) {
@@ -43,7 +43,7 @@ internal fun RecipeSections(recipe: CocktailRecipe) {
     }
 }
 
-/** Форматирует точную, исходную текстовую или неизвестную меру. */
+// Форматирует точную, исходную текстовую или неизвестную меру.
 @Composable
 internal fun quantityLabel(quantity: IngredientQuantity): String =
     when (quantity) {

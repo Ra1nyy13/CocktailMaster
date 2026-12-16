@@ -16,13 +16,13 @@ import io.ktor.server.routing.*
 import service.IngredientService
 import kotlin.uuid.Uuid
 
-/** Разбирает канонический UUID, при ошибке формирует ответ 400. */
+// Разбирает канонический UUID, при ошибке формирует ответ 400.
 private fun parseId(value: String?): Uuid {
     if (value == null || value.length != 36) invalidRequest()
     return Uuid.parseOrNull(value) ?: invalidRequest()
 }
 
-/** Регистрирует маршруты здоровья, каталога и генерации. */
+// Регистрирует маршруты здоровья, каталога и генерации.
 fun Application.configureRouting(service: IngredientService, generation: service.GenerationService?, renderProxy: Boolean) {
     routing {
         get("/health") { call.respond(mapOf("status" to "ok")) }

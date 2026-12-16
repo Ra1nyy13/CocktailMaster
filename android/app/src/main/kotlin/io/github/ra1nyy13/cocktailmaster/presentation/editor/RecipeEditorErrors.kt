@@ -3,7 +3,7 @@ package io.github.ra1nyy13.cocktailmaster.presentation.editor
 import io.github.ra1nyy13.cocktailmaster.domain.validation.RecipeValidationError
 import io.github.ra1nyy13.cocktailmaster.domain.validation.ValidationIssue
 
-/** Ошибки полей формы и строк, привязанных к собственным UUID. */
+// Ошибки полей формы и строк, привязанных к собственным UUID.
 internal data class RecipeEditorErrors(
     val name: Boolean = false,
     val method: Boolean = false,
@@ -11,7 +11,7 @@ internal data class RecipeEditorErrors(
     val ingredients: Boolean = false,
     val rows: Map<String, IngredientErrors> = emptyMap(),
 ) {
-    /** Снимает ошибки исправленных полей и оставляет ошибки переставленных строк на их UUID. */
+    // Снимает ошибки исправленных полей и оставляет ошибки переставленных строк на их UUID.
     fun afterEdit(
         before: RecipeEditorForm,
         after: RecipeEditorForm,
@@ -32,7 +32,7 @@ internal data class RecipeEditorErrors(
     }
 
     companion object {
-        /** Преобразует индексы доменного валидатора в идентификаторы строк отправленного снимка. */
+        // Преобразует индексы доменного валидатора в идентификаторы строк отправленного снимка.
         fun from(
             issues: List<ValidationIssue>,
             rows: List<IngredientInput>,
@@ -69,7 +69,7 @@ internal data class RecipeEditorErrors(
     }
 }
 
-/** Различает ошибку продукта и ошибку меры в одной строке формы. */
+// Различает ошибку продукта и ошибку меры в одной строке формы.
 internal data class IngredientErrors(
     val product: Boolean = false,
     val quantity: Boolean = false,

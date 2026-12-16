@@ -33,7 +33,7 @@ import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.feedback.Sav
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.navigation.MainDestination
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.theme.Layout
 
-/** Создаёт модели маршрутов в области видимости их записи навигации. */
+// Создает модели маршрутов в области видимости их записи навигации.
 internal class LibraryModels(
     val catalog: @Composable (NavBackStackEntry) -> CatalogViewModel = { hiltViewModel(it) },
     val favorites: @Composable (NavBackStackEntry) -> FavoritesViewModel = { hiltViewModel(it) },
@@ -44,7 +44,7 @@ internal class LibraryModels(
     val result: @Composable (NavBackStackEntry) -> ResultViewModel = { hiltViewModel(it) },
 )
 
-/** Соединяет состояние подробностей с навигацией, подтверждением удаления и показом Snackbar. */
+// Соединяет состояние подробностей с навигацией, подтверждением удаления и показом Snackbar.
 @Composable
 internal fun RecipeDetailsDestination(
     entry: NavBackStackEntry,

@@ -4,7 +4,7 @@ import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
 
-/** Точка в локальном холсте ресурса либо в логических координатах сцены. */
+// Точка в локальном холсте ресурса либо в логических координатах сцены.
 internal data class ScenePoint(
     val x: Float,
     val y: Float,
@@ -16,7 +16,7 @@ internal data class ScenePoint(
     operator fun times(factor: Float) = ScenePoint(x * factor, y * factor)
 }
 
-/** Границы непрозрачного силуэта без прозрачных полей холста. */
+// Границы непрозрачного силуэта без прозрачных полей холста.
 internal data class SceneBounds(
     val left: Float,
     val top: Float,
@@ -28,7 +28,7 @@ internal data class SceneBounds(
     val center get() = ScenePoint((left + right) / 2f, (top + bottom) / 2f)
 }
 
-/** Исходный холст, видимые границы, опоры и контуры масок. */
+// Исходный холст, видимые границы, опоры и контуры масок.
 internal data class AssetGeometry(
     val width: Float,
     val height: Float,
@@ -36,14 +36,14 @@ internal data class AssetGeometry(
     val anchors: Map<String, ScenePoint>,
     val masks: Map<String, String> = emptyMap(),
 ) {
-    /** Возвращает именованную точку в исходном viewBox. */
+    // Возвращает именованную точку в исходном viewBox.
     fun anchor(name: String): ScenePoint = anchors.getValue(name)
 
-    /** Возвращает SVG-команды контура в исходном viewBox. */
+    // Возвращает SVG-команды контура в исходном viewBox.
     fun mask(name: String): String = masks.getValue(name)
 }
 
-/** Переводит общий viewBox в сцену вокруг выбранной опоры с единым масштабом обеих осей. */
+// Переводит общий viewBox в сцену вокруг выбранной опоры с единым масштабом обеих осей.
 internal data class SceneTransform(
     val geometry: AssetGeometry,
     val localAnchor: ScenePoint,
@@ -51,21 +51,21 @@ internal data class SceneTransform(
     val scale: Float,
     val degrees: Float = 0f,
 ) {
-    /** Переводит произвольную точку исходного ресурса в сцену. */
+    // Переводит произвольную точку исходного ресурса в сцену.
     fun place(local: ScenePoint): ScenePoint {
         val angle = degrees * PI.toFloat() / 180f
         val delta = (local - localAnchor) * scale
         return targetAnchor + ScenePoint(delta.x * cos(angle) - delta.y * sin(angle), delta.x * sin(angle) + delta.y * cos(angle))
     }
 
-    /** Возвращает точку сцены в исходный viewBox без потери масштаба и поворота. */
+    // Возвращает точку сцены в исходный viewBox без потери масштаба и поворота.
     fun unplace(scene: ScenePoint): ScenePoint {
         val angle = -degrees * PI.toFloat() / 180f
         val delta = (scene - targetAnchor) * (1f / scale)
         return localAnchor + ScenePoint(delta.x * cos(angle) - delta.y * sin(angle), delta.x * sin(angle) + delta.y * cos(angle))
     }
 
-    /** Возвращает охватывающий прямоугольник видимого силуэта после преобразования. */
+    // Возвращает охватывающий прямоугольник видимого силуэта после преобразования.
     fun visibleBounds(): SceneBounds {
         val bounds = geometry.bounds
         val corners =

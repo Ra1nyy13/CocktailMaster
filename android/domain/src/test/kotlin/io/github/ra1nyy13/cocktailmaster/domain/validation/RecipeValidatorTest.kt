@@ -21,7 +21,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
-/** Проверяет правила ручного ввода, импорта и редактирования по исходному снимку. */
+// Проверяет правила ручного ввода, импорта и редактирования по исходному снимку.
 class RecipeValidatorTest {
     private val validator = RecipeValidator()
 

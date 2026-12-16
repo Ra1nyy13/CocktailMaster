@@ -16,7 +16,7 @@ import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.dialog.Cockt
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.feedback.ContentState
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.feedback.ContentStatus
 
-/** Отображает приготовление с возвратом к источнику и подтверждением полного пропуска. */
+// Отображает приготовление с возвратом к источнику и подтверждением полного пропуска.
 @Composable
 internal fun PreparationScreen(
     state: PreparationUiState?,

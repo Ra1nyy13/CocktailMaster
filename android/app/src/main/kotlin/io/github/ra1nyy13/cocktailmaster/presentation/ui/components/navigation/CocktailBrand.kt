@@ -11,7 +11,7 @@ import androidx.compose.ui.unit.dp
 import io.github.ra1nyy13.cocktailmaster.R
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.theme.LocalDarkTheme
 
-/** Показывает фирменный знак с исходными пропорциями и палитрой текущей темы. */
+// Показывает фирменный знак с исходными пропорциями и палитрой текущей темы.
 @Composable
 internal fun CocktailBrand(modifier: Modifier = Modifier) {
     val drawable = if (LocalDarkTheme.current) R.drawable.art_brand_logo_dark else R.drawable.art_brand_logo_light

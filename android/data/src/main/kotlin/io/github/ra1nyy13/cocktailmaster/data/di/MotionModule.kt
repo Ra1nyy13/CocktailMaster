@@ -12,7 +12,7 @@ import io.github.ra1nyy13.cocktailmaster.domain.device.ShakeDetector
 @Module
 @InstallIn(SingletonComponent::class)
 internal object MotionModule {
-    /** Предоставляет платформенный источник встряхиваний. */
+    // Предоставляет платформенный источник встряхиваний.
     @Provides
     fun shakeDetector(
         @ApplicationContext context: Context,

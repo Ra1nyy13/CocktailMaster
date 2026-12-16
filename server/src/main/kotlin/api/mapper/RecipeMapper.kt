@@ -5,7 +5,7 @@ import domain.model.GeneratedRecipe
 import domain.model.IngredientStep
 import domain.model.MixingStep
 
-/** Отображает проверенный рецепт в публичный контракт API. */
+// Отображает проверенный рецепт в публичный контракт API.
 fun GeneratedRecipe.toResponse(): RecipeResponse = RecipeResponse(
     id.toString(), "GEMINI", name, instructions, method.name,
     ingredients.map {

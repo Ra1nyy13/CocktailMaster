@@ -11,11 +11,11 @@ import java.time.LocalDate
 import kotlin.test.*
 import kotlin.uuid.Uuid
 
-/** Проверяет квоты на PostgreSQL и читает их после повторного подключения. */
+// Проверяет квоты на PostgreSQL и читает их после повторного подключения.
 class ExposedGenerationQuotaRepositoryTest {
     private val date = LocalDate.of(2026, 1, 1)
 
-    /** Проверяет атомарность, конкуренцию, новую дату и сохранение после закрытия пула. */
+    // Проверяет атомарность, конкуренцию, новую дату и сохранение после закрытия пула.
     @Test fun atomicQuota() {
         val config = TestDatabaseConfig.fromEnvironment()
         config.isolatedSchema { schema ->

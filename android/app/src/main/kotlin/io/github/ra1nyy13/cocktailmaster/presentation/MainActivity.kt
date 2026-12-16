@@ -19,7 +19,7 @@ import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.feedback.Rec
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.theme.CocktailMasterTheme
 import javax.inject.Inject
 
-/** Точка входа в интерфейс CocktailMaster и основной граф приложения. */
+// Точка входа в интерфейс CocktailMaster и основной граф приложения.
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
     private val settingsViewModel by viewModels<SettingsViewModel>()
@@ -30,7 +30,7 @@ class MainActivity : ComponentActivity() {
     @Inject
     internal lateinit var editorNotices: RecipeEditorNotices
 
-    /** Применяет сохранённое оформление и размещает навигацию с учётом системных панелей. */
+    // Применяет сохраненное оформление и размещает навигацию с учетом системных панелей.
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()

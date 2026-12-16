@@ -14,11 +14,9 @@ import androidx.compose.ui.unit.dp
 import io.github.ra1nyy13.cocktailmaster.R
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.theme.LocalPalette
 
-/**
- * Показывает декоративную иллюстрацию для рецепта без фотографии.
- *
- * @param modifier Модификатор иллюстрации.
- */
+// Показывает декоративную иллюстрацию для рецепта без фотографии.
+//
+// Параметр `modifier`. Модификатор иллюстрации.
 @Composable
 fun RecipePlaceholder(modifier: Modifier = Modifier) {
     Box(modifier.fillMaxWidth().height(100.dp).background(LocalPalette.current.stage), contentAlignment = Alignment.Center) {

@@ -17,7 +17,7 @@ import io.github.ra1nyy13.cocktailmaster.domain.model.recipe.CocktailRecipe
 import io.github.ra1nyy13.cocktailmaster.domain.model.recipe.RecipeSource
 import io.github.ra1nyy13.cocktailmaster.presentation.preparation.visual.IngredientVisualRegistry
 
-/** Доступные офлайн-сценарии визуальной лаборатории. */
+// Доступные офлайн-сценарии визуальной лаборатории.
 internal enum class LabPreset(
     @field:StringRes val label: Int,
 ) {
@@ -30,7 +30,7 @@ internal enum class LabPreset(
     DEMO(R.string.lab_demo),
 }
 
-/** Выбираемый изолированный пример действия. */
+// Выбираемый изолированный пример действия.
 internal enum class LabAction(
     @field:StringRes val label: Int,
     val action: IngredientAction? = null,
@@ -43,7 +43,7 @@ internal enum class LabAction(
     SHAKE(R.string.lab_shake),
 }
 
-/** Набор образцов, покрывающий все локальные графические модели и содержимое. */
+// Набор образцов, покрывающий все локальные графические модели и содержимое.
 internal enum class LabIngredient(
     val title: String,
     val asset: String?,
@@ -64,14 +64,14 @@ internal enum class LabIngredient(
     UNKNOWN("Ягода икса", null),
     ;
 
-    /** Создаёт строку состава с отличным от каталога стабильным UUID. */
+    // Создает строку состава с отличным от каталога стабильным UUID.
     fun row(
         index: Int,
         quantity: IngredientQuantity,
     ) = RecipeIngredient(labId(index), if (asset == null) null else labId(100 + ordinal), title, quantity, IngredientOrigin.IMPORTED)
 }
 
-/** Точные, оригинальные и неизвестные меры для сравнения способов добавления. */
+// Точные, оригинальные и неизвестные меры для сравнения способов добавления.
 internal enum class LabMeasure(
     @field:StringRes val label: Int,
     val quantity: IngredientQuantity,
@@ -89,7 +89,7 @@ internal enum class LabMeasure(
     UNKNOWN(R.string.lab_measure_unknown, IngredientQuantity.Unknown),
 }
 
-/** Начальные параметры для интерфейса и воспроизводимого снимка кадра. */
+// Начальные параметры для интерфейса и воспроизводимого снимка кадра.
 internal data class LabOptions(
     val preset: LabPreset = LabPreset.SEQUENTIAL,
     val action: LabAction = LabAction.ADD,
@@ -104,7 +104,7 @@ internal val labRegistry =
         },
     )
 
-/** Строит локальный снимок, принимаемый штатным доменным построителем плана. */
+// Строит локальный снимок, принимаемый штатным доменным построителем плана.
 internal fun labRecipe(options: LabOptions): CocktailRecipe {
     val (ingredients, method, plan) =
         when (options.preset) {

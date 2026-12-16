@@ -6,10 +6,10 @@ import io.github.ra1nyy13.cocktailmaster.domain.model.catalog.CatalogIngredient
 import io.github.ra1nyy13.cocktailmaster.domain.model.ingredient.RecipeIngredient
 import java.util.Locale
 
-/** Определяет вид условного содержимого на стойке и внутри инструмента. */
+// Определяет вид условного содержимого на стойке и внутри инструмента.
 internal enum class VisualForm { LIQUID, GRANULAR, SOLID, VISCOUS, UNKNOWN }
 
-/** Графика лаборатории с исходным холстом. Для остальных продуктов используются векторы конструктора. */
+// Графика лаборатории с исходным холстом. Для остальных продуктов используются векторы конструктора.
 internal enum class WorkbenchIngredientArt(
     @field:DrawableRes val drawable: Int,
     val geometry: AssetGeometry,
@@ -32,33 +32,33 @@ internal enum class WorkbenchIngredientArt(
     NEUTRAL_JAR(R.drawable.art_prep_ingredient_unknown, PreparationAssetGeometry.ingredientUnknown),
     ;
 
-    /** Геометрическая точка переноса может отличаться от нижней опоры на стойке. */
+    // Геометрическая точка переноса может отличаться от нижней опоры на стойке.
     val transferCenter: ScenePoint get() = geometry.anchors["transfer_center"] ?: geometry.bounds.center
 }
 
-/** Связывает вектор с формой и цветом содержимого. */
+// Связывает вектор с формой и цветом содержимого.
 internal data class IngredientVisual(
     val art: WorkbenchIngredientArt,
     val form: VisualForm,
     val argb: Long,
     val preferredTool: AdditionTool? = null,
 ) {
-    /** Подменяет только подготовленную графику нарезанного лайма. */
+    // Подменяет только подготовленную графику нарезанного лайма.
     fun preparedArt(prepared: PreparedForm?): WorkbenchIngredientArt =
         if (prepared == PreparedForm.CUT && art == WorkbenchIngredientArt.LIME_HALF) WorkbenchIngredientArt.LIME_WEDGE else art
 }
 
-/** Подбирает локальную графику по ключу, стабильному UUID и названию. */
+// Подбирает локальную графику по ключу, стабильному UUID и названию.
 internal class IngredientVisualRegistry(
     private val catalogKeys: Map<String, String> = emptyMap(),
 ) {
-    /** Строит реестр из доступного снимка справочника без его сохранения в рецепте. */
+    // Строит реестр из доступного снимка справочника без его сохранения в рецепте.
     constructor(catalog: List<CatalogIngredient>) : this(catalog.visualAssetKeys())
 
-    /** Подбирает модель строки рецепта по временным метаданным и локальному словарю. */
+    // Подбирает модель строки рецепта по временным метаданным и локальному словарю.
     fun resolve(row: RecipeIngredient): IngredientVisual = resolve(catalogKeys[row.catalogId?.normalized()], row.catalogId, row.name)
 
-    /** Применяет те же правила к модели, выбранной в конструкторе. */
+    // Применяет те же правила к модели, выбранной в конструкторе.
     fun resolve(item: CatalogIngredient): IngredientVisual = resolve(item.assetKey, item.id, item.name)
 
     private fun resolve(
@@ -142,7 +142,7 @@ internal class IngredientVisualRegistry(
     }
 }
 
-/** Извлекает только ключи внешнего вида для временной сессии. */
+// Извлекает только ключи внешнего вида для временной сессии.
 internal fun List<CatalogIngredient>.visualAssetKeys(): Map<String, String> =
     mapNotNull { item -> item.assetKey?.takeIf(String::isNotBlank)?.let { item.id.normalized() to it } }.toMap()
 

@@ -12,9 +12,9 @@ import java.net.URI
 import java.time.Duration
 import kotlin.test.*
 
-/** Проверяет адаптер через HTTP-заглушку без PostgreSQL. */
+// Проверяет адаптер через HTTP-заглушку без PostgreSQL.
 class GeminiClientTest {
-    /** Подменяет внешний HTTP-сервис и проверяет успех, повреждённый ответ, отказ и тайм-аут. */
+    // Подменяет внешний HTTP-сервис и проверяет успех, поврежденный ответ, отказ и тайм-аут.
     @Test
     fun geminiTransport() = runBlocking {
         val items = catalog(2)
@@ -39,7 +39,7 @@ class GeminiClientTest {
         }
         stub.start()
         try {
-            /** Создаёт клиент с тестовым адресом и управляемым тайм-аутом. */
+            // Создает клиент с тестовым адресом и управляемым тайм-аутом.
             fun client(path: String, ms: Long = 5000) = GeminiClient("test","test",
                 URI.create("http://127.0.0.1:${stub.address.port}/$path"), Duration.ofMillis(ms))
             val result = client("ok").generate(items)

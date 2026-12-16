@@ -14,21 +14,19 @@ import io.github.ra1nyy13.cocktailmaster.domain.repository.SavedRecipeRepository
 import io.github.ra1nyy13.cocktailmaster.domain.validation.RecipeValidator
 import java.time.Clock
 
-/** Сохраняет готовый результат генерации или импорта только по явной команде пользователя. */
+// Сохраняет готовый результат генерации или импорта только по явной команде пользователя.
 class AddToFavoritesUseCase(
     private val repository: SavedRecipeRepository,
     private val clock: Clock = Clock.systemUTC(),
     private val validator: RecipeValidator = RecipeValidator(),
 ) {
-    /** Сохраняет исходный снимок из каталога или генерации либо возвращает существующую копию. */
+    // Сохраняет исходный снимок из каталога или генерации либо возвращает существующую копию.
     suspend operator fun invoke(original: ImportedRecipe): DomainResult<CreateRecipeResult> = persist(original.recipe)
 
-    /**
-     * Сохраняет отредактированный рецепт. Происхождение строк проверяется по [original].
-     *
-     * @param original Исходный снимок, полученный при загрузке или генерации рецепта.
-     * @param edits Изменения пользователя, подготовленные редактором.
-     */
+    // Сохраняет отредактированный рецепт. Происхождение строк проверяется по [original].
+    //
+    // Параметр `original`. Исходный снимок, полученный при загрузке или генерации рецепта.
+    // Параметр `edits`. Изменения пользователя, подготовленные редактором.
     suspend operator fun invoke(
         original: ImportedRecipe,
         edits: RecipeEdits,
@@ -42,17 +40,17 @@ class AddToFavoritesUseCase(
         repository.createIfAbsent(recipe.copy(savedAt = clock.millis()))
 }
 
-/** Создаёт пользовательский рецепт со стабильным идентификатором формы. */
+// Создает пользовательский рецепт со стабильным идентификатором формы.
 class CreateRecipeUseCase(
     private val repository: SavedRecipeRepository,
     private val clock: Clock = Clock.systemUTC(),
     private val generateId: () -> String = InternalId::generate,
     private val validator: RecipeValidator = RecipeValidator(),
 ) {
-    /** Выделяет идентификатор при открытии новой формы или добавлении новой строки состава. */
+    // Выделяет идентификатор при открытии новой формы или добавлении новой строки состава.
     fun newDraftId(): String = generateId()
 
-    /** Сохраняет ручной рецепт. При повторах сохранения формы используется тот же [id]. */
+    // Сохраняет ручной рецепт. При повторах сохранения формы используется тот же [id].
     suspend operator fun invoke(
         id: String,
         edits: RecipeEdits,

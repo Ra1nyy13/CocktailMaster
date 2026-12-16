@@ -6,7 +6,7 @@ import io.ktor.server.plugins.callid.*
 import io.ktor.server.plugins.calllogging.*
 import io.ktor.server.request.*
 
-/** Назначает UUID и журналирует статус и длительность HTTP-запроса. */
+// Назначает UUID и журналирует статус и длительность HTTP-запроса.
 fun Application.configureMonitoring() {
     install(CallLogging) {
         format { call ->

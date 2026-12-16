@@ -6,11 +6,9 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.uuid.Uuid
 
-/**
- * Проверяет преобразование ингредиента в DTO серверного API.
- */
+// Проверяет преобразование ингредиента в DTO серверного API.
 class IngredientMapperTest {
-    /** Сверяет вложенную категорию и порядок разрешённых действий. */
+    // Сверяет вложенную категорию и порядок разрешенных действий.
     @Test
     fun mapsCatalogIngredientToResponse(){
         val testIngredient = CatalogIngredient(

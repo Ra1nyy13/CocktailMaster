@@ -17,10 +17,7 @@ import kotlin.test.assertNull
 import kotlin.uuid.Uuid
 import support.TestDatabaseConfig
 
-/**
- * Интеграционные тесты чтения ингредиентов из PostgreSQL
- * через ExposedIngredientRepository.
- */
+// Интеграционные тесты чтения ингредиентов из PostgreSQL через ExposedIngredientRepository.
 class ExposedIngredientRepositoryTest {
 
     private val limeId = Uuid.parse(
@@ -31,7 +28,7 @@ class ExposedIngredientRepositoryTest {
         "c456647a-1398-4236-97a8-57729a3ea000"
     )
 
-    /** Запускает тест на новой схеме с исходными данными. */
+    // Запускает тест на новой схеме с исходными данными.
     private fun withRepository(test: suspend (ExposedIngredientRepository, Database) -> Unit) {
         val config = TestDatabaseConfig.fromEnvironment()
         config.isolatedSchema { schema ->
@@ -43,9 +40,7 @@ class ExposedIngredientRepositoryTest {
         }
     }
 
-    /**
-     * Проверяет получение всех начальных ингредиентов.
-     */
+    // Проверяет получение всех начальных ингредиентов.
     @Test
     fun getAllReturnsIngredients() = withRepository { repository, _ ->
         val page = repository.getPage(1, 8)
@@ -65,9 +60,7 @@ class ExposedIngredientRepositoryTest {
         )
     }
 
-    /**
-     * Проверяет получение ингредиента по существующему UUID.
-     */
+    // Проверяет получение ингредиента по существующему UUID.
     @Test
     fun getByIdReturnsExistingIngredient() = withRepository { repository, _ ->
         val ingredient = assertNotNull(
@@ -82,9 +75,7 @@ class ExposedIngredientRepositoryTest {
         )
     }
 
-    /**
-     * Проверяет отсутствие ингредиента по неизвестному UUID.
-     */
+    // Проверяет отсутствие ингредиента по неизвестному UUID.
     @Test
     fun getByIdReturnsNullForUnknownIngredient() = withRepository { repository, _ ->
         val ingredient = repository.getById(unknownId)
@@ -92,12 +83,12 @@ class ExposedIngredientRepositoryTest {
         assertNull(ingredient)
     }
 
-    /** Проверяет каскадное удаление разрешений через настоящий внешний ключ. */
+    // Проверяет каскадное удаление разрешений через настоящий внешний ключ.
     @Test
     fun removesAllowedActions() = withRepository { repository, db ->
         val id = Uuid.random()
         repository.create(id, IngredientFields("Тест", "FRUIT", null, listOf("ADD", "SLICE")))
-        /** Подсчитывает связи создаваемого ингредиента в PostgreSQL. */
+        // Подсчитывает связи создаваемого ингредиента в PostgreSQL.
         fun actions() = transaction(db) {
             IngredientAllowedActionsTable.selectAll().where { IngredientAllowedActionsTable.ingredientId eq id }.count()
         }

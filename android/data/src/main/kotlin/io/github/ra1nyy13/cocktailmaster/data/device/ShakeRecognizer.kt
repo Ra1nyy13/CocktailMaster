@@ -8,13 +8,13 @@ private const val TRIGGER_G = 1.8f
 private const val REARM_G = 1.2f
 private const val COOLDOWN_NANOS = 250_000_000L
 
-/** Распознаёт один импульс после возврата к нижнему порогу и учитывает интервал между событиями. */
+// Распознает один импульс после возврата к нижнему порогу и учитывает интервал между событиями.
 internal class ShakeRecognizer {
     private var armed = false
     private var lastSample = -1L
     private var lastShake: Long? = null
 
-    /** Принимает отсчёт в м/с² с монотонной меткой времени датчика в наносекундах. */
+    // Принимает отсчет в м/с² с монотонной меткой времени датчика в наносекундах.
     fun accept(
         x: Float,
         y: Float,
