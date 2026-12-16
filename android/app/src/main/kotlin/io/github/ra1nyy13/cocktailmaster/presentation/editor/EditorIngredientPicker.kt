@@ -1,5 +1,10 @@
 package io.github.ra1nyy13.cocktailmaster.presentation.editor
 
+import io.github.ra1nyy13.cocktailmaster.domain.device.ConnectivityStatus
+import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.feedback.NetworkErrorContent
+import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.feedback.OfflineNotice
+import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.feedback.ServerWait
+import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.feedback.message
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -23,7 +28,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.window.Dialog
 import io.github.ra1nyy13.cocktailmaster.R
-import io.github.ra1nyy13.cocktailmaster.domain.error.DomainError
 import io.github.ra1nyy13.cocktailmaster.domain.model.catalog.CatalogIngredient
 import io.github.ra1nyy13.cocktailmaster.presentation.recipe.LoadState
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.button.CocktailButton
@@ -43,6 +47,10 @@ internal fun EditorIngredientPicker(
     loadCatalog: () -> Unit,
     select: (String, String?) -> Unit,
     close: () -> Unit,
+    cancelCatalog: () -> Unit = {},
+    cancelled: Boolean = false,
+    wait: ServerWait = ServerWait.Initial,
+    connectivity: ConnectivityStatus = ConnectivityStatus.UNKNOWN,
 ) {
     var fromCatalog by rememberSaveable { mutableStateOf(false) }
     var name by rememberSaveable { mutableStateOf(previous?.name.orEmpty()) }
@@ -66,7 +74,7 @@ internal fun EditorIngredientPicker(
                 }
                 item("tabs") {
                     Row(horizontalArrangement = Arrangement.spacedBy(Layout.space8)) {
-                        CocktailFilterChip(stringResource(R.string.editor_manual), !fromCatalog, { fromCatalog = false })
+                        CocktailFilterChip(stringResource(R.string.editor_manual), !fromCatalog, { fromCatalog = false; cancelCatalog() })
                         CocktailFilterChip(
                             stringResource(R.string.editor_dictionary),
                             fromCatalog,
@@ -78,22 +86,28 @@ internal fun EditorIngredientPicker(
                     }
                 }
                 if (fromCatalog) {
+                    item("connection") { OfflineNotice(connectivity) }
                     item("search") { CocktailSearchField(query, { query = it }, { keyboard?.hide() }, Modifier.fillMaxWidth()) }
                     when (catalog) {
                         LoadState.Loading ->
-                            item(
-                                "loading",
-                            ) { ContentState(ContentStatus.Loading, stringResource(R.string.catalog_loading)) }
+                            item("loading") {
+                                ContentState(
+                                    if (cancelled) ContentStatus.Empty else ContentStatus.Loading,
+                                    stringResource(if (cancelled) R.string.network_cancelled else wait.message(R.string.catalog_loading)),
+                                    actionLabel = stringResource(if (cancelled) R.string.retry else R.string.network_cancel),
+                                    onAction = if (cancelled) loadCatalog else cancelCatalog,
+                                )
+                            }
                         LoadState.Empty ->
                             item("empty") { ContentState(ContentStatus.Empty, stringResource(R.string.ingredient_catalog_empty)) }
                         is LoadState.Error ->
                             item("error") {
-                                val offline = catalog.cause == DomainError.NetworkUnavailable
-                                ContentState(
-                                    if (offline) ContentStatus.Offline else ContentStatus.Error,
-                                    stringResource(if (offline) R.string.editor_dictionary_offline else R.string.catalog_load_error),
-                                    actionLabel = stringResource(R.string.retry),
-                                    onAction = loadCatalog,
+                                NetworkErrorContent(
+                                    catalog.cause,
+                                    R.string.catalog_load_error,
+                                    loadCatalog,
+                                    invalidResponse = R.string.catalog_invalid_response,
+                                    window = catalog.retry,
                                 )
                             }
                         is LoadState.Content -> {

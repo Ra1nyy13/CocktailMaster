@@ -6,6 +6,7 @@ import io.github.ra1nyy13.cocktailmaster.domain.error.DomainResult
 import io.github.ra1nyy13.cocktailmaster.domain.model.catalog.CatalogIngredient
 import io.github.ra1nyy13.cocktailmaster.domain.model.recipe.CocktailRecipe
 import io.github.ra1nyy13.cocktailmaster.domain.validation.InputValidationError
+import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.feedback.ServerWait
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -48,6 +49,33 @@ internal class ConstructorViewModelTest {
         model.viewModelScope.cancel()
         Dispatchers.resetMain()
     }
+
+    @Test
+    fun catalogWaitPhasesAndCancellationPreserveSelectionAndQuery() =
+        runTest(dispatcher) {
+            openCatalog()
+            val lime = ingredientList[1]
+            model.toggleIngredient(lime)
+            model.search("лайм")
+            val gate = CompletableDeferred<Unit>()
+            fixture.load = { gate.await().let { DomainResult.Success(emptyList()) } }
+            model.reloadCatalog()
+            runCurrent()
+            assertEquals(ServerWait.Initial, state.catalogWait)
+            advanceTimeBy(5_000)
+            runCurrent()
+            assertEquals(ServerWait.Waiting, state.catalogWait)
+            advanceTimeBy(25_000)
+            runCurrent()
+            assertEquals(ServerWait.Prolonged, state.catalogWait)
+            model.cancelCatalog()
+            gate.complete(Unit)
+            runCurrent()
+            assertEquals(IngredientCatalogState.Cancelled, state.catalog)
+            assertEquals(listOf(lime), state.selected)
+            assertEquals("лайм", state.query)
+            assertEquals(ingredientList, state.loadedIngredients)
+        }
 
     @Test
     fun loadsOnlyOnFirstPickerEntryAndReusesCatalog() =

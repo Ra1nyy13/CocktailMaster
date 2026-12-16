@@ -1,5 +1,6 @@
 package io.github.ra1nyy13.cocktailmaster.presentation.recipe
 
+import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.feedback.RetryWindow
 import io.github.ra1nyy13.cocktailmaster.domain.error.DomainError
 
 internal sealed interface LoadState<out T> {
@@ -13,5 +14,6 @@ internal sealed interface LoadState<out T> {
 
     data class Error(
         val cause: DomainError,
+        val retry: RetryWindow? = RetryWindow.from(cause),
     ) : LoadState<Nothing>
 }

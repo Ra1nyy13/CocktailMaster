@@ -3,11 +3,15 @@ package io.github.ra1nyy13.cocktailmaster.presentation.constructor
 import io.github.ra1nyy13.cocktailmaster.domain.error.DomainError
 import io.github.ra1nyy13.cocktailmaster.domain.model.catalog.CatalogIngredient
 import io.github.ra1nyy13.cocktailmaster.domain.model.identity.InternalId
+import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.feedback.RetryWindow
+import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.feedback.ServerWait
 
 internal sealed interface IngredientCatalogState {
     data object NotLoaded : IngredientCatalogState
 
     data object Loading : IngredientCatalogState
+
+    data object Cancelled : IngredientCatalogState
 
     data class Content(
         val ingredients: List<CatalogIngredient>,
@@ -17,6 +21,7 @@ internal sealed interface IngredientCatalogState {
 
     data class Error(
         val cause: DomainError,
+        val retry: RetryWindow? = RetryWindow.from(cause),
     ) : IngredientCatalogState
 }
 
@@ -43,8 +48,11 @@ internal data class ConstructorUiState(
     val generation: GenerationState = GenerationState.Idle,
     val sessionExpired: Boolean = false,
     val unavailableIngredientIds: Set<String> = emptySet(),
+    val catalogWait: ServerWait = ServerWait.Initial,
+    val generationWait: ServerWait = ServerWait.Initial,
+    val loadedIngredients: List<CatalogIngredient> = emptyList(),
 ) {
-    private val catalogItems get() = (catalog as? IngredientCatalogState.Content)?.ingredients.orEmpty()
+    val catalogItems get() = (catalog as? IngredientCatalogState.Content)?.ingredients ?: loadedIngredients
     val categories get() = catalogItems.map { it.category }.distinctBy { it.code }
     val filteredIngredients
         get() =

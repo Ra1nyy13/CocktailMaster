@@ -140,6 +140,7 @@ internal fun AppNavigation(
                                         openPicker()
                                     },
                                 ),
+                                connectivity = model.connectivityStatus.collectAsStateWithLifecycle().value,
                             )
                         }
                     }
@@ -147,6 +148,14 @@ internal fun AppNavigation(
                         val model = modelForEntry.value(remember(entry) { navController.getBackStackEntry<ConstructorGraph>() })
                         val state by model.uiState.collectAsStateWithLifecycle()
                         LaunchedEffect(model) { model.openPicker() }
+                        val close = {
+                            if (navController.currentBackStackEntry == entry) {
+                                model.cancelCatalog()
+                                navController.popBackStack()
+                            }
+                            Unit
+                        }
+                        BackHandler { close() }
                         IngredientPickerScreen(
                             state,
                             PickerCallbacks(
@@ -154,8 +163,10 @@ internal fun AppNavigation(
                                 filter = model::selectCategory,
                                 toggle = model::toggleIngredient,
                                 reload = model::reloadCatalog,
-                                close = { if (navController.currentBackStackEntry == entry) navController.popBackStack() },
+                                cancel = model::cancelCatalog,
+                                close = close,
                             ),
+                            connectivity = model.connectivityStatus.collectAsStateWithLifecycle().value,
                         )
                     }
                 }

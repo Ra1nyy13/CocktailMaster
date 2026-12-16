@@ -85,9 +85,17 @@ internal fun RecipeEditorDestination(
             loadCatalog = model::loadCatalog,
             select = { name, catalogId ->
                 model.chooseIngredient(rowId.ifEmpty { null }, name, catalogId)
+                model.cancelCatalog()
                 pickerRow = null
             },
-            close = { pickerRow = null },
+            close = {
+                model.cancelCatalog()
+                pickerRow = null
+            },
+            cancelCatalog = model::cancelCatalog,
+            cancelled = state.catalogCancelled,
+            wait = state.catalogWait,
+            connectivity = model.connectivityStatus.collectAsStateWithLifecycle().value,
         )
     }
     exitRequest?.let { target ->
