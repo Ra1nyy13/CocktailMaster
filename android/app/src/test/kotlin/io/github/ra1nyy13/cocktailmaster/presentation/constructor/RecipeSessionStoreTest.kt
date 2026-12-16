@@ -26,4 +26,22 @@ internal class RecipeSessionStoreTest {
             store.finish(id.uppercase())
             assertNull(store.find(id))
         }
+
+    @Test
+    fun keepsOnlySnapshotOfCatalogKeysAcrossSavedRevision() =
+        runTest {
+            val fixture = ConstructorFixture()
+            val store = fixture.sessions
+            val ids = ingredientList.take(2).map { it.id }
+            val original = assertIs<DomainResult.Success<ImportedRecipe>>(fixture.generationUseCase(ids)).data
+            val keys = mutableMapOf(ids.first() to "rum")
+            val id = store.save(original, keys)
+            keys[ids.first()] = "gin"
+            store.useSaved(original.recipe.copy(name = "Отредактированный рецепт", savedAt = 42))
+            assertEquals(mapOf(ids.first() to "rum"), store.visualKeys(id.uppercase()))
+            assertSame(original, store.find(id))
+            assertEquals("Отредактированный рецепт", store.current(id)?.name)
+            store.finish(id)
+            assertEquals(emptyMap(), store.visualKeys(id))
+        }
 }

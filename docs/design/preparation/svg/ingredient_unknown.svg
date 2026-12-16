@@ -1,0 +1,28 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" width="182" height="206" viewBox="0 0 182 206" fill="none">
+  <g transform="translate(-1050 -360)">
+    <g id="ingredient_unknown">
+      <g id="Ingredient / Neutral jar">
+        <g id="Smoked glass">
+          <path id="Vector_108" d="M1095 416H1186L1188 434C1190 443 1200 451 1200 463L1199 530C1199 547 1178 555 1142 556C1109 555 1082 550 1082 533L1081 463C1081 451 1091 445 1093 434L1095 416Z" fill="#9B9A8D" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round" stroke="#24211D" />
+          <path id="Vector_109" d="M1087 466C1097 458 1112 457 1141 458C1169 458 1186 460 1195 468V525C1193 538 1172 545 1142 545C1113 545 1091 539 1086 531L1087 466Z" fill="#848477" />
+          <path id="Vector_110" d="M1089 463C1092 454 1098 447 1107 443L1110 426L1120 425L1117 447C1104 452 1106 467 1104 484L1103 537L1092 533L1089 463Z" fill="#C9C6B3" />
+          <path id="Vector_111" d="M1164 424L1178 427L1181 444C1195 454 1195 462 1195 478L1194 528L1180 538C1183 513 1175 495 1179 479C1183 465 1172 457 1168 451L1164 424Z" fill="#676960" />
+          <path id="Vector_112" d="M1087 529C1100 541 1131 545 1155 543C1178 541 1192 536 1196 529L1195 537C1182 553 1112 557 1088 538L1087 529Z" fill="#A8A492" />
+        </g>
+        <g id="Blank band">
+          <path id="Vector_113" d="M1097 480C1118 484 1166 484 1185 480V517C1163 522 1116 522 1097 517V480Z" fill="#D5CCB8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" stroke="#56564C" />
+          <path id="Vector_114" d="M1099 507C1120 512 1165 512 1183 507V517C1162 522 1115 522 1099 517V507Z" fill="#B6AB96" />
+        </g>
+        <g id="Cap and reflection">
+          <path id="Vector_115" d="M1091 401C1091 391 1114 386 1141 386C1169 386 1191 392 1191 402L1190 423C1188 432 1168 437 1142 437C1116 437 1092 431 1092 423L1091 401Z" fill="#625951" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" stroke="#24211D" />
+          <path id="Vector_116" d="M1095 401C1102 392 1123 390 1141 390C1159 390 1180 393 1187 402C1177 410 1161 412 1141 412C1121 412 1101 409 1095 401Z" fill="#A49784" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke="#24211D" />
+          <path id="Vector_117" d="M1097 410L1115 415V429L1098 425L1097 410Z" fill="#A1907B" />
+          <path id="Vector_118" d="M1127 416L1144 417L1143 432L1126 431L1127 416Z" fill="#817263" />
+          <path id="Vector_119" d="M1106 399C1120 394 1141 393 1157 395C1148 399 1122 402 1106 399Z" fill="#C8B99D" />
+          <path id="Vector_120" d="M1095 465C1099 455 1103 454 1107 452C1106 461 1101 463 1101 473L1095 474V465Z" fill="#E3DCC7" />
+        </g>
+      </g>
+    </g>
+  </g>
+</svg>

@@ -1,0 +1,25 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="200" viewBox="0 0 480 200" fill="none">
+  <g transform="translate(-36 -636)">
+    <g id="bar_counter_light">
+      <g id="Bar counter / Light">
+        <g id="Front apron">
+          <path id="Vector_121" d="M60 705C80 698 472 698 492 705C496 708 510 780 512 788L511 816C511 824 502 827 494 827H58C50 827 41 824 41 816L40 789C45 765 53 714 60 705Z" fill="#A67F61" stroke-width="3.1" stroke-linecap="round" stroke-linejoin="round" stroke="#24211D" />
+          <path id="Vector_122" d="M44 799C91 809 242 804 316 805C381 806 475 809 510 800L509 815C465 824 388 820 321 821H57C50 821 44 818 44 814V799Z" fill="#9A7459" />
+        </g>
+        <g id="Work surface">
+          <path id="Vector_123" d="M60 705C80 698 472 698 492 705C496 708 510 779 512 788C512 797 501 799 492 799H60C50 799 40 796 40 788C45 764 53 714 60 705Z" fill="#C9AC90" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round" stroke="#24211D" />
+          <path id="Vector_124" d="M58 714C99 712 159 711 200 714C234 716 275 713 307 712C292 716 244 723 207 723C154 723 104 719 58 727V714Z" fill="#CEB398" />
+          <path id="Vector_125" d="M343 746C402 739 451 743 500 740L505 762C474 755 454 751 408 754C378 756 355 752 343 746Z" fill="#BF9E82" />
+          <path id="Vector_126" d="M50 779C81 790 134 786 207 787C254 788 289 794 326 796H61C52 795 46 792 45 788L50 779Z" fill="#BF9E82" />
+        </g>
+        <g id="Sparse wood grain">
+          <path id="Vector_127" d="M75 734C132 732 189 738 231 733M283 727C323 724 368 724 415 725M206 761C262 755 315 755 364 760M337 778C394 783 441 777 490 778" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" stroke="#B79A80" />
+        </g>
+        <g id="Rolled front edge">
+          <path id="Vector_128" d="M49 790C66 799 124 795 161 795H407C454 795 491 799 503 791" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" stroke="#E0C6A7" />
+        </g>
+      </g>
+    </g>
+  </g>
+</svg>

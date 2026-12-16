@@ -171,7 +171,6 @@
     <string name="editor_discard_title">Выйти без сохранения?</string>
     <string name="editor_discard_body">Правки в форме будут потеряны.</string>
     <string name="editor_discard_confirm">Не сохранять</string>
-    <string name="shake_start">Начать встряхивание</string>
     <string name="shake_title">Встряхиваем коктейль</string>
     <string name="shake_sensor_hint">Встряхните телефон или используйте кнопку.</string>
     <string name="shake_sensor_unavailable">Датчик движения недоступен. Используйте экранную кнопку.</string>
@@ -181,4 +180,23 @@
     <string name="shake_skip">Пропустить встряхивание</string>
     <string name="shake_complete">Готово</string>
     <string name="shake_progress">%1$d из %2$d</string>
+    <string name="preparation_title">Приготовление</string>
+    <string name="preparation_step">Шаг %1$d из %2$d</string>
+    <string name="preparation_add">Добавляем %1$s</string>
+    <string name="preparation_squeeze">Выжимаем %1$s</string>
+    <string name="preparation_muddle">Разминаем %1$s</string>
+    <string name="preparation_slice">Нарезаем %1$s</string>
+    <string name="preparation_stir">Размешиваем</string>
+    <string name="preparation_skip">Пропустить приготовление</string>
+    <string name="preparation_skip_title">Перейти к результату?</string>
+    <string name="preparation_skip_message">Приготовление будет остановлено. Его можно повторить с начала.</string>
+    <string name="preparation_skip_confirm">К результату</string>
+    <string name="preparation_skip_cancel">Продолжить приготовление</string>
+    <string name="preparation_invalid">Не удалось построить шаги приготовления.</string>
+    <string name="result_title">Коктейль готов</string>
+    <string name="result_save">Сохранить рецепт</string>
+    <string name="result_retry_save">Повторить сохранение</string>
+    <string name="result_repeat">Повторить приготовление</string>
+    <string name="result_details">Подробнее</string>
+    <string name="recipe_generated_source">Рецепт Gemini</string>
 </resources>

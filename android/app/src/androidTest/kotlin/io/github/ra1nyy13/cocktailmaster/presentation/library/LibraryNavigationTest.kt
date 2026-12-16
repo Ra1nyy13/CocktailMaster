@@ -18,12 +18,14 @@ import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isNotEnabled
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -57,12 +59,15 @@ import io.github.ra1nyy13.cocktailmaster.domain.model.preparation.PreparationMet
 import io.github.ra1nyy13.cocktailmaster.domain.model.preparation.PreparationPlan
 import io.github.ra1nyy13.cocktailmaster.domain.model.preparation.PreparationStep
 import io.github.ra1nyy13.cocktailmaster.domain.model.recipe.CocktailRecipe
+import io.github.ra1nyy13.cocktailmaster.domain.model.recipe.ImportedRecipe
 import io.github.ra1nyy13.cocktailmaster.domain.model.recipe.RecipeSource
 import io.github.ra1nyy13.cocktailmaster.domain.model.settings.AppSettings
 import io.github.ra1nyy13.cocktailmaster.presentation.SettingsUiState
 import io.github.ra1nyy13.cocktailmaster.presentation.catalog.CATALOG_LIST_TAG
 import io.github.ra1nyy13.cocktailmaster.presentation.constructor.ConstructorFixture
+import io.github.ra1nyy13.cocktailmaster.presentation.constructor.ElapsedClock
 import io.github.ra1nyy13.cocktailmaster.presentation.constructor.fixtureId
+import io.github.ra1nyy13.cocktailmaster.presentation.constructor.ingredientList
 import io.github.ra1nyy13.cocktailmaster.presentation.editor.EDITOR_FORM_TAG
 import io.github.ra1nyy13.cocktailmaster.presentation.editor.RecipeEditorViewModel
 import io.github.ra1nyy13.cocktailmaster.presentation.favorites.FAVORITES_LIST_TAG
@@ -70,11 +75,16 @@ import io.github.ra1nyy13.cocktailmaster.presentation.navigation.AppNavigation
 import io.github.ra1nyy13.cocktailmaster.presentation.navigation.AppearanceActions
 import io.github.ra1nyy13.cocktailmaster.presentation.navigation.CatalogRoute
 import io.github.ra1nyy13.cocktailmaster.presentation.navigation.CreateRecipeRoute
+import io.github.ra1nyy13.cocktailmaster.presentation.navigation.EditGeneratedRoute
+import io.github.ra1nyy13.cocktailmaster.presentation.navigation.EditPreparedSavedRoute
 import io.github.ra1nyy13.cocktailmaster.presentation.navigation.EditRecipeRoute
 import io.github.ra1nyy13.cocktailmaster.presentation.navigation.ExternalRecipeRoute
 import io.github.ra1nyy13.cocktailmaster.presentation.navigation.FavoritesRoute
 import io.github.ra1nyy13.cocktailmaster.presentation.navigation.LibraryModels
+import io.github.ra1nyy13.cocktailmaster.presentation.navigation.PreparationGraph
 import io.github.ra1nyy13.cocktailmaster.presentation.navigation.PreparationRoute
+import io.github.ra1nyy13.cocktailmaster.presentation.navigation.PreparedDetailsRoute
+import io.github.ra1nyy13.cocktailmaster.presentation.navigation.ResultRoute
 import io.github.ra1nyy13.cocktailmaster.presentation.navigation.SavedRecipeRoute
 import io.github.ra1nyy13.cocktailmaster.presentation.recipe.LoadState
 import io.github.ra1nyy13.cocktailmaster.presentation.recipe.RECIPE_DETAILS_TAG
@@ -84,6 +94,7 @@ import io.github.ra1nyy13.cocktailmaster.presentation.ui.theme.CocktailMasterThe
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -96,6 +107,8 @@ import java.io.File
 import java.math.BigDecimal
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicLong
 
 @RunWith(AndroidJUnit4::class)
 internal class LibraryNavigationTest {
@@ -185,7 +198,7 @@ internal class LibraryNavigationTest {
     fun createdSnackbarShowsOnceAndPreparationReturnsToTheOriginal() {
         val gate = CompletableDeferred<Unit>()
         fixture.beforeWrite = { gate.await() }
-        start()
+        start(preparationClock = ElapsedClock { 0 })
         section("Каталог")
         openExternal()
         capture("external-recipe-portrait")
@@ -295,7 +308,7 @@ internal class LibraryNavigationTest {
         fixture.rows.value = listOf(saved)
         fixture.observe = { flowOf(DomainResult.Failure(DomainError.Storage)) }
         fixture.readExternal = { DomainResult.Failure(DomainError.NetworkUnavailable) }
-        start(dark = false)
+        start(dark = false, preparationClock = ElapsedClock { 0 })
         section("Избранное")
         gridItem(FAVORITES_LIST_TAG, "Не удалось прочитать локальные данные.").assertIsDisplayed()
         compose.runOnIdle { fixture.observe = { fixture.rows.map { DomainResult.Success(it) } } }
@@ -313,7 +326,10 @@ internal class LibraryNavigationTest {
         compose.onNodeWithText("Приготовить").performClick()
         route<PreparationRoute>()
         compose.onNodeWithText(saved.name).assertIsDisplayed()
-        compose.runOnIdle { assertNull(constructor.sessions.find(saved.id)) }
+        compose.runOnIdle {
+            assertNull(constructor.sessions.find(saved.id))
+            assertEquals(listOf(saved.id, saved.id), fixture.localReads)
+        }
         back()
         route<SavedRecipeRoute>()
         compose.onNodeWithText("Редактировать").performScrollTo().assertIsEnabled()
@@ -329,7 +345,7 @@ internal class LibraryNavigationTest {
         compose.runOnIdle {
             assertEquals(1, fixture.deletes)
             assertEquals(2, fixture.subscriptions)
-            assertEquals(listOf(saved.id, saved.id), fixture.localReads)
+            assertEquals(listOf(saved.id, saved.id, saved.id), fixture.localReads)
             assertTrue(fixture.externalReads.isEmpty())
         }
     }
@@ -701,11 +717,46 @@ internal class LibraryNavigationTest {
     }
 
     @Test
+    fun mainPlaybackWaitsByDefaultAndPlanSelectionReturnsFromAutoToManual() {
+        val time = AtomicLong()
+        val clockReads = AtomicInteger()
+        start(
+            preparationClock =
+                ElapsedClock {
+                    clockReads.incrementAndGet()
+                    time.get()
+                },
+        )
+        openSavedPreparation()
+        compose.onNodeWithTag("workbench").assertIsDisplayed()
+        compose.onNodeWithText("Пошагово").performScrollTo().assertIsSelected()
+        compose.waitUntil(5_000) { clockReads.get() > 0 }
+
+        time.set(4_000)
+        compose.waitUntil(5_000) {
+            compose.onAllNodes(hasText("Пауза") and isNotEnabled()).fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithText("Шаг 1 из 3").performScrollTo().assertIsDisplayed()
+        capture("main-preparation-manual")
+        compose.onNodeWithText("Автоматически").performScrollTo().performClick()
+        compose.waitUntil(5_000) { compose.onAllNodes(hasText("Шаг 2 из 3")).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("Автоматически").performScrollTo().assertIsSelected()
+        compose.onNodeWithText("Полный план").performScrollTo().performClick()
+        compose.onNodeWithTag("preparation-plan").assertIsDisplayed()
+        capture("main-preparation-plan")
+        compose.onNodeWithTag("preparation-step-0").performScrollTo().performClick()
+        compose.onNodeWithText("Пошагово").performScrollTo().assertIsSelected()
+        compose.onNodeWithText("Шаг 1 из 3").performScrollTo().assertIsDisplayed()
+        back()
+        route<SavedRecipeRoute>()
+    }
+
+    @Test
     fun sensorFollowsResumedShakeStageAndKeepsProgressAcrossRotation() {
         start()
-        openSavedPreparation()
         compose.runOnIdle { assertEquals(0, fixture.shakes.registrations) }
-        compose.onNodeWithText("Начать встряхивание").performClick()
+        openSavedPreparation()
+        awaitShake()
         compose.waitUntil(5_000) { fixture.shakes.activeListeners == 1 }
         capture("shake-ready-dark")
         compose.runOnIdle { repeat(2) { fixture.shakes.emit() } }
@@ -723,8 +774,7 @@ internal class LibraryNavigationTest {
         compose.waitUntil(5_000) { fixture.shakes.registrations >= 3 && fixture.shakes.activeListeners == 1 }
         capture("shake-partial-landscape")
         compose.runOnIdle { repeat(4) { fixture.shakes.emit(5f) } }
-        compose.onNodeWithText("Готово").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("Встряхнуть на экране").performScrollTo().assertIsNotEnabled()
+        finishManualMixing()
         compose.waitUntil(5_000) { fixture.shakes.activeListeners == 0 }
         compose.runOnIdle { assertEquals(1, fixture.shakes.peakListeners) }
         capture("shake-complete-landscape")
@@ -737,7 +787,7 @@ internal class LibraryNavigationTest {
         fixture.shakes.failure = ShakeObservationFailure.SensorUnavailable
         start(dark = false)
         openSavedPreparation()
-        compose.onNodeWithText("Начать встряхивание").performClick()
+        awaitShake()
         compose.onNodeWithText("Датчик движения недоступен. Используйте экранную кнопку.").performScrollTo().assertIsDisplayed()
         capture("shake-unavailable-light")
 
@@ -745,10 +795,7 @@ internal class LibraryNavigationTest {
         compose.onNodeWithText("Встряхиваем…").performScrollTo().assertIsNotEnabled()
         capture("shake-screen-light")
         activity.recreate()
-        route<PreparationRoute>()
-        compose.waitUntil(7_000) { compose.onAllNodes(hasText("6 из 6")).fetchSemanticsNodes().isNotEmpty() }
-        compose.onNodeWithText("Готово").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("Встряхнуть на экране").performScrollTo().assertIsNotEnabled()
+        finishManualMixing()
         compose.runOnIdle { assertEquals(1, fixture.shakes.registrations) }
         capture("shake-complete-light")
     }
@@ -758,27 +805,206 @@ internal class LibraryNavigationTest {
         start()
         openSavedPreparation()
         compose.runOnIdle { maxHeight = 340.dp }
-        compose.onNodeWithText("Начать встряхивание").performScrollTo().performClick()
+        awaitShake()
         compose.waitUntil(5_000) { fixture.shakes.activeListeners == 1 }
+        compose.onNodeWithText("Пропустить приготовление").assertIsDisplayed().performClick()
+        compose.onNodeWithText("Перейти к результату?").assertIsDisplayed()
+        compose.waitUntil(5_000) { fixture.shakes.activeListeners == 0 }
+        fixture.shakes.emit()
+        compose.onNodeWithText("Продолжить приготовление").performClick()
+        compose.waitUntil(5_000) { fixture.shakes.activeListeners == 1 }
+        compose.onNodeWithText("0 из 6").performScrollTo().assertIsDisplayed()
         compose
             .onNodeWithText("Пропустить встряхивание")
             .performScrollTo()
             .assertIsDisplayed()
             .performClick()
-        route<PreparationRoute>()
-        compose.onNodeWithText("Готово").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("Пропустить встряхивание").performScrollTo().assertIsNotEnabled()
+        finishManualMixing()
         compose.waitUntil(5_000) { fixture.shakes.activeListeners == 0 }
         capture("shake-compact")
         compose.onNodeWithText("Назад").performClick()
         route<SavedRecipeRoute>()
 
         compose.onNodeWithText("Приготовить").performClick()
-        compose.onNodeWithText("Начать встряхивание").performScrollTo().performClick()
+        awaitShake()
         compose.waitUntil(5_000) { fixture.shakes.activeListeners == 1 }
         back()
         route<SavedRecipeRoute>()
         compose.waitUntil(5_000) { fixture.shakes.activeListeners == 0 }
+    }
+
+    @Test
+    fun externalResultRetriesSaveAndRepeatsCachedOriginal() {
+        start(dark = false, preparationClock = ElapsedClock { 0 })
+        section("Каталог")
+        openExternal()
+        compose.onNodeWithText("Приготовить").performClick()
+        route<PreparationRoute>()
+        compose.onNodeWithText("1 oz").performScrollTo().assertIsDisplayed()
+        capture("preparation-add-light")
+        compose.onNodeWithText("Пропустить приготовление").performClick()
+        compose.onNodeWithText("Перейти к результату?").assertIsDisplayed()
+        capture("preparation-confirm-light")
+        compose.onNodeWithText("Продолжить приготовление").performClick()
+        route<PreparationRoute>()
+        skipPreparation()
+        compose.onNode(hasText("Каталог") and hasClickAction()).assertIsSelected()
+        compose.onNodeWithText("Подробнее").assertIsDisplayed()
+        capture("preparation-result-light")
+        compose.runOnIdle { fixture.writeError = DomainError.Storage }
+        compose.onNodeWithText("Сохранить рецепт").performScrollTo().performClick()
+        compose.onNodeWithText("Не удалось сохранить рецепт.").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Данные сохранены").assertDoesNotExist()
+        capture("preparation-result-error")
+        compose.runOnIdle { fixture.writeError = null }
+        compose.onNodeWithText("Повторить сохранение").performScrollTo().performClick()
+        compose.onNodeWithText("Сохранено").performScrollTo().assertIsNotEnabled()
+        assertEditorNotice()
+        compose.runOnIdle {
+            fixture.rows.value =
+                listOf(
+                    fixture.rows.value
+                        .single()
+                        .copy(name = "Локальные правки"),
+                )
+        }
+        compose.onNodeWithText("Подробнее").performScrollTo().performClick()
+        route<PreparedDetailsRoute>()
+        compose.onNodeWithText(fixture.original.name).performScrollTo().assertIsDisplayed()
+        back()
+        route<ResultRoute>()
+        compose.onNodeWithText("Повторить приготовление").performScrollTo().performClick()
+        route<PreparationRoute>()
+        compose.onNodeWithText(fixture.original.name).assertIsDisplayed()
+        compose.runOnIdle { assertEquals(listOf(EXTERNAL_ID), fixture.externalReads) }
+        back()
+        route<ExternalRecipeRoute>()
+        compose.runOnIdle { assertNull(constructor.sessions.find(fixture.original.id)) }
+    }
+
+    @Test
+    fun resultSaveWaitsForVisibleFrameAndDoesNotReplayOnNextRoute() {
+        val gate = CompletableDeferred<Unit>()
+        fixture.beforeWrite = { gate.await() }
+        start(preparationClock = ElapsedClock { 0 })
+        section("Каталог")
+        openExternal()
+        compose.onNodeWithText("Приготовить").performClick()
+        skipPreparation()
+        compose.onNodeWithText("Сохранить рецепт").performScrollTo().performClick()
+        activity.moveToState(Lifecycle.State.CREATED)
+        gate.complete(Unit)
+        compose.waitUntil(5_000) { fixture.editorNotices.pending.value == 1 }
+        activity.moveToState(Lifecycle.State.RESUMED)
+        assertEditorNotice()
+        compose.onNodeWithText("Подробнее").performScrollTo().performClick()
+        rotate(landscape = true)
+        route<PreparedDetailsRoute>()
+        compose.onNodeWithText("Данные сохранены").assertDoesNotExist()
+        compose.runOnIdle { assertEquals(1, fixture.writes) }
+    }
+
+    @Test
+    fun savedResultRepeatsLatestRoomVersionAfterEditingDetails() {
+        start(preparationClock = ElapsedClock { 0 })
+        openSavedPreparation()
+        skipPreparation()
+        compose.onNodeWithText("Сохранено").performScrollTo().assertIsNotEnabled()
+        compose.onNodeWithText("Подробнее").performScrollTo().performClick()
+        compose.onNodeWithText("Редактировать").performScrollTo().performClick()
+        route<EditPreparedSavedRoute>()
+        editorField("Название").performTextReplacement("Новый локальный рецепт")
+        compose.onNodeWithText("Сохранить").performClick()
+        compose.onNodeWithText("Сохранено").assertIsNotEnabled()
+        compose.onNodeWithText("Назад").performClick()
+        route<PreparedDetailsRoute>()
+        compose.onNodeWithText("Новый локальный рецепт").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Приготовить").performClick()
+        route<PreparationRoute>()
+        compose.onNodeWithText("Новый локальный рецепт").assertIsDisplayed()
+        compose.runOnIdle {
+            assertEquals(1, fixture.updates)
+            assertTrue(fixture.externalReads.isEmpty())
+        }
+    }
+
+    @Test
+    fun generatedEditorKeepsOriginalUntilFirstSaveAndRepeatsUpdatedRoomVersion() {
+        start(preparationClock = ElapsedClock { 0 })
+        val recipe =
+            runBlocking {
+                val result = constructor.generationUseCase(ingredientList.take(2).map { it.id })
+                (result as DomainResult.Success<ImportedRecipe>).data
+            }
+        compose.runOnIdle { nav.navigate(PreparationGraph(constructor.sessions.save(recipe))) }
+        route<PreparationRoute>()
+        skipPreparation()
+        compose.onNodeWithText("Подробнее").performScrollTo().performClick()
+        route<PreparedDetailsRoute>()
+        compose.onNodeWithText("Редактировать").performScrollTo().performClick()
+        route<EditGeneratedRoute>()
+        editorField("Название").performTextReplacement("Мой рецепт Gemini")
+        activity.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        compose.onNodeWithText("Выйти без сохранения?").assertIsDisplayed()
+        compose.onNodeWithText("Отмена").performClick()
+        rotate(landscape = true)
+        route<EditGeneratedRoute>()
+        capture("preparation-gemini-editor-landscape")
+        compose.runOnIdle {
+            assertEquals(
+                "Мой рецепт Gemini",
+                editorModel.uiState.value.form
+                    ?.name,
+            )
+            assertEquals(recipe.recipe, constructor.sessions.current(recipe.recipe.id))
+        }
+        compose.onNodeWithText("Сохранить").performClick()
+        compose.onNodeWithText("Сохранено").assertIsNotEnabled()
+        assertEditorNotice()
+        route<EditGeneratedRoute>()
+        compose.onNodeWithContentDescription("Назад").performClick()
+        route<PreparedDetailsRoute>()
+        compose.onNodeWithText("Мой рецепт Gemini").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Приготовить").performClick()
+        route<PreparationRoute>()
+        compose.onNodeWithText("Мой рецепт Gemini").assertIsDisplayed()
+        skipPreparation()
+        compose.onNodeWithText("Сохранено").performScrollTo().assertIsNotEnabled()
+        capture("preparation-gemini-result-landscape")
+        compose.runOnIdle {
+            assertEquals(1, constructor.generations.size)
+            assertEquals(1, fixture.writes)
+            assertEquals(
+                recipe.recipe.id,
+                fixture.rows.value
+                    .single()
+                    .id,
+            )
+        }
+    }
+
+    private fun skipPreparation() {
+        compose.onNodeWithText("Пропустить приготовление").performClick()
+        compose.onNodeWithText("К результату").performClick()
+        awaitResult()
+    }
+
+    private fun awaitShake() {
+        compose.onNodeWithText("Полный план").performScrollTo().performClick()
+        compose.onNodeWithTag("preparation-step-2").performScrollTo().performClick()
+        compose.waitUntil(8_000) { compose.onAllNodes(hasText("Пропустить встряхивание")).fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    private fun finishManualMixing() {
+        compose.waitUntil(8_000) { compose.onAllNodes(hasText("К результату")).fetchSemanticsNodes().isNotEmpty() }
+        route<PreparationRoute>()
+        compose.onNodeWithText("К результату").performScrollTo().performClick()
+        awaitResult()
+    }
+
+    private fun awaitResult() {
+        compose.waitUntil(8_000) { compose.onAllNodes(hasText("Коктейль готов")).fetchSemanticsNodes().isNotEmpty() }
+        route<ResultRoute>()
     }
 
     private fun openSavedPreparation() {
@@ -860,9 +1086,12 @@ internal class LibraryNavigationTest {
         compose.waitUntil(5_000) { !model.uiState.value.savedNotice }
     }
 
-    private fun start(dark: Boolean = true) {
+    private fun start(
+        dark: Boolean = true,
+        preparationClock: ElapsedClock? = null,
+    ) {
         preferences = AppSettings(darkTheme = dark)
-        val library = fixture.routeModels()
+        val library = fixture.routeModels(constructor.sessions, preparationClock)
         ConstructorTestActivity.testContent = {
             val controller = rememberNavController()
             val current = LocalConfiguration.current.orientation
@@ -898,6 +1127,8 @@ internal class LibraryNavigationTest {
                                     model
                                 },
                                 preparation = library.preparation,
+                                session = library.session,
+                                result = library.result,
                             ),
                     )
                 }

@@ -71,6 +71,7 @@ import io.github.ra1nyy13.cocktailmaster.presentation.navigation.CatalogRoute
 import io.github.ra1nyy13.cocktailmaster.presentation.navigation.ConstructorRoute
 import io.github.ra1nyy13.cocktailmaster.presentation.navigation.FavoritesRoute
 import io.github.ra1nyy13.cocktailmaster.presentation.navigation.IngredientPickerRoute
+import io.github.ra1nyy13.cocktailmaster.presentation.navigation.PreparationGraph
 import io.github.ra1nyy13.cocktailmaster.presentation.navigation.PreparationRoute
 import io.github.ra1nyy13.cocktailmaster.presentation.testing.ConstructorTestActivity
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.theme.CocktailMasterTheme
@@ -96,7 +97,7 @@ internal class ConstructorNavigationTest {
     private val elapsedMillis = AtomicLong()
     private val fixture = ConstructorFixture(ElapsedClock(elapsedMillis::get))
     private val libraryFixture = LibraryFixture()
-    private val library = libraryFixture.routeModels()
+    private val library = libraryFixture.routeModels(fixture.sessions, ElapsedClock(elapsedMillis::get))
     private lateinit var scenario: ActivityScenario<ConstructorTestActivity>
     private lateinit var nav: NavHostController
     private lateinit var displayedModel: ConstructorViewModel
@@ -356,7 +357,7 @@ internal class ConstructorNavigationTest {
         scenario.moveToState(Lifecycle.State.RESUMED)
         compose.onNodeWithText(recipe.name).assertIsDisplayed()
         route<PreparationRoute>()
-        compose.onAllNodes(hasText("30,00 мл"))[0].assertIsDisplayed()
+        compose.onNodeWithText("30,00 мл").performScrollTo().assertIsDisplayed()
         capture("generated-preview-fake")
         scenario.recreate()
         compose.onNodeWithText(recipe.name).assertIsDisplayed()
@@ -373,7 +374,7 @@ internal class ConstructorNavigationTest {
     @Test
     fun missingRecipeReturnsToConstructorWithoutRegeneration() {
         start()
-        compose.runOnIdle { nav.navigate(PreparationRoute(fixtureId(99))) }
+        compose.runOnIdle { nav.navigate(PreparationGraph(fixtureId(99))) }
         compose.onNodeWithText("Этот рецепт больше недоступен в текущей сессии.").assertIsDisplayed()
         route<ConstructorRoute>()
         compose.runOnIdle { assertTrue(fixture.generations.isEmpty()) }

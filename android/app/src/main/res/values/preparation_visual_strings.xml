@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="visual_shelf_active">Текущий ингредиент</string>
+    <string name="visual_shelf_ready">На полке</string>
+    <string name="visual_shelf_used">Использовано</string>
+    <string name="visual_shelf_consumed">Порция добавлена</string>
+    <string name="preparation_auto">Автоматически</string>
+    <string name="preparation_manual">Пошагово</string>
+    <string name="preparation_continue">Продолжить</string>
+    <string name="preparation_pause">Пауза</string>
+    <string name="preparation_repeat_step">Повторить шаг</string>
+    <string name="preparation_previous">Предыдущий</string>
+    <string name="preparation_next">Следующий</string>
+    <string name="preparation_plan">Полный план</string>
+    <string name="preparation_plan_item">%1$d. %2$s</string>
+</resources>

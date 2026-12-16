@@ -1,0 +1,43 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="258dp"
+    android:height="163dp"
+    android:viewportWidth="258"
+    android:viewportHeight="163">
+  <path
+      android:pathData="M13,44C20,25 56,9 111,8C167,6 230,17 243,43C247,51 247,59.67 243,69C239,96 217,122 194,136C169,153 102,157 63,144C44,137 28,120 22,105C15,88 8,65 13,44Z"
+      android:strokeLineJoin="round"
+      android:strokeWidth="3.8"
+      android:fillColor="#B7AB97"
+      android:strokeColor="#24211D"
+      android:strokeLineCap="round"/>
+  <path
+      android:pathData="M66,138C92,148 124.67,150 164,144L194,138C197.33,142.67 196.33,147 191,151C174,158 94,160 73,153C68.33,151.67 66,146.67 66,138Z"
+      android:strokeLineJoin="round"
+      android:strokeWidth="3"
+      android:fillColor="#716358"
+      android:strokeColor="#24211D"
+      android:strokeLineCap="round"/>
+  <path
+      android:pathData="M13,49C14,28 57,11 114,10C170,8 230,22 244,44C248,50.67 247.33,57.33 242,64C229,84 175,94 125,94C77,93 23,79 14,61C11.33,57 11,53 13,49Z"
+      android:strokeLineJoin="round"
+      android:strokeWidth="3.1"
+      android:fillColor="#D7CAB2"
+      android:strokeColor="#24211D"
+      android:strokeLineCap="round"/>
+  <path
+      android:pathData="M22,48C35,29 72,18 116,18C162,16 217,27 234,44C239.33,49.33 239.33,55 234,61C221,76 174,86 128,85C77,84 29,71 22,61C20,57 20,52.67 22,48Z"
+      android:strokeLineJoin="round"
+      android:strokeWidth="2.7"
+      android:fillColor="#9A8B77"
+      android:strokeColor="#24211D"
+      android:strokeLineCap="round"/>
+  <path
+      android:pathData="M29,42C47,28 77,20 120,19C161,17 207,26 230,42C213,35 181,30 153,32C118,33 94,42 81,52L60,64C45.33,60 35,56.33 29,53V42Z"
+      android:fillColor="#7B6D60"/>
+  <path
+      android:pathData="M69,56C88,42 123,35 152,34C184,32 211,36 228,46C228,57 214,67 189,74C159,82 112,84 82,78C72.67,74 67.33,69.33 66,64L69,56Z"
+      android:fillColor="#BAAD96"/>
+  <path
+      android:pathData="M152,39C178,35 202,40 215,45L221,50C210,50 200,47 185,47C170,47 158,50 149,51C140,52 130,54 125,54C129,47.33 138,42.33 152,39Z"
+      android:fillColor="#D7CBB4"/>
+</vector>

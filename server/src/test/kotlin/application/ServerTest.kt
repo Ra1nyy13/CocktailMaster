@@ -109,11 +109,12 @@ class ServerTest {
         assertTrue(item.getValue("name").jsonPrimitive.content.isNotBlank())
         assertContains(item.getValue("allowedActions").jsonArray, JsonPrimitive("ADD"))
         assertEquals(setOf("code", "displayName"), item.getValue("category").jsonObject.keys)
-        for ((limit, offset) in listOf(1 to 0, 100 to 3)) {
+        for ((limit, offset, expectedSize) in listOf(Triple(1, 0, 1), Triple(100, 3, 6), Triple(100, 9, 0))) {
             val resultPage = Json.parseToJsonElement(client.get("$path?limit=$limit&offset=$offset").bodyAsText()).jsonObject
             assertEquals(limit, resultPage.getValue("limit").jsonPrimitive.int)
             assertEquals(offset, resultPage.getValue("offset").jsonPrimitive.int)
-            assertEquals(if (offset == 0) 1 else 0, resultPage.getValue("items").jsonArray.size)
+            assertEquals(9, resultPage.getValue("total").jsonPrimitive.int)
+            assertEquals(expectedSize, resultPage.getValue("items").jsonArray.size)
         }
         for (suffix in listOf("/invalid", "?limit=0", "?limit=101", "?offset=-1", "?offset=x")) {
             client.get(path + suffix).checkError(HttpStatusCode.BadRequest, "INVALID_REQUEST")

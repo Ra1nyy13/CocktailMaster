@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lab_title">Preparation Lab</string>
+    <string name="lab_light">Светлая тема</string>
+    <string name="lab_dark">Тёмная тема</string>
+    <string name="lab_configure">Сценарий</string>
+    <string name="lab_gallery">Графические модели</string>
+    <string name="lab_apply">Запустить</string>
+    <string name="lab_diagnostic">Диагностика</string>
+    <string name="lab_geometry">Опоры и маски</string>
+    <string name="lab_frame">Кадр %1$d мс</string>
+    <string name="lab_gallery_item">%1$s · %2$s</string>
+    <string name="lab_sequential">Последовательный план</string>
+    <string name="lab_structured_shake">Структурированный план · SHAKE</string>
+    <string name="lab_structured_stir">Структурированный план · STIR</string>
+    <string name="lab_eight">Восемь ингредиентов</string>
+    <string name="lab_long_counter">Двенадцать ингредиентов</string>
+    <string name="lab_demo">Отдельное действие</string>
+    <string name="lab_add">Добавление</string>
+    <string name="lab_squeeze">Выжимание</string>
+    <string name="lab_slice">Нарезка</string>
+    <string name="lab_muddle">Разминание</string>
+    <string name="lab_stir">Размешивание</string>
+    <string name="lab_shake">Встряхивание</string>
+    <string name="lab_measure_ml">Миллилитры · 30 мл</string>
+    <string name="lab_measure_l">Литры · 0,2 л</string>
+    <string name="lab_measure_g">Граммы · 5 г</string>
+    <string name="lab_measure_pcs">Штуки · 2 шт.</string>
+    <string name="lab_measure_oz">Текст · 1 fl oz</string>
+    <string name="lab_measure_dash">Текст · 2 dashes</string>
+    <string name="lab_measure_tsp">Текст · 1 tsp</string>
+    <string name="lab_measure_pinch">Текст · a pinch</string>
+    <string name="lab_measure_sprig">Текст · 1 sprig</string>
+    <string name="lab_measure_text">Текст · to taste</string>
+    <string name="lab_measure_unknown">Мера отсутствует</string>
+</resources>

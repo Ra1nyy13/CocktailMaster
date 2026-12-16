@@ -20,6 +20,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import io.github.ra1nyy13.cocktailmaster.R
+import io.github.ra1nyy13.cocktailmaster.domain.model.recipe.RecipeSource
 import io.github.ra1nyy13.cocktailmaster.presentation.constructor.Message
 import io.github.ra1nyy13.cocktailmaster.presentation.navigation.usesWideLayout
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.button.ButtonKind
@@ -151,7 +152,19 @@ private fun DetailsTextAndActions(
     state: RecipeDetailsUiState,
     actions: RecipeDetailsActions,
 ) {
-    val sourceLabel = if (details is RecipeDetails.External) R.string.recipe_external_source else R.string.recipe_local_source
+    val sourceLabel =
+        when (details) {
+            is RecipeDetails.External -> R.string.recipe_external_source
+            is RecipeDetails.Saved -> R.string.recipe_local_source
+            is RecipeDetails.Temporary ->
+                if (details.recipe.source ==
+                    RecipeSource.THECOCKTAILDB
+                ) {
+                    R.string.recipe_external_source
+                } else {
+                    R.string.recipe_generated_source
+                }
+        }
     Text(stringResource(sourceLabel), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.secondary)
     RecipeSections(details.recipe)
     when (details) {
@@ -172,6 +185,11 @@ private fun DetailsTextAndActions(
                 kind = ButtonKind.Outline,
                 enabled = !state.writing && (state.localCopy == LocalCopy.Missing || failedLookup),
             )
+        }
+        is RecipeDetails.Temporary -> {
+            if (details.canEdit) {
+                TextButton(onClick = { actions.edit(details.recipe.id) }) { Text(stringResource(R.string.recipe_edit)) }
+            }
         }
         is RecipeDetails.Saved -> {
             Row {

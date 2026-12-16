@@ -12,6 +12,7 @@ import io.github.ra1nyy13.cocktailmaster.domain.model.ingredient.RecipeIngredien
 import io.github.ra1nyy13.cocktailmaster.domain.model.preparation.PreparationPlan
 import io.github.ra1nyy13.cocktailmaster.domain.model.recipe.CocktailRecipe
 import io.github.ra1nyy13.cocktailmaster.domain.model.recipe.CreateRecipeResult
+import io.github.ra1nyy13.cocktailmaster.domain.model.recipe.ImportedRecipe
 import io.github.ra1nyy13.cocktailmaster.domain.model.recipe.RecipeSource
 import io.github.ra1nyy13.cocktailmaster.domain.model.recipe.RecipeWriteStatus
 import io.github.ra1nyy13.cocktailmaster.domain.repository.CocktailCatalogRepository
@@ -31,11 +32,15 @@ import io.github.ra1nyy13.cocktailmaster.domain.usecase.favorites.UpdateRecipeUs
 import io.github.ra1nyy13.cocktailmaster.domain.usecase.preparation.BuildPreparationSequenceUseCase
 import io.github.ra1nyy13.cocktailmaster.domain.usecase.preparation.ObserveShakingUseCase
 import io.github.ra1nyy13.cocktailmaster.presentation.catalog.CatalogViewModel
+import io.github.ra1nyy13.cocktailmaster.presentation.constructor.ElapsedClock
+import io.github.ra1nyy13.cocktailmaster.presentation.constructor.RecipeSessionStore
 import io.github.ra1nyy13.cocktailmaster.presentation.constructor.fixtureId
 import io.github.ra1nyy13.cocktailmaster.presentation.editor.RecipeEditorViewModel
 import io.github.ra1nyy13.cocktailmaster.presentation.favorites.FavoritesViewModel
 import io.github.ra1nyy13.cocktailmaster.presentation.preparation.FakeShakeDetector
+import io.github.ra1nyy13.cocktailmaster.presentation.preparation.PreparationSessionViewModel
 import io.github.ra1nyy13.cocktailmaster.presentation.preparation.PreparationViewModel
+import io.github.ra1nyy13.cocktailmaster.presentation.preparation.ResultViewModel
 import io.github.ra1nyy13.cocktailmaster.presentation.recipe.RecipeDetailsViewModel
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.feedback.RecipeEditorNotices
 import kotlinx.coroutines.flow.Flow
@@ -181,22 +186,39 @@ internal class LibraryFixture {
     fun favoritesModel() = FavoritesViewModel(ObserveFavoritesUseCase(local))
 
     /** Подключает редактор к тому же локальному хранилищу и управляемому справочнику. */
-    fun editorModel(generateId: () -> String = InternalId::generate) =
-        RecipeEditorViewModel(
-            CreateRecipeUseCase(local, generateId = generateId),
-            UpdateRecipeUseCase(local),
-            GetSavedRecipeUseCase(local),
-            GetIngredientsUseCase(
-                object : IngredientCatalogRepository {
-                    override suspend fun getAll() = ingredients
+    fun editorModel(
+        sessions: RecipeSessionStore = RecipeSessionStore(),
+        generateId: () -> String = InternalId::generate,
+    ) = RecipeEditorViewModel(
+        CreateRecipeUseCase(local, generateId = generateId),
+        UpdateRecipeUseCase(local),
+        GetSavedRecipeUseCase(local),
+        GetIngredientsUseCase(
+            object : IngredientCatalogRepository {
+                override suspend fun getAll() = ingredients
 
-                    override suspend fun getById(id: String) = DomainResult.Success(null)
-                },
-            ),
-            editorNotices,
+                override suspend fun getById(id: String) = DomainResult.Success(null)
+            },
+        ),
+        editorNotices,
+        AddToFavoritesUseCase(local),
+        sessions,
+    )
+
+    suspend fun externalOriginal(): ImportedRecipe =
+        checkNotNull((GetExternalRecipeUseCase(catalog)(EXTERNAL_ID) as? DomainResult.Success)?.data)
+
+    fun resultModel(sessions: RecipeSessionStore) =
+        ResultViewModel(sessions, AddToFavoritesUseCase(local), FindSavedExternalRecipeUseCase(local), editorNotices)
+
+    fun sessionModel(sessions: RecipeSessionStore) = PreparationSessionViewModel(sessions, GetSavedRecipeUseCase(local))
+
+    fun preparationModel(clock: ElapsedClock? = null) =
+        PreparationViewModel(
+            BuildPreparationSequenceUseCase(),
+            ObserveShakingUseCase(shakes),
+            clock ?: ElapsedClock { System.nanoTime() / 1_000_000L },
         )
-
-    fun preparationModel() = PreparationViewModel(BuildPreparationSequenceUseCase(), ObserveShakingUseCase(shakes))
 
     fun detailsModel() =
         RecipeDetailsViewModel(

@@ -48,11 +48,11 @@ class ExposedIngredientRepositoryTest {
      */
     @Test
     fun getAllReturnsIngredients() = withRepository { repository, _ ->
-        val page = repository.getPage(1, 2)
+        val page = repository.getPage(1, 8)
         val ingredients = page.items
-        assertEquals(3L, page.total)
-        val empty = repository.getPage(1, 3)
-        assertEquals(3L, empty.total)
+        assertEquals(9L, page.total)
+        val empty = repository.getPage(1, 9)
+        assertEquals(9L, empty.total)
         assertEquals(emptyList(), empty.items)
 
         assertEquals(1, ingredients.size)

@@ -15,6 +15,7 @@ import io.github.ra1nyy13.cocktailmaster.domain.model.identity.InternalId
 import io.github.ra1nyy13.cocktailmaster.domain.usecase.constructor.GenerateRecipeUseCase
 import io.github.ra1nyy13.cocktailmaster.domain.usecase.constructor.GetIngredientsUseCase
 import io.github.ra1nyy13.cocktailmaster.domain.validation.InputValidationError
+import io.github.ra1nyy13.cocktailmaster.presentation.preparation.visual.visualAssetKeys
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
@@ -125,6 +126,8 @@ internal class ConstructorViewModel
             if (!current.canGenerate || remainingSeconds() > 0) return
             cooldownJob?.cancel()
             val ids = current.selected.map { it.id }
+            val availableCatalog = (current.catalog as? IngredientCatalogState.Content)?.ingredients.orEmpty()
+            val visualKeys = (current.selected + availableCatalog).visualAssetKeys()
             state.update { it.copy(generation = GenerationState.Running, sessionExpired = false) }
             generationJob =
                 viewModelScope.launch {
@@ -132,7 +135,7 @@ internal class ConstructorViewModel
                     ensureActive()
                     when (result) {
                         is DomainResult.Success -> {
-                            val recipeId = sessions.save(result.data)
+                            val recipeId = sessions.save(result.data, visualKeys)
                             state.update { it.copy(generation = GenerationState.Ready(recipeId)) }
                         }
                         is DomainResult.Failure -> publishFailure(result.error, ids)

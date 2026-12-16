@@ -1,0 +1,23 @@
+<svg width="258" height="163" viewBox="0 0 258 163" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="PreparationBowl">
+<g id="Bowl_Back">
+<path id="Stoneware vessel &#194;&#183; silhouette" d="M13 44C20 25 56 8.99999 111 7.99999C167 5.99999 230 17 243 43C247 51 247 59.6667 243 69C239 96 217 122 194 136C169 153 102 157 63 144C44 137 28 120 22 105C15 88 7.99999 65 13 44Z" fill="#B7AB97" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round" stroke="#24211D"/>
+<path id="Foot ring &#194;&#183; dark underside" d="M66 138C92 148 124.667 150 164 144L194 138C197.333 142.667 196.333 147 191 151C174 158 94 160 73 153C68.3333 151.667 66 146.667 66 138Z" fill="#716358" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke="#24211D"/>
+<path id="Back lip &#194;&#183; oval glaze" d="M13 49C14 28 57 11 114 10C170 8 230 22 244 44C248 50.6667 247.333 57.3333 242 64C229 84 175 94 125 94C77 93 23 79 14 61C11.3333 57 11 53 13 49Z" fill="#D7CAB2" stroke-width="3.1" stroke-linecap="round" stroke-linejoin="round" stroke="#24211D"/>
+<path id="Interior &#194;&#183; muted warm glaze" d="M22 48C35 29 72 18 116 18C162 16 217 27 234 44C239.333 49.3333 239.333 55 234 61C221 76 174 86 128 85C77 84 29 71 22 61C20 57 20 52.6667 22 48Z" fill="#9A8B77" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round" stroke="#24211D"/>
+<path id="Interior &#194;&#183; cool back shadow" d="M29 42C47 28 77 20 120 19C161 17 207 26 230 42C213 35 181 30 153 32C118 33 94 42 81 52L60 64C45.3333 60 35 56.3333 29 53V42Z" fill="#7B6D60"/>
+<path id="Interior &#194;&#183; large light plane" d="M69 56C88 42 123 35 152 34C184 32 211 36 228 46C228 57 214 67 189 74C159 82 112 84 82 78C72.6667 74 67.3333 69.3333 66 64L69 56Z" fill="#BAAD96"/>
+<path id="Interior &#194;&#183; chalk accent" d="M152 39C178 35 202 40 215 45L221 50C210 50 200 47 185 47C170 47 158 50 149 51C140 52 130 54 125 54C129 47.3333 138 42.3333 152 39Z" fill="#D7CBB4"/>
+</g>
+<g id="Bowl_Front">
+<path id="Front wall &#194;&#183; light clay" d="M13 57C26 76 70 89 124 91C182 94 227 78 243 62C235 97 215 126 188 141C158 155 103 155 69 145C42 137 26 116 20 98C16 85.3333 13.6667 71.6667 13 57Z" fill="#ADA18D"/>
+<path id="Front wall &#194;&#183; broad highlight" d="M25 73C49 86 77 93 109 96C100 103 85 106 81 115C75 127 80 138 89 147C62 146 45 132 35 112L25 73Z" fill="#C9BCA5"/>
+<path id="Front wall &#194;&#183; glaze reflected shade" d="M179 90C202 87 226 78 241 66C230 100 212 126 186 141C175.333 147.667 162.667 151 148 151C159 142 166 130 167 119C174 108 175 98 179 90Z" fill="#84776B"/>
+<path id="Front wall &#194;&#183; elliptical contour" d="M15 62C17 90 28 119 49 135C80 158 152 159 185 144C210.333 132.667 229.333 107 242 67" stroke-width="3.7" stroke-linecap="round" stroke-linejoin="round" stroke="#24211D"/>
+<path id="Front rim &#194;&#183; turned lip" d="M14 54C25 72 73 87 125 89C177 90 229 77 244 53C244 62 237 70 222 77C181 99 97 100 50 82C29.3333 76 17.3333 68.6667 14 60V54Z" fill="#D2C4A8"/>
+<path id="Front rim &#194;&#183; dark outer line" d="M16 57C29 77 75 90 125 92C175 94 233 80 243 60" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round" stroke="#24211D"/>
+<path id="Front rim &#194;&#183; broken cream line" d="M36 72C54 82 78 85 95 88C97.6667 88.6667 98 89.6667 96 91C71 89 50 82 36 75V72Z" fill="#EBDEC0"/>
+<path id="Outside &#194;&#183; soft streak" d="M43 87C50 91 55 91 60 94C56 104 61 111 64 118C61.3333 120 58.6667 119 56 115C50.6667 107 46.3333 97.6667 43 87Z" fill="#DED1B7"/>
+</g>
+</g>
+</svg>

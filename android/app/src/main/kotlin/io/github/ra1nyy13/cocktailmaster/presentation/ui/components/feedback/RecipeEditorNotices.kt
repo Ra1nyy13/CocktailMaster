@@ -6,7 +6,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import javax.inject.Inject
 
-/** Хранит подтверждения записи редактора до первого видимого кадра и переживает смену маршрута и поворот. */
+/** Хранит подтверждения записи рецепта до первого видимого кадра и переживает смену маршрута и поворот. */
 @ActivityRetainedScoped
 internal class RecipeEditorNotices
     @Inject

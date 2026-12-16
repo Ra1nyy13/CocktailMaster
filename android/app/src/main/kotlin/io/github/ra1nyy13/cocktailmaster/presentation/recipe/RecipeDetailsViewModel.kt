@@ -39,6 +39,12 @@ internal sealed interface RecipeDetails {
         override val recipe get() = original.recipe
     }
 
+    /** Снимок результата без повторной загрузки из каталога. */
+    data class Temporary(
+        override val recipe: CocktailRecipe,
+        val canEdit: Boolean = false,
+    ) : RecipeDetails
+
     data class Saved(
         override val recipe: CocktailRecipe,
     ) : RecipeDetails
@@ -88,6 +94,13 @@ internal class RecipeDetailsViewModel
             if (this.source != null) return
             this.source = source
             retryRead()
+        }
+
+        /** Принимает актуальный локальный снимок, уже прочитанный графом подготовки. */
+        fun showSavedSnapshot(recipe: CocktailRecipe) {
+            if (state.value.writing || state.value.deleted) return
+            source = DetailsSource.Saved(recipe.id)
+            state.update { it.copy(load = LoadState.Content(RecipeDetails.Saved(recipe))) }
         }
 
         /** Повторяет чтение того же рецепта после ошибки или отсутствия данных. */

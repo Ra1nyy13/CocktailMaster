@@ -1,0 +1,15 @@
+<svg width="300" height="232" viewBox="0 0 300 232" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="glass_front">
+<g id="Glass_Front">
+<path id="Front wall &#194;&#183; light transmission" opacity="0.18" d="M22 41C28 53 79 65 143 65C207 66 268 54 279 40C276 80 267 139 253 193C251 203 244.667 210 234 214C187 228 104 227 64 216C56.6667 212.667 51.3333 206 48 196C36 156 26 85 22 41Z" fill="#CFD3C3"/>
+<path id="Wall silhouette &#194;&#183; ink" d="M21 42C23 70 27 101 34 137C38 160 42 182 48 199C51.3333 208.333 57.6667 214.333 67 217C108 227 190 229 233 215C243.667 211 250.333 204 253 194C262 164 275 91 279 41" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round" stroke="#24211D"/>
+<path id="Thick base &#194;&#183; glass mass" opacity="0.72" d="M48 192C66 204 107 209 149 208C201 208 236 203 254 192L251 204C246 216 218 222 183 224C144 229 78 225 58 215C52 212.333 48.6667 204.667 48 192Z" fill="#A8AB9B"/>
+<path id="Thick base &#194;&#183; lower dark edge" opacity="0.81" d="M50 204C65 217 118 223 160 221C198 221 239 214 251 202C247.667 211.333 239 216.667 225 218C167 231 78 227 58 213C54.6667 211 52 208 50 204Z" fill="#6C7166"/>
+<path id="Base &#194;&#183; rear refraction line" opacity="0.9" d="M56 199C84 209 125 213 157 212C195 212 235 206 249 199" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" stroke="#EFF0DA"/>
+<path id="Front rim &#194;&#183; glass roll" d="M21 40C23 48 45 53 69 57C121 66 184 65 234 56C260 51 275 45 279 38C285 52 257 59 232 64C179 74 119 74 70 65C35 61 19 53 21 40Z" fill="#ADAA99" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round" stroke="#24211D"/>
+<path id="Front rim &#194;&#183; inner ink" d="M26 44C45 56 94 63 146 64C204 65 259 54 274 43" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" stroke="#24211D"/>
+<path id="Side refraction &#194;&#183; left facets" opacity="0.57" d="M28 52C35 79 36 105 44 133C47 145 49 159 50 174L60 193C50 175 47 153 41 130C35 104 32 77 28 52Z" fill="#7C8377"/>
+<path id="Side refraction &#194;&#183; right facets" opacity="0.54" d="M272 53C267 82 266 106 257 142L250 167C252 148 254 131 259 118C260 94 267 73 269 58L272 53Z" fill="#696F66"/>
+</g>
+</g>
+</svg>

@@ -10,11 +10,16 @@ import io.github.ra1nyy13.cocktailmaster.domain.model.ingredient.MeasurementUnit
 import io.github.ra1nyy13.cocktailmaster.domain.model.preparation.PreparationMethod
 import io.github.ra1nyy13.cocktailmaster.domain.model.recipe.CocktailRecipe
 import io.github.ra1nyy13.cocktailmaster.domain.model.recipe.CreateRecipeResult
+import io.github.ra1nyy13.cocktailmaster.domain.model.recipe.ImportedRecipe
+import io.github.ra1nyy13.cocktailmaster.domain.model.recipe.RecipeSource
 import io.github.ra1nyy13.cocktailmaster.domain.model.recipe.UpdateRecipeResult
+import io.github.ra1nyy13.cocktailmaster.domain.model.recipe.editRecipe
 import io.github.ra1nyy13.cocktailmaster.domain.usecase.constructor.GetIngredientsUseCase
+import io.github.ra1nyy13.cocktailmaster.domain.usecase.favorites.AddToFavoritesUseCase
 import io.github.ra1nyy13.cocktailmaster.domain.usecase.favorites.CreateRecipeUseCase
 import io.github.ra1nyy13.cocktailmaster.domain.usecase.favorites.GetSavedRecipeUseCase
 import io.github.ra1nyy13.cocktailmaster.domain.usecase.favorites.UpdateRecipeUseCase
+import io.github.ra1nyy13.cocktailmaster.presentation.constructor.RecipeSessionStore
 import io.github.ra1nyy13.cocktailmaster.presentation.recipe.LoadState
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.feedback.RecipeEditorNotices
 import kotlinx.coroutines.Job
@@ -24,9 +29,14 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-/** Определяет, создаёт ли форма рецепт или записывает правки по локальному UUID. */
+/** Определяет источник формы и способ первой записи. */
 internal sealed interface RecipeEditorMode {
     data object Create : RecipeEditorMode
+
+    /** Редактирует оригинал генерации перед его первой записью. */
+    data class EditGenerated(
+        val recipeId: String,
+    ) : RecipeEditorMode
 
     data class EditSaved(
         val recipeId: String,
@@ -57,12 +67,15 @@ internal class RecipeEditorViewModel
         private val getSaved: GetSavedRecipeUseCase,
         private val getIngredients: GetIngredientsUseCase,
         private val notices: RecipeEditorNotices,
+        private val add: AddToFavoritesUseCase,
+        private val sessions: RecipeSessionStore,
     ) : ViewModel() {
         private val state = MutableStateFlow(RecipeEditorUiState(RecipeEditorMode.Create))
         val uiState = state.asStateFlow()
         private var opened = false
         private var draftId: String? = null
         private var original: CocktailRecipe? = null
+        private var generated: ImportedRecipe? = null
         private var baseline = RecipeEditorForm()
         private var readJob: Job? = null
         private var catalogJob: Job? = null
@@ -77,8 +90,21 @@ internal class RecipeEditorViewModel
                     draftId = create.newDraftId()
                     state.update { it.copy(form = baseline) }
                 }
+                is RecipeEditorMode.EditGenerated -> openGenerated(mode.recipeId)
                 is RecipeEditorMode.EditSaved -> retryRead()
             }
+        }
+
+        private fun openGenerated(id: String) {
+            val imported = sessions.find(id)?.takeIf { it.recipe.source == RecipeSource.GEMINI }
+            if (imported == null) {
+                state.update { it.copy(readError = DomainError.NotFound) }
+                return
+            }
+            generated = imported
+            original = imported.recipe
+            baseline = RecipeEditorForm.from(imported.recipe)
+            state.update { it.copy(form = baseline) }
         }
 
         /** Повторяет начальное чтение, пока форма не открыта. */
@@ -186,28 +212,54 @@ internal class RecipeEditorViewModel
             val before = original
             val edits = form.toEdits(before?.imageUrl)
             viewModelScope.launch {
-                if (before == null) {
-                    when (val result = create(checkNotNull(draftId), edits)) {
-                        is DomainResult.Success ->
-                            when (val created = result.data) {
-                                is CreateRecipeResult.Created -> saved(created.recipe, form, notify = true)
-                                is CreateRecipeResult.AlreadyExists -> failed(DomainError.WriteConflict, form)
+                when (current.mode) {
+                    RecipeEditorMode.Create -> applyCreation(create(checkNotNull(draftId), edits), form)
+                    is RecipeEditorMode.EditGenerated -> {
+                        val imported = checkNotNull(generated)
+                        val result = add(imported, edits)
+                        val review =
+                            if (result is DomainResult.Success && result.data is CreateRecipeResult.Created) {
+                                val edit = (editRecipe(imported.recipe, edits) as? DomainResult.Success)?.data
+                                edit?.let { it.planInvalidated || it.shouldReviewInstructions } == true
+                            } else {
+                                false
                             }
-                        is DomainResult.Failure -> failed(result.error, form)
+                        applyCreation(result, form, review)
                     }
-                } else {
-                    when (val result = update(before, edits)) {
-                        is DomainResult.Success ->
-                            when (val updated = result.data) {
-                                is UpdateRecipeResult.Updated -> {
-                                    val edit = updated.edit
-                                    saved(edit.recipe, form, notify = true, review = edit.planInvalidated || edit.shouldReviewInstructions)
+                    is RecipeEditorMode.EditSaved ->
+                        when (val result = update(checkNotNull(before), edits)) {
+                            is DomainResult.Success ->
+                                when (val updated = result.data) {
+                                    is UpdateRecipeResult.Updated -> {
+                                        val edit = updated.edit
+                                        saved(
+                                            edit.recipe,
+                                            form,
+                                            notify = true,
+                                            review =
+                                                edit.planInvalidated || edit.shouldReviewInstructions,
+                                        )
+                                    }
+                                    is UpdateRecipeResult.Unchanged -> saved(updated.recipe, form, notify = false)
                                 }
-                                is UpdateRecipeResult.Unchanged -> saved(updated.recipe, form, notify = false)
-                            }
-                        is DomainResult.Failure -> failed(result.error, form)
-                    }
+                            is DomainResult.Failure -> failed(result.error, form)
+                        }
                 }
+            }
+        }
+
+        private fun applyCreation(
+            result: DomainResult<CreateRecipeResult>,
+            form: RecipeEditorForm,
+            review: Boolean = false,
+        ) {
+            when (result) {
+                is DomainResult.Success ->
+                    when (val created = result.data) {
+                        is CreateRecipeResult.Created -> saved(created.recipe, form, notify = true, review = review)
+                        is CreateRecipeResult.AlreadyExists -> failed(DomainError.WriteConflict, form)
+                    }
+                is DomainResult.Failure -> failed(result.error, form)
             }
         }
 
@@ -241,6 +293,7 @@ internal class RecipeEditorViewModel
         ) {
             original = recipe
             baseline = form
+            if (generated != null) sessions.useSaved(recipe)
             if (notify) notices.enqueue()
             state.update {
                 it.copy(

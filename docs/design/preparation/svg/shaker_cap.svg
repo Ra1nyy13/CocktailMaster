@@ -1,0 +1,21 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="316" viewBox="0 0 240 316" fill="none">
+  <g transform="translate(-540 -34)">
+    <g id="shaker_cap">
+      <g id="Shaker / Cap">
+        <g id="Cap shell">
+          <path id="Vector_31" d="M626 60C626 52 645 47 661 47C681 47 696 53 696 60L693 81C693 88 673 92 661 92C644 92 628 87 628 81L626 60Z" fill="#A99F90" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" stroke="#24211D" />
+          <path id="Vector_32" d="M629 62L640 65L642 86C635 84 631 83 631 79L629 62Z" fill="#776D64" />
+          <path id="Vector_33" d="M649 65H660L658 88L646 87C647 79 646 73 649 65Z" fill="#E7E5D6" />
+          <path id="Vector_34" d="M666 65L679 64L677 87L663 89C666 81 665 74 666 65Z" fill="#53504A" />
+          <path id="Vector_35" d="M684 63L693 62L691 80C690 82 686 84 681 85L684 63Z" fill="#D5CBB9" />
+        </g>
+        <g id="Stamped top">
+          <path id="Vector_36" d="M627 59C629 53 644 49 661 49C678 49 694 54 694 60C694 66 676 70 661 70C646 70 628 65 627 59Z" fill="#B7A896" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" stroke="#24211D" />
+          <path id="Vector_37" d="M638 57C644 53 658 52 670 54C674 54 677 55 679 56C666 55 659 59 650 60C645 60 639 60 638 57Z" fill="#E7E5D6" />
+          <path id="Vector_38" d="M636 82C645 87 656 88 666 88" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" stroke="#D5CBB9" />
+        </g>
+      </g>
+    </g>
+  </g>
+</svg>

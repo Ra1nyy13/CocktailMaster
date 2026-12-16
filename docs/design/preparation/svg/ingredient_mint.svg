@@ -1,0 +1,28 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="164" viewBox="0 0 192 164" fill="none">
+  <g transform="translate(-545 -410)">
+    <g id="ingredient_mint">
+      <g id="Ingredient / Mint sprig">
+        <g id="Stems">
+          <path id="Vector_86" d="M638 558C648 525 647 514 652 501C658 486 665 483 673 472M642 543C632 529 619 526 606 519M649 525C658 512 674 510 691 508" stroke-width="7.2" stroke-linecap="round" stroke-linejoin="round" stroke="#24211D" />
+          <path id="Vector_87" d="M638 558C648 525 647 514 652 501C658 486 665 483 673 472M642 543C632 529 619 526 606 519M649 525C658 512 674 510 691 508" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" stroke="#85A465" />
+        </g>
+        <g id="Left leaf">
+          <path id="Vector_88" d="M568 502L575 501L574 495L584 497L590 490L600 494L610 492L618 498L628 499L632 509L638 515L635 524C614 534 581 534 568 502Z" fill="#648B5D" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" stroke="#24211D" />
+          <path id="Vector_89" d="M576 504C595 501 607 506 622 513L633 522C609 520 597 515 584 515L576 504Z" fill="#96AC72" />
+          <path id="Vector_90" d="M580 506C599 511 613 517 634 523" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" stroke="#384F38" />
+        </g>
+        <g id="Tall leaf">
+          <path id="Vector_91" d="M649 506C637 500 637 489 635 480L638 474L636 466L642 462V455L648 452L649 442L657 444L661 435L667 437L672 428L679 430L690 425L689 436L694 442L688 450L691 458L684 464V473L677 477L676 485C671 493 661 499 649 506Z" fill="#76A16A" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" stroke="#24211D" />
+          <path id="Vector_92" d="M646 492C643 478 651 464 654 458L663 450C668 444 672 442 681 436C675 452 671 466 665 477C658 488 653 490 646 492Z" fill="#A5BA7C" />
+          <path id="Vector_93" d="M649 503C657 490 663 476 669 462C673 453 678 446 684 436M658 484C668 484 673 480 677 476" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" stroke="#395C40" />
+        </g>
+        <g id="Right leaf">
+          <path id="Vector_94" d="M652 526L656 518L657 510L665 507L669 499L679 500L687 494L696 497L702 494L708 501L716 503C708 524 682 534 658 529L652 526Z" fill="#507E56" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" stroke="#24211D" />
+          <path id="Vector_95" d="M662 519C672 509 689 503 702 503C697 512 680 519 662 524V519Z" fill="#8CAB70" />
+          <path id="Vector_96" d="M656 526C672 521 687 514 707 505" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" stroke="#3B5D42" />
+        </g>
+      </g>
+    </g>
+  </g>
+</svg>

@@ -1,0 +1,25 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="200" viewBox="0 0 480 200" fill="none">
+  <g transform="translate(-553 -636)">
+    <g id="bar_counter_dark">
+      <g id="Bar counter / Dark">
+        <g id="Front apron_2">
+          <path id="Vector_129" d="M577 705C597 698 989 698 1009 705C1013 708 1027 780 1029 788L1028 816C1028 824 1019 827 1011 827H575C567 827 558 824 558 816L557 789C562 765 570 714 577 705Z" fill="#4A352D" stroke-width="3.1" stroke-linecap="round" stroke-linejoin="round" stroke="#24211D" />
+          <path id="Vector_130" d="M561 799C608 809 759 804 833 805C898 806 992 809 1027 800L1026 815C982 824 905 820 838 821H574C567 821 561 818 561 814V799Z" fill="#42312C" />
+        </g>
+        <g id="Work surface_2">
+          <path id="Vector_131" d="M577 705C597 698 989 698 1009 705C1013 708 1027 779 1029 788C1029 797 1018 799 1009 799H577C567 799 557 796 557 788C562 764 570 714 577 705Z" fill="#665048" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round" stroke="#24211D" />
+          <path id="Vector_132" d="M575 714C616 712 676 711 717 714C751 716 792 713 824 712C809 716 761 723 724 723C671 723 621 719 575 727V714Z" fill="#6B554B" />
+          <path id="Vector_133" d="M860 746C919 739 968 743 1017 740L1022 762C991 755 971 751 925 754C895 756 872 752 860 746Z" fill="#5F4941" />
+          <path id="Vector_134" d="M567 779C598 790 651 786 724 787C771 788 806 794 843 796H578C569 795 563 792 562 788L567 779Z" fill="#5F4941" />
+        </g>
+        <g id="Sparse wood grain_2">
+          <path id="Vector_135" d="M592 734C649 732 706 738 748 733M800 727C840 724 885 724 932 725M723 761C779 755 832 755 881 760M854 778C911 783 958 777 1007 778" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" stroke="#725C50" />
+        </g>
+        <g id="Rolled front edge_2">
+          <path id="Vector_136" d="M566 790C583 799 641 795 678 795H924C971 795 1008 799 1020 791" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" stroke="#8A6F5E" />
+        </g>
+      </g>
+    </g>
+  </g>
+</svg>
