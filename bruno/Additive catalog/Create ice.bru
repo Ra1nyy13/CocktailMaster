@@ -1,0 +1,36 @@
+meta {
+  name: Create ice
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/api/v1/ingredients
+  body: json
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{process.env.ADMIN_TOKEN}}
+  Content-Type: application/json
+}
+
+body:json {
+  {"id":"3bcdc89b-ac82-4cf4-9ca0-9be86031b91e","name":"Лёд","categoryCode":"ADDITIVE","assetKey":"ice","allowedActions":["ADD"]}
+}
+
+assert {
+  res.status: eq 201
+}
+
+tests {
+  test("Сохранены UUID, категория, графика и действие", function () {
+    const body = res.getBody();
+    expect(body.id).to.equal("3bcdc89b-ac82-4cf4-9ca0-9be86031b91e");
+    expect(body.name).to.equal("Лёд");
+    expect(body.category.code).to.equal("ADDITIVE");
+    expect(body.assetKey).to.equal("ice");
+    expect(body.allowedActions).to.deep.equal(["ADD"]);
+    expect(res.getHeader("location")).to.equal("/api/v1/ingredients/3bcdc89b-ac82-4cf4-9ca0-9be86031b91e");
+  });
+}

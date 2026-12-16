@@ -1,0 +1,36 @@
+meta {
+  name: Create cola
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/api/v1/ingredients
+  body: json
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{process.env.ADMIN_TOKEN}}
+  Content-Type: application/json
+}
+
+body:json {
+  {"id":"9c89409f-c6e5-40b6-a926-d057bef67178","name":"Кола","categoryCode":"BASE","assetKey":"cola","allowedActions":["ADD"]}
+}
+
+assert {
+  res.status: eq 201
+}
+
+tests {
+  test("Сохранены UUID, категория, графика и действие", function () {
+    const body = res.getBody();
+    expect(body.id).to.equal("9c89409f-c6e5-40b6-a926-d057bef67178");
+    expect(body.name).to.equal("Кола");
+    expect(body.category.code).to.equal("BASE");
+    expect(body.assetKey).to.equal("cola");
+    expect(body.allowedActions).to.deep.equal(["ADD"]);
+    expect(res.getHeader("location")).to.equal("/api/v1/ingredients/9c89409f-c6e5-40b6-a926-d057bef67178");
+  });
+}
