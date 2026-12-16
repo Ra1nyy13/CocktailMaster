@@ -167,12 +167,12 @@ private fun CatalogSearch(
                     stringResource(label),
                     selected = state.alcohol == filter,
                     onClick = { actions.selectAlcohol(filter) },
-                    enabled = state.mode == SearchMode.NAME || filter == AlcoholFilter.ALL,
+                    enabled = state.alcoholFiltersEnabled || filter == AlcoholFilter.ALL,
                     showCheck = false,
                 )
             }
         }
-        if (state.mode == SearchMode.INGREDIENT) {
+        if (!state.alcoholFiltersEnabled) {
             Text(stringResource(R.string.cocktail_filter_ingredient_hint), style = MaterialTheme.typography.bodySmall)
         }
         if (state.request is CatalogRequest.Search) {

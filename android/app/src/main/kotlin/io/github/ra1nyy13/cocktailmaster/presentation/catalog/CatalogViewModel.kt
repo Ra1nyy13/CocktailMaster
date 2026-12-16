@@ -42,7 +42,15 @@ internal data class CatalogUiState(
     val request: CatalogRequest = CatalogRequest.Featured(),
     val results: LoadState<List<CocktailPreview>>? = LoadState.Loading,
     val previousResults: List<CocktailPreview> = emptyList(),
-)
+    val previousResultsFromIngredientSearch: Boolean = false,
+) {
+    /** Учитывает черновик, источник текущей подборки и сохранённые на экране карточки. */
+    val alcoholFiltersEnabled: Boolean
+        get() = mode == SearchMode.NAME && !request.isIngredientSearch && !previousResultsFromIngredientSearch
+}
+
+private val CatalogRequest.isIngredientSearch: Boolean
+    get() = this is CatalogRequest.Search && mode == SearchMode.INGREDIENT
 
 /** Сохраняет параметры запроса, применяет фильтр имени к уже полученным карточкам. */
 @HiltViewModel
@@ -76,7 +84,7 @@ internal class CatalogViewModel
 
         /** Меняет подборку через API, а выдачу по названию фильтрует локально. */
         fun selectAlcohol(filter: AlcoholFilter) {
-            if (state.value.mode == SearchMode.INGREDIENT) return
+            if (!state.value.alcoholFiltersEnabled) return
             applyAlcohol(filter)
         }
 
@@ -130,6 +138,8 @@ internal class CatalogViewModel
                     request = request,
                     results = LoadState.Loading,
                     previousResults = (it.results as? LoadState.Content)?.value ?: it.previousResults,
+                    previousResultsFromIngredientSearch =
+                        if (it.results is LoadState.Content) it.request.isIngredientSearch else it.previousResultsFromIngredientSearch,
                 )
             }
             job =
@@ -162,7 +172,9 @@ internal class CatalogViewModel
                             items
                         }
                 }
-            state.update { it.copy(results = visible.asLoadState(), previousResults = emptyList()) }
+            state.update {
+                it.copy(results = visible.asLoadState(), previousResults = emptyList(), previousResultsFromIngredientSearch = false)
+            }
         }
     }
 

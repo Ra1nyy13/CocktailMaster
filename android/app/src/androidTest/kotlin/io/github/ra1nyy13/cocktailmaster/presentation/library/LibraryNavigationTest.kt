@@ -181,6 +181,28 @@ internal class LibraryNavigationTest {
     }
 
     @Test
+    fun changingDraftModeKeepsIngredientResultsAndDisablesSpecializedFilters() {
+        fixture.searchByIngredient = { DomainResult.Success(listOf(CocktailPreview("15346", "155 Belmont", null))) }
+        start()
+        section("Каталог")
+        compose.onNodeWithText("По ингредиенту").performClick()
+        compose.onNode(hasSetTextAction()).performTextInput("Vodka")
+        compose.onNode(hasSetTextAction()).performImeAction()
+        gridItem(CATALOG_LIST_TAG, "155 Belmont").assertIsDisplayed()
+        compose.onNodeWithTag(CATALOG_LIST_TAG).performScrollToIndex(0)
+
+        compose.onNodeWithText("По названию").performClick().assertIsSelected()
+        compose.onNodeWithText("Безалкогольные").assertIsNotEnabled()
+        compose.onNodeWithText("Алкогольные").assertIsNotEnabled()
+        compose.onNodeWithText("Все").assertIsSelected()
+        gridItem(CATALOG_LIST_TAG, "155 Belmont").assertIsDisplayed()
+        compose.runOnIdle {
+            assertEquals(listOf("Vodka"), fixture.ingredientSearches)
+            assertTrue(fixture.nameSearches.isEmpty())
+        }
+    }
+
+    @Test
     fun rendersCancellableNormalAndProlongedCatalogWait() {
         var phase by mutableStateOf(ServerWait.Initial)
         var cancelled by mutableStateOf(false)
