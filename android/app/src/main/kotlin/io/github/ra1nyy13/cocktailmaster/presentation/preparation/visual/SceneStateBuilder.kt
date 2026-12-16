@@ -81,7 +81,11 @@ internal class SceneStateBuilder(
     private fun portion(
         item: ShelfIngredient,
         prepared: PreparedForm?,
-    ) = DepositedPortion(item, AdditionVisualResolver.resolve(item.row.quantity, item.visual.form, prepared), prepared)
+    ) = DepositedPortion(
+        item,
+        AdditionVisualResolver.resolve(item.row.quantity, item.visual.form, prepared, item.visual.preferredTool),
+        prepared,
+    )
 
     private fun rowKey(id: String) = InternalId.canonical(id) ?: id
 

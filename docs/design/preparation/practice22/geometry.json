@@ -1,0 +1,262 @@
+{
+  "schemaVersion": 1,
+  "figmaFile": "https://www.figma.com/design/Apqo6xzIrXXLnYPGV7kjyq",
+  "assetCount": 4,
+  "coordinateConvention": "Origin at the top left. x increases right, y increases down. SVGs are always exported at full frame size.",
+  "assets": {
+    "ingredient_ice": {
+      "name": "Ice · three cubes",
+      "figmaComponentId": "23:1052",
+      "svg": "svg/art_prep_ingredient_ice.svg",
+      "viewBox": [
+        0,
+        0,
+        192,
+        154
+      ],
+      "artBounds": {
+        "space": "local_viewBox",
+        "xyxy": [
+          21.5,
+          19.5,
+          175.5,
+          153.0
+        ],
+        "size": [
+          154.0,
+          133.5
+        ]
+      },
+      "anchorSpace": "normalized_top_left_xy",
+      "anchors": {
+        "base": {
+          "xy": [
+            0.661458,
+            0.99026
+          ],
+          "viewBoxXY": [
+            127,
+            152.5
+          ]
+        },
+        "transfer_center": {
+          "xy": [
+            0.513021,
+            0.558442
+          ],
+          "viewBoxXY": [
+            98.5,
+            86
+          ]
+        }
+      },
+      "masks": {},
+      "recommendedScale": {
+        "referenceAsset": "ingredient_citrus",
+        "displayHeight": 29,
+        "relativeVisibleHeight": 1
+      }
+    },
+    "ingredient_ice_cube": {
+      "name": "Ice · single cube",
+      "figmaComponentId": "23:989",
+      "svg": "svg/art_prep_ingredient_ice_cube.svg",
+      "viewBox": [
+        0,
+        0,
+        112,
+        112
+      ],
+      "artBounds": {
+        "space": "local_viewBox",
+        "xyxy": [
+          9.0,
+          8.5,
+          103.0,
+          108.0
+        ],
+        "size": [
+          94.0,
+          99.5
+        ]
+      },
+      "anchorSpace": "normalized_top_left_xy",
+      "anchors": {
+        "base": {
+          "xy": [
+            0.450893,
+            0.955357
+          ],
+          "viewBoxXY": [
+            50.5,
+            107
+          ]
+        },
+        "transfer_center": {
+          "xy": [
+            0.5,
+            0.517857
+          ],
+          "viewBoxXY": [
+            56,
+            58
+          ]
+        }
+      },
+      "masks": {},
+      "recommendedScale": {
+        "referenceAsset": "ingredient_ice",
+        "displayHeight": 18,
+        "relativeVisibleHeight": 0.621
+      }
+    },
+    "ingredient_cola": {
+      "name": "Cola",
+      "figmaComponentId": "23:990",
+      "svg": "svg/art_prep_ingredient_cola.svg",
+      "viewBox": [
+        0,
+        0,
+        176,
+        260
+      ],
+      "artBounds": {
+        "space": "local_viewBox",
+        "xyxy": [
+          27.0,
+          5.0,
+          147.0,
+          255.0
+        ],
+        "size": [
+          120.0,
+          250.0
+        ]
+      },
+      "anchorSpace": "normalized_top_left_xy",
+      "anchors": {
+        "base": {
+          "xy": [
+            0.5,
+            0.976923
+          ],
+          "viewBoxXY": [
+            88,
+            254
+          ]
+        },
+        "pour_left": {
+          "xy": [
+            0.352273,
+            0.061538
+          ],
+          "viewBoxXY": [
+            62,
+            16
+          ]
+        },
+        "pour_right": {
+          "xy": [
+            0.653409,
+            0.061538
+          ],
+          "viewBoxXY": [
+            115,
+            16
+          ]
+        },
+        "neck_center": {
+          "xy": [
+            0.502841,
+            0.046154
+          ],
+          "viewBoxXY": [
+            88.5,
+            12
+          ]
+        }
+      },
+      "masks": {},
+      "recommendedScale": {
+        "referenceAsset": "ingredient_bottle_light",
+        "displayHeight": 38,
+        "relativeVisibleHeight": 1
+      },
+      "contentColor": "#38221B"
+    },
+    "ingredient_sprite": {
+      "name": "Sprite",
+      "figmaComponentId": "23:991",
+      "svg": "svg/art_prep_ingredient_sprite.svg",
+      "viewBox": [
+        0,
+        0,
+        176,
+        260
+      ],
+      "artBounds": {
+        "space": "local_viewBox",
+        "xyxy": [
+          25.0,
+          4.0,
+          151.0,
+          255.0
+        ],
+        "size": [
+          126.0,
+          251.0
+        ]
+      },
+      "anchorSpace": "normalized_top_left_xy",
+      "anchors": {
+        "base": {
+          "xy": [
+            0.5,
+            0.976923
+          ],
+          "viewBoxXY": [
+            88,
+            254
+          ]
+        },
+        "pour_left": {
+          "xy": [
+            0.363636,
+            0.05
+          ],
+          "viewBoxXY": [
+            64,
+            13
+          ]
+        },
+        "pour_right": {
+          "xy": [
+            0.636364,
+            0.05
+          ],
+          "viewBoxXY": [
+            112,
+            13
+          ]
+        },
+        "neck_center": {
+          "xy": [
+            0.5,
+            0.038462
+          ],
+          "viewBoxXY": [
+            88,
+            10
+          ]
+        }
+      },
+      "masks": {},
+      "recommendedScale": {
+        "referenceAsset": "ingredient_bottle_light",
+        "displayHeight": 38,
+        "relativeVisibleHeight": 1
+      },
+      "contentColor": "#D7E9E8"
+    }
+  }
+}

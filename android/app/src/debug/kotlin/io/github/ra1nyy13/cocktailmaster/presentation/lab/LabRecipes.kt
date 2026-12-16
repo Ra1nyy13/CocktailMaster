@@ -26,6 +26,7 @@ internal enum class LabPreset(
     STRUCTURED_STIR(R.string.lab_structured_stir),
     EIGHT(R.string.lab_eight),
     LONG(R.string.lab_long_counter),
+    ICE_AND_SODA(R.string.lab_ice_and_soda),
     DEMO(R.string.lab_demo),
 }
 
@@ -56,6 +57,10 @@ internal enum class LabIngredient(
     SUGAR("Сахар", "sugar"),
     HONEY("Мёд", "honey"),
     WATER("Вода", "water"),
+    ICE("Лёд", "ice"),
+    ICE_CUBE("Кубик льда", "ice_cube"),
+    COLA("Кола", "cola"),
+    SPRITE("Sprite", "sprite"),
     UNKNOWN("Ягода икса", null),
     ;
 
@@ -110,6 +115,12 @@ internal fun labRecipe(options: LabOptions): CocktailRecipe {
                 Triple(
                     rows(LabIngredient.GIN to LabMeasure.ML, LabIngredient.SUGAR to LabMeasure.G, LabIngredient.MINT to LabMeasure.PCS),
                     PreparationMethod.STIR,
+                    PreparationPlan.SequentialPlan,
+                )
+            LabPreset.ICE_AND_SODA ->
+                Triple(
+                    rows(LabIngredient.ICE to LabMeasure.PCS, LabIngredient.COLA to LabMeasure.ML, LabIngredient.SPRITE to LabMeasure.ML),
+                    PreparationMethod.BUILD,
                     PreparationPlan.SequentialPlan,
                 )
             LabPreset.EIGHT, LabPreset.LONG ->

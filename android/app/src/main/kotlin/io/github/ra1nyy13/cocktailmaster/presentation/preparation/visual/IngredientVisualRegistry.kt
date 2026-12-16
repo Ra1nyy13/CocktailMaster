@@ -24,8 +24,16 @@ internal enum class WorkbenchIngredientArt(
     LIME_HALF(R.drawable.art_prep_ingredient_citrus, PreparationAssetGeometry.ingredientCitrus),
     LIME_WEDGE(R.drawable.art_prep_ingredient_citrus_wedge, PreparationAssetGeometry.ingredientCitrusWedge),
     MINT(R.drawable.art_prep_ingredient_mint, PreparationAssetGeometry.ingredientMint),
+    ICE(R.drawable.art_prep_ingredient_ice, PreparationAssetGeometry.ingredientIce),
+    ICE_CUBE(R.drawable.art_prep_ingredient_ice_cube, PreparationAssetGeometry.ingredientIceCube, 18f),
+    COLA(R.drawable.art_prep_ingredient_cola, PreparationAssetGeometry.ingredientCola, 38f),
+    SPRITE(R.drawable.art_prep_ingredient_sprite, PreparationAssetGeometry.ingredientSprite, 38f),
     SUGAR(R.drawable.art_prep_ingredient_sugar, PreparationAssetGeometry.ingredientSugar),
     NEUTRAL_JAR(R.drawable.art_prep_ingredient_unknown, PreparationAssetGeometry.ingredientUnknown),
+    ;
+
+    /** Геометрическая точка переноса может отличаться от нижней опоры на стойке. */
+    val transferCenter: ScenePoint get() = geometry.anchors["transfer_center"] ?: geometry.bounds.center
 }
 
 /** Связывает вектор с формой и цветом содержимого. */
@@ -33,6 +41,7 @@ internal data class IngredientVisual(
     val art: WorkbenchIngredientArt,
     val form: VisualForm,
     val argb: Long,
+    val preferredTool: AdditionTool? = null,
 ) {
     /** Подменяет только подготовленную графику нарезанного лайма. */
     fun preparedArt(prepared: PreparedForm?): WorkbenchIngredientArt =
@@ -58,8 +67,9 @@ internal class IngredientVisualRegistry(
         name: String,
     ): IngredientVisual {
         val normalized = name.normalized()
-        return models[key?.normalized()] ?: models[stableIds[id?.normalized()]]
-            ?: models[normalized] ?: models[normalized.substringBefore(' ')] ?: unknown
+        return models[key?.normalized()] ?: models[stableIds[id?.normalized()]] ?: models[normalized]
+            ?: models[normalized.substringBefore(' ')]?.takeUnless { it.art in exactNameOnly }
+            ?: unknown
     }
 
     companion object {
@@ -71,6 +81,11 @@ internal class IngredientVisualRegistry(
         private val herb = IngredientVisual(WorkbenchIngredientArt.HERB, VisualForm.SOLID, 0xFF77AF79)
         private val granular = IngredientVisual(WorkbenchIngredientArt.GENERIC, VisualForm.GRANULAR, 0xFFE4CCAD)
         private val syrup = IngredientVisual(WorkbenchIngredientArt.BOTTLE, VisualForm.VISCOUS, 0xFFC17B42)
+        private val ice = IngredientVisual(WorkbenchIngredientArt.ICE, VisualForm.SOLID, 0xFF91BDCF, AdditionTool.DIRECT)
+        private val cola = IngredientVisual(WorkbenchIngredientArt.COLA, VisualForm.LIQUID, 0xFF38221B, AdditionTool.JIGGER)
+        private val sprite = IngredientVisual(WorkbenchIngredientArt.SPRITE, VisualForm.LIQUID, 0xFFD7E9E8, AdditionTool.JIGGER)
+        private val exactNameOnly =
+            setOf(WorkbenchIngredientArt.ICE, WorkbenchIngredientArt.ICE_CUBE, WorkbenchIngredientArt.COLA, WorkbenchIngredientArt.SPRITE)
         private val unknown = IngredientVisual(WorkbenchIngredientArt.NEUTRAL_JAR, VisualForm.UNKNOWN, 0xFFA6ADCD)
         private val models =
             buildMap {
@@ -102,9 +117,13 @@ internal class IngredientVisualRegistry(
                 register(granular, "salt", "соль", "powder", "порошок")
                 register(granular.copy(art = WorkbenchIngredientArt.SUGAR), "sugar", "сахар")
                 register(syrup, "syrup", "honey", "сироп", "мёд", "мед")
+                register(ice, "ice", "ice cube", "ice cubes", "crushed ice", "лёд", "лед", "кубики льда")
+                register(ice.copy(art = WorkbenchIngredientArt.ICE_CUBE), "ice_cube")
+                register(cola, "cola", "coke", "coca-cola", "coca cola", "pepsi", "кола", "кока-кола", "пепси")
+                register(sprite, "sprite", "7-up", "7up", "lemon-lime soda", "lemon lime soda", "спрайт", "севен ап")
             }
 
-        // UUID согласованы с V2 и V4 PostgreSQL, чтобы сохранённые рецепты открывались офлайн.
+        // UUID согласованы с миграциями PostgreSQL и административными запросами Bruno.
         private val stableIds =
             mapOf(
                 "06dfb410-3bd3-4c57-bac1-992a934dda68" to "water",
@@ -116,6 +135,9 @@ internal class IngredientVisualRegistry(
                 "9b8480a8-4935-5016-801d-905104146f94" to "rum",
                 "1603e1a9-99cf-5a7b-bcbd-8e95fbe7af72" to "whiskey",
                 "1d8ecdab-e9a9-5d01-90f4-ef0a0ed0aab2" to "sugar",
+                "3bcdc89b-ac82-4cf4-9ca0-9be86031b91e" to "ice",
+                "9c89409f-c6e5-40b6-a926-d057bef67178" to "cola",
+                "5a650ae8-b302-41d9-a1f4-f299e6f8abc8" to "sprite",
             )
     }
 }

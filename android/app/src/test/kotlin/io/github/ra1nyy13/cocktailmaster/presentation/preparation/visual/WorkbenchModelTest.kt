@@ -18,6 +18,69 @@ import kotlin.test.assertTrue
 
 internal class WorkbenchModelTest {
     @Test
+    fun newAliasesMatchWholeNamesAndKeepLiquidColorsSeparate() {
+        val registry = IngredientVisualRegistry()
+        val examples =
+            mapOf(
+                WorkbenchIngredientArt.ICE to listOf("ice", "Ice Cube", "ice cubes", "crushed ice", "Лёд", "лед", "кубики льда"),
+                WorkbenchIngredientArt.COLA to listOf("cola", "coke", "coca-cola", "Coca Cola", "pepsi", "кола", "кока-кола", "пепси"),
+                WorkbenchIngredientArt.SPRITE to
+                    listOf(
+                        "sprite",
+                        "7-up",
+                        "7up",
+                        "lemon-lime soda",
+                        "lemon lime soda",
+                        "спрайт",
+                        "севен ап",
+                    ),
+            )
+        examples.forEach { (art, names) ->
+            names.forEach { name -> assertEquals(art, registry.resolve(row("  $name ", MeasurementUnit.PCS)).art) }
+        }
+        assertEquals(WorkbenchIngredientArt.NEUTRAL_JAR, registry.resolve(row("Ice cream", MeasurementUnit.PCS)).art)
+        assertEquals(0xFFD7E9E8, registry.resolve(row("Sprite", MeasurementUnit.ML)).argb)
+        assertEquals(0xFF38221B, registry.resolve(row("Кола", MeasurementUnit.ML)).argb)
+    }
+
+    @Test
+    fun iceTransfersDirectlyForAnyMeasureAndPersistsWithoutFillingGlass() {
+        val ice = row("Лёд", MeasurementUnit.PCS, 1)
+        val cola = row("Кола", MeasurementUnit.ML, 2)
+        val measures =
+            listOf(
+                ice.quantity,
+                row("Лёд", MeasurementUnit.G).quantity,
+                IngredientQuantity.OriginalText("100 g"),
+                IngredientQuantity.Unknown,
+            )
+        val scenes =
+            SceneStateBuilder(
+                listOf(ice, cola),
+                listOf(step(ice, IngredientAction.ADD), step(cola, IngredientAction.ADD)),
+                IngredientVisualRegistry(),
+            )
+        val visual = IngredientVisualRegistry().resolve(ice)
+        for (measure in measures) {
+            assertEquals(
+                AdditionVisual(AdditionTool.DIRECT, VisualForm.SOLID, true),
+                AdditionVisualResolver.resolve(measure, visual.form, preferredTool = visual.preferredTool),
+            )
+        }
+        assertEquals(
+            AdditionTool.JIGGER,
+            AdditionVisualResolver.resolve(ice.quantity, visual.form, PreparedForm.JUICE, visual.preferredTool).tool,
+        )
+        assertEquals(0f, scenes.at(0).liquidFraction(1f))
+        assertEquals(0f, scenes.at(1).liquidFraction(0f))
+        assertEquals(1, scenes.at(1).portions.count { it.ingredient.visual.art == WorkbenchIngredientArt.ICE })
+        assertEquals(1, scenes.at(2).portions.count { it.ingredient.visual.art == WorkbenchIngredientArt.ICE })
+        assertTrue(scenes.at(0).portions.isEmpty())
+        assertEquals(ScenePoint(98.5f, 86f), visual.art.transferCenter)
+        assertEquals(ScenePoint(127f, 152.5f), visual.art.geometry.anchor("base"))
+    }
+
+    @Test
     fun catalogKeyTakesPriorityOverSeedIdAndName() {
         val id = "c456647a-1398-4236-97a8-57729a3ea065"
         val row = row("Gin", MeasurementUnit.PCS).copy(catalogId = id.uppercase())
@@ -71,6 +134,9 @@ internal class WorkbenchModelTest {
                 "1d8ecdab-e9a9-5d01-90f4-ef0a0ed0aab2" to ("sugar" to WorkbenchIngredientArt.SUGAR),
                 "c456647a-1398-4236-97a8-57729a3ea065" to ("lime" to WorkbenchIngredientArt.LIME_HALF),
                 "b16408e9-58db-47a7-bf0a-23aea7a95144" to ("mint" to WorkbenchIngredientArt.MINT),
+                "3bcdc89b-ac82-4cf4-9ca0-9be86031b91e" to ("ice" to WorkbenchIngredientArt.ICE),
+                "9c89409f-c6e5-40b6-a926-d057bef67178" to ("cola" to WorkbenchIngredientArt.COLA),
+                "5a650ae8-b302-41d9-a1f4-f299e6f8abc8" to ("sprite" to WorkbenchIngredientArt.SPRITE),
             )
         val cold = IngredientVisualRegistry()
         val custom = row("Другой напиток", MeasurementUnit.ML, 3)
@@ -100,7 +166,20 @@ internal class WorkbenchModelTest {
             mapOf(
                 AdditionTool.JIGGER to listOf("10ml", "1 l", "2 cl", "1 fl. oz", "1 oz", "3 dashes", "dash", "as needed", "1 мл"),
                 AdditionTool.SPOON to listOf("1 tsp", "2 teaspoons", "½ tbsp", "tablespoon", "a pinch", "щепотка"),
-                AdditionTool.DIRECT to listOf("2 slices", "3 leaves", "1 sprig", "1 wedge", "2 шт."),
+                AdditionTool.DIRECT to
+                    listOf(
+                        "2 slices",
+                        "3 leaves",
+                        "1 sprig",
+                        "1 wedge",
+                        "2 шт.",
+                        "1 cube",
+                        "2 ice cubes",
+                        "1 кубик",
+                        "2 кубика",
+                        "5 кубиков",
+                        "1 куб",
+                    ),
             )
         measures.forEach { (expected, texts) ->
             texts.forEach { text ->
@@ -110,6 +189,13 @@ internal class WorkbenchModelTest {
             }
         }
         assertEquals(AdditionTool.JIGGER, AdditionVisualResolver.resolve(IngredientQuantity.Unknown, VisualForm.UNKNOWN).tool)
+        for (text in listOf("cubelet", "cubed", "кубический", "эскуб")) {
+            assertEquals(
+                AdditionTool.JIGGER,
+                AdditionVisualResolver.resolve(IngredientQuantity.OriginalText(text), VisualForm.UNKNOWN).tool,
+                text,
+            )
+        }
         assertEquals(
             VisualForm.GRANULAR,
             AdditionVisualResolver.resolve(IngredientQuantity.OriginalText("pinch"), VisualForm.LIQUID).contents,

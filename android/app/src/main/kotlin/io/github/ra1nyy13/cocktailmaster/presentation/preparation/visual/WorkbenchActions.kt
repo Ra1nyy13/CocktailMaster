@@ -381,7 +381,10 @@ private fun DrawScope.drawPortion(
             for (index in 0..6) {
                 drawCircle(color, 1.25f, center.offset() + Offset((index % 4 - 1.5f) * 2.4f, index / 4 * 2.2f - 1f))
             }
-        else -> drawIngredient(ingredients.getValue(model), model, center, 16f, alpha)
+        else -> {
+            val size = if (model == WorkbenchIngredientArt.ICE) 24f else 16f
+            drawIngredient(ingredients.getValue(model), model, center, size, alpha)
+        }
     }
 }
 
@@ -424,7 +427,7 @@ private fun DrawScope.drawIngredient(
     val model = item.geometry
     drawAsset(
         painter,
-        SceneTransform(model, model.bounds.center, center, size / maxOf(model.bounds.width, model.bounds.height), rotation),
+        SceneTransform(model, item.transferCenter, center, size / maxOf(model.bounds.width, model.bounds.height), rotation),
         alpha,
     )
 }

@@ -1,0 +1,30 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" width="112" height="112" viewBox="0 0 112 112" fill="none">
+  <defs>
+    <clipPath id="clip0_23_988">
+      <rect width="91.84" height="91.84" fill="white" transform="translate(229 29) rotate(8)" />
+    </clipPath>
+  </defs>
+  <g transform="translate(-38 -24)">
+    <g id="art_prep_ingredient_ice_cube">
+      <g id="ÐÐµÐºÑÐ¾ÑÐ½ÑÐµ Ð¿Ð»Ð¾ÑÐºÐ¾ÑÑÐ¸">
+        <g id="Ice body">
+          <path id="Vector" d="M51 54C51 50.6667 53 48.3333 57 47L102 35C106 33.6667 109.667 34.3333 113 37L136 59C138.667 61 139.667 64.3333 139 69L134 106C133.333 110 131 113 127 115L93 129C89.6667 130.333 86.3333 130 83 128L55 111C51 108.333 49 104.667 49 100L51 54Z" fill="#A9CFD9" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" stroke="#325262" />
+          <path id="Vector_2" d="M53 57L89 72L86 127L56 108C53.3333 106 52 103 52 99L53 57Z" fill="#85B2C4" />
+          <path id="Vector_3" d="M91 72L135 62L131 105C130.333 107.667 128.333 110 125 112L91 127V72Z" fill="#74A6BC" />
+          <path id="Vector_4" d="M57 51L104 38C106.667 37.3333 109 38 111 40L133 60L92 72L57 59C53.6667 57.6667 53.6667 55 57 51Z" fill="#CDE5E8" />
+        </g>
+        <g id="Reflections and bevels">
+          <path id="Vector_5" d="M61 57L102 43C104.667 41 107.667 41.3333 111 44L124 55C110.667 52.3333 100 54.3333 92 61L79 64L61 57Z" fill="#E1F4F5" />
+          <path id="Vector_6" d="M63 66C65.6667 70.6667 69.6667 73.6667 75 75L81 79L78 92C71.3333 86.6667 65.3333 82.6667 60 80V67L63 66Z" fill="#BADEE1" />
+          <path id="Vector_7" d="M95 76L129 67L127 78C119.667 84 109.333 88.3333 96 91L95 76Z" fill="#A8CDD5" />
+          <path id="Vector_8" d="M59.0002 95C65.0002 102.333 72.3335 107 81.0002 109V120C73.6668 114.667 67.0002 110.667 61.0002 108C58.3335 106 57.6668 101.667 59.0002 95Z" fill="#BCD8DB" />
+          <path id="Vector_9" d="M97 109C101 107.667 105.333 104.667 110 100C114.667 100.667 120 96.6667 126 88L125 105C119 111.667 109.333 116.333 96 119L97 109Z" fill="#82B3C4" />
+          <path id="Vector_10" d="M58 59L87 71C89.6667 73 91 76.3333 91 81L89 125M92 75L132 63" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round" stroke="#E1F4F5" />
+          <path id="Vector_11" d="M56 69L55 90M97 118L121 108" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round" stroke="#CDE7EA" />
+          <path id="Vector_12" d="M114 82L120 78M68 96L74 101" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#6698AE" />
+        </g>
+      </g>
+    </g>
+  </g>
+</svg>
