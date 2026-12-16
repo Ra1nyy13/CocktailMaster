@@ -50,7 +50,7 @@ internal data class PickerCallbacks(
     val cancel: () -> Unit = {},
 )
 
-/** Показывает справочник и меняет тот же выбор, который отображается на стойке. */
+// Показывает справочник и меняет тот же выбор, который отображается на стойке.
 @Composable
 internal fun IngredientPickerScreen(
     state: ConstructorUiState,

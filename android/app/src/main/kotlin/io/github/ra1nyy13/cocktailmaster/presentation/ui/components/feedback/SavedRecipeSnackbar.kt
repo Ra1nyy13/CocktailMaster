@@ -16,7 +16,7 @@ import kotlinx.coroutines.delay
 
 private enum class NoticeStage { Ready, Visible, Between }
 
-/** Подтверждает одно сохранение после первого видимого кадра и даёт время прочитать каждое уведомление. */
+// Подтверждает одно сохранение после первого видимого кадра и дает время прочитать каждое уведомление.
 @Composable
 internal fun SavedRecipeSnackbar(
     pending: Boolean,

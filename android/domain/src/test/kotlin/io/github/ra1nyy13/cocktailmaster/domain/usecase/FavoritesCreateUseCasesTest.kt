@@ -38,7 +38,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
-/** Проверяет локальное создание, атомарное сохранение и дедупликацию. */
+// Проверяет локальное создание, атомарное сохранение и дедупликацию.
 class FavoritesCreateUseCasesTest {
     private val repository = FakeSavedRecipeRepository()
     private val clock = Clock.fixed(Instant.ofEpochMilli(1000), ZoneOffset.UTC)

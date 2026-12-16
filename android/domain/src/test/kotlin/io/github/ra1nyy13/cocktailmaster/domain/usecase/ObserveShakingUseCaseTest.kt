@@ -9,7 +9,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/** Проверяет доставку и завершение потока событий встряхивания. */
+// Проверяет доставку и завершение потока событий встряхивания.
 class ObserveShakingUseCaseTest {
     private val detector = FakeShakeDetector()
     private val observe = ObserveShakingUseCase(detector)

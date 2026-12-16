@@ -2,7 +2,7 @@ package support
 
 import kotlin.test.*
 
-/** Проверяет защиту от запуска тестов на рабочей БД. */
+// Проверяет защиту от запуска тестов на рабочей БД.
 class TestDatabaseConfigTest {
     private val env = mapOf(
         "TEST_DB_URL" to "jdbc:postgresql://127.0.0.1:5432/cocktailmaster_test",
@@ -10,13 +10,13 @@ class TestDatabaseConfigTest {
         "TEST_DB_PASSWORD" to "example"
     )
 
-    /** Принимает адрес локальной тестовой БД. */
+    // Принимает адрес локальной тестовой БД.
     @Test
     fun acceptsLocalTestDatabase() {
         assertEquals(env["TEST_DB_URL"], TestDatabaseConfig.fromEnvironment(env).url)
     }
 
-    /** Отклоняет рабочую БД, удалённый хост и смену схемы в пользовательском URL. */
+    // Отклоняет рабочую БД, удаленный хост и смену схемы в пользовательском URL.
     @Test
     fun rejectsUnsafeUrls() {
         for (url in listOf(
@@ -26,7 +26,7 @@ class TestDatabaseConfigTest {
         )) assertFailsWith<IllegalArgumentException> { TestDatabaseConfig.fromEnvironment(env + ("TEST_DB_URL" to url)) }
     }
 
-    /** Каждая тестовая переменная обязательна. */
+    // Каждая тестовая переменная обязательна.
     @Test
     fun requiresAllVariables() {
         for (key in env.keys) {

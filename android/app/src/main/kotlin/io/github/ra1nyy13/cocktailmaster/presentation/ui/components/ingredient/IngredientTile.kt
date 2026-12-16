@@ -20,17 +20,15 @@ import androidx.compose.ui.semantics.Role
 import io.github.ra1nyy13.cocktailmaster.R
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.theme.Layout
 
-/**
- * Показывает ингредиент и передаёт нажатие владельцу списка.
- *
- * @param name Название ингредиента.
- * @param selected Признак выбора.
- * @param onClick Обработчик нажатия плитки.
- * @param modifier Модификатор плитки.
- * @param graphic Слот графики ингредиента.
- * @param enabled Разрешает переключение выбора в плитке.
- * @param compact Располагает отметку рядом с подписями для плотного справочника.
- */
+// Показывает ингредиент и передает нажатие владельцу списка.
+//
+// Параметр `name`. Название ингредиента.
+// Параметр `selected`. Признак выбора.
+// Параметр `onClick`. Обработчик нажатия плитки.
+// Параметр `modifier`. Модификатор плитки.
+// Параметр `graphic`. Слот графики ингредиента.
+// Параметр `enabled`. Разрешает переключение выбора в плитке.
+// Параметр `compact`. Располагает отметку рядом с подписями для плотного справочника.
 @Composable
 fun IngredientTile(
     name: String,

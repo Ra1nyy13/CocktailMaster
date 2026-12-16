@@ -19,18 +19,16 @@ import io.github.ra1nyy13.cocktailmaster.R
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.illustration.RecipePlaceholder
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.theme.Layout
 
-/**
- * Показывает превью рецепта и передаёт нажатие вызывающему экрану.
- *
- * @param title Название рецепта.
- * @param description Краткое описание.
- * @param saved Управляет отметкой о сохранении.
- * @param onClick Обработчик нажатия карточки.
- * @param modifier Модификатор карточки.
- * @param horizontal Располагает миниатюру слева от подписей.
- * @param actionLabel Необязательная подпись действия открытия карточки.
- * @param image Слот изображения. По умолчанию показывает локальную заглушку.
- */
+// Показывает превью рецепта и передает нажатие вызывающему экрану.
+//
+// Параметр `title`. Название рецепта.
+// Параметр `description`. Краткое описание.
+// Параметр `saved`. Управляет отметкой о сохранении.
+// Параметр `onClick`. Обработчик нажатия карточки.
+// Параметр `modifier`. Модификатор карточки.
+// Параметр `horizontal`. Располагает миниатюру слева от подписей.
+// Параметр `actionLabel`. Необязательная подпись действия открытия карточки.
+// Параметр `image`. Слот изображения. По умолчанию показывает локальную заглушку.
 @Composable
 fun RecipeCard(
     title: String,

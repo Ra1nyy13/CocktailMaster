@@ -49,7 +49,7 @@ internal data class CatalogActions(
     val openRecipe: (String) -> Unit,
 )
 
-/** Показывает подборку или результаты явного поиска по одному из двух режимов. */
+// Показывает подборку или результаты явного поиска по одному из двух режимов.
 @Composable
 internal fun CatalogScreen(
     state: CatalogUiState,

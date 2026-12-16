@@ -32,14 +32,14 @@ internal sealed interface AccelerometerRegistration {
     ) : AccelerometerRegistration
 }
 
-/** Адаптирует системный акселерометр к холодному потоку событий встряхивания. */
+// Адаптирует системный акселерометр к холодному потоку событий встряхивания.
 internal class AndroidShakeDetector(
     private val accelerometer: Accelerometer,
 ) : ShakeDetector {
-    /** Получает акселерометр из системного сервиса приложения. */
+    // Получает акселерометр из системного сервиса приложения.
     constructor(context: Context) : this(SensorManagerAccelerometer(context))
 
-    /** Регистрирует слушатель на время сбора и освобождает его при закрытии потока. */
+    // Регистрирует слушатель на время сбора и освобождает его при закрытии потока.
     override fun observeShakes(): Flow<ShakeEvent> =
         callbackFlow {
             val recognizer = ShakeRecognizer()

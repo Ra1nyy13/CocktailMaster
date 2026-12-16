@@ -6,29 +6,27 @@ import domain.model.IngredientFields
 import domain.repository.IngredientRepository
 import kotlin.uuid.Uuid
 
-/**
- * Содержит бизнес-операции над каталогом ингредиентов.
- */
+// Содержит бизнес-операции над каталогом ингредиентов.
 class IngredientService(
     private val repository: IngredientRepository
 ) {
 
-    /** Полностью заменяет поля и разрешения одной транзакцией, возвращает null при отсутствии записи. */
+    // Полностью заменяет поля и разрешения одной транзакцией, возвращает null при отсутствии записи.
     suspend fun update(id: Uuid, fields: IngredientFields): CatalogIngredient? {
         validate(fields)
         return repository.update(id, fields)
     }
 
-    /** Удаляет ингредиент вместе с разрешениями, возвращает признак удаления. */
+    // Удаляет ингредиент вместе с разрешениями, возвращает признак удаления.
     suspend fun delete(id: Uuid): Boolean = repository.delete(id)
 
-    /** Сохраняет ингредиент и разрешения одной транзакцией, сообщает о конфликте UUID. */
+    // Сохраняет ингредиент и разрешения одной транзакцией, сообщает о конфликте UUID.
     suspend fun create(id: Uuid, fields: IngredientFields): CatalogIngredient {
         validate(fields)
         return repository.create(id, fields)
     }
 
-    /** Проверяет обязательные поля, уникальность действий и наличие ADD. */
+    // Проверяет обязательные поля, уникальность действий и наличие ADD.
     private fun validate(fields: IngredientFields) {
         val actions = fields.allowedActions
         if (fields.name.isBlank() || fields.categoryCode.isBlank() || fields.assetKey?.isBlank() == true ||
@@ -44,18 +42,14 @@ class IngredientService(
         }
     }
 
-    /**
-     * Возвращает страницу ингредиентов каталога.
-     */
+    // Возвращает страницу ингредиентов каталога.
     suspend fun getPage(limit: Int, offset: Long): CatalogPage =
         repository.getPage(limit, offset)
 
-    /**
-     * Ищет ингредиент по идентификатору.
-     *
-     * @param id UUID ингредиента.
-     * @return Ингредиент или null, если он не найден.
-     */
+    // Ищет ингредиент по идентификатору.
+    //
+    // Параметр `id`. UUID ингредиента.
+    // Результат. Ингредиент или null, если он не найден.
     suspend fun getById(id: Uuid): CatalogIngredient? =
         repository.getById(id)
 }

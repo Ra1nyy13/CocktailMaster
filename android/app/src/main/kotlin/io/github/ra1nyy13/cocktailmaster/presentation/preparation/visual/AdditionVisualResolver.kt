@@ -3,22 +3,22 @@ package io.github.ra1nyy13.cocktailmaster.presentation.preparation.visual
 import io.github.ra1nyy13.cocktailmaster.domain.model.ingredient.IngredientQuantity
 import io.github.ra1nyy13.cocktailmaster.domain.model.ingredient.MeasurementUnit
 
-/** Инструмент переноса условной порции. */
+// Инструмент переноса условной порции.
 internal enum class AdditionTool { JIGGER, SPOON, DIRECT }
 
-/** Визуальный результат обработки исходного продукта перед добавлением. */
+// Визуальный результат обработки исходного продукта перед добавлением.
 internal enum class PreparedForm { JUICE, CUT, CRUSHED }
 
-/** Описывает графику переноса и судьбу исходной порции на стойке. */
+// Описывает графику переноса и судьбу исходной порции на стойке.
 internal data class AdditionVisual(
     val tool: AdditionTool,
     val contents: VisualForm,
     val consumeShelfPortion: Boolean,
 )
 
-/** Выбирает способ показа добавления, сохраняя исходную меру рецепта. */
+// Выбирает способ показа добавления, сохраняя исходную меру рецепта.
 internal object AdditionVisualResolver {
-    /** Учитывает подготовленную форму, предпочтение модели и точную или текстовую меру. */
+    // Учитывает подготовленную форму, предпочтение модели и точную или текстовую меру.
     fun resolve(
         quantity: IngredientQuantity,
         form: VisualForm,

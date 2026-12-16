@@ -22,7 +22,7 @@ import io.github.ra1nyy13.cocktailmaster.domain.model.preparation.MixingMethod
 import kotlin.math.PI
 import kotlin.math.sin
 
-/** Кадр рабочей зоны с единым состоянием ёмкости и переноса. */
+// Кадр рабочей зоны с единым состоянием емкости и переноса.
 internal data class WorkbenchFrame(
     val elapsed: Long,
     val addition: AdditionFrame?,
@@ -32,12 +32,12 @@ internal data class WorkbenchFrame(
     val shakeProgress: Float,
 )
 
-/** Векторные слои и разобранные контуры, общие для отрисовки и диагностики. */
+// Векторные слои и разобранные контуры, общие для отрисовки и диагностики.
 internal class WorkbenchArt(
     val painters: Map<Int, Painter>,
     val paths: Map<String, Path>,
 ) {
-    /** Даёт контур SVG без изменения координат исходного холста. */
+    // Дает контур SVG без изменения координат исходного холста.
     fun path(data: String): Path = paths.getValue(data)
 }
 
@@ -61,7 +61,7 @@ private val toolLayers =
         R.drawable.art_prep_bowl_front,
     )
 
-/** Загружает утверждённые векторы и исходные SVG-контуры конкретной ёмкости. */
+// Загружает утвержденные векторы и исходные SVG-контуры конкретной емкости.
 @Composable
 internal fun rememberWorkbenchArt(vessel: WorkbenchVessel): WorkbenchArt {
     val painters = (glassLayers + toolLayers).associateWith { painterResource(it) }
@@ -76,7 +76,7 @@ internal fun rememberWorkbenchArt(vessel: WorkbenchVessel): WorkbenchArt {
     return WorkbenchArt(painters, paths)
 }
 
-/** Загружает только слои стакана и, при наличии напитка, контур его содержимого. */
+// Загружает только слои стакана и, при наличии напитка, контур его содержимого.
 @Composable
 internal fun rememberStillGlassArt(
     vessel: WorkbenchVessel,
@@ -90,10 +90,10 @@ internal fun rememberStillGlassArt(
     return WorkbenchArt(painters, paths)
 }
 
-/** Дополнительный слой, получающий те же преобразования, маски и опоры, что и сцена. */
+// Дополнительный слой, получающий те же преобразования, маски и опоры, что и сцена.
 internal typealias WorkbenchOverlay = DrawScope.(WorkbenchArt, SceneTransform, List<String>, List<ScenePoint>) -> Unit
 
-/** Рисует ёмкость, исходные материалы и инструменты в согласованном порядке слоёв. */
+// Рисует емкость, исходные материалы и инструменты в согласованном порядке слоев.
 internal fun DrawScope.drawWorkbenchActions(
     scene: SceneStep,
     frame: WorkbenchFrame,
@@ -233,7 +233,7 @@ private fun DrawScope.drawLayer(
     colorFilter: ColorFilter? = null,
 ) = drawAsset(art.painters.getValue(layer), pose, alpha, colorFilter)
 
-/** Показывает неподвижный стакан теми же слоями и маской, что и при приготовлении. */
+// Показывает неподвижный стакан теми же слоями и маской, что и при приготовлении.
 internal fun DrawScope.drawStillGlass(
     vessel: WorkbenchVessel,
     art: WorkbenchArt,

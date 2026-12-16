@@ -15,10 +15,10 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import dagger.hilt.android.AndroidEntryPoint
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.theme.CocktailMasterTheme
 
-/** Отдельная точка входа для лаборатории в debug APK. */
+// Отдельная точка входа для лаборатории в debug APK.
 @AndroidEntryPoint
 internal class PreparationLabActivity : ComponentActivity() {
-    /** Открывает лабораторию с локальным сценарием из разрешённых параметров запуска. */
+    // Открывает лабораторию с локальным сценарием из разрешенных параметров запуска.
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()

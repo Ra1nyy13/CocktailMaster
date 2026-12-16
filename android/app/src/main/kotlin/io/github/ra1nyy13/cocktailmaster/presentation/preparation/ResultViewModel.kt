@@ -18,7 +18,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-/** Состояние явной записи на экране результата. */
+// Состояние явной записи на экране результата.
 internal sealed interface ResultSaveState {
     data object NotSaved : ResultSaveState
 
@@ -31,7 +31,7 @@ internal sealed interface ResultSaveState {
     ) : ResultSaveState
 }
 
-/** Сохраняет результат через общие операции избранного и сообщает о фактической записи. */
+// Сохраняет результат через общие операции избранного и сообщает о фактической записи.
 @HiltViewModel
 internal class ResultViewModel
     @Inject
@@ -45,7 +45,7 @@ internal class ResultViewModel
         val saveState = state.asStateFlow()
         private var lookup: Job? = null
 
-        /** Обновляет состояние сохранения по локальному снимку или внешнему ID. */
+        // Обновляет состояние сохранения по локальному снимку или внешнему ID.
         fun show(recipe: CocktailRecipe) {
             if (state.value == ResultSaveState.Saving) return
             if (recipe.savedAt != null) {
@@ -69,7 +69,7 @@ internal class ResultViewModel
                 }
         }
 
-        /** Атомарно добавляет оригинал в избранное и сообщает о завершении локальной операции. */
+        // Атомарно добавляет оригинал в избранное и сообщает о завершении локальной операции.
         fun save(
             recipeId: String,
             onSaved: () -> Unit,

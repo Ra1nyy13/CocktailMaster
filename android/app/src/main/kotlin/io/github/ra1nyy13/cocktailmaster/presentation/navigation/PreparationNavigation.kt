@@ -40,27 +40,27 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 
-/** Указывает, из какого раздела был запущен сценарий. */
+// Указывает, из какого раздела был запущен сценарий.
 @Keep
 @Serializable
 internal enum class PreparationSource { CONSTRUCTOR, EXTERNAL, SAVED }
 
-/** Идентифицирует сессию приготовления, состоящую из связанных экранов. */
+// Идентифицирует сессию приготовления, состоящую из связанных экранов.
 @Serializable
 internal data class PreparationGraph(
     val recipeId: String,
     val source: PreparationSource = PreparationSource.CONSTRUCTOR,
 )
 
-/** Открывает последовательность приготовления в текущей сессии. */
+// Открывает последовательность приготовления в текущей сессии.
 @Serializable
 internal data object PreparationRoute
 
-/** Показывает результат текущей сессии. */
+// Показывает результат текущей сессии.
 @Serializable
 internal data object ResultRoute
 
-/** Ведёт последовательность в RESUMED и открывает результат после последнего шага. */
+// Ведет последовательность в RESUMED и открывает результат после последнего шага.
 @Composable
 internal fun PreparationDestination(
     entry: NavBackStackEntry,
@@ -117,11 +117,11 @@ internal fun PreparationDestination(
     }
 }
 
-/** Завершает граф целиком, не сохраняя его в стеке раздела. */
+// Завершает граф целиком, не сохраняя его в стеке раздела.
 internal fun NavHostController.closePreparation(entry: NavBackStackEntry): Boolean =
     currentBackStackEntry == entry && popBackStack<PreparationGraph>(inclusive = true)
 
-/** Показывает состояние загрузки локального снимка или потерянной сессии. */
+// Показывает состояние загрузки локального снимка или потерянной сессии.
 @Composable
 internal fun PreparationLoadStatus(
     load: LoadState<*>,
@@ -131,7 +131,7 @@ internal fun PreparationLoadStatus(
     PreparationStatus(close) { PreparationLoadContent(load, retry) }
 }
 
-/** Показывает состояние снимка внутри экрана с собственным возвратом. */
+// Показывает состояние снимка внутри экрана с собственным возвратом.
 @Composable
 internal fun PreparationLoadContent(
     load: LoadState<*>,
@@ -147,7 +147,7 @@ internal fun PreparationLoadContent(
     }
 }
 
-/** Показывает доступный возврат рядом с состоянием подготовки. */
+// Показывает доступный возврат рядом с состоянием подготовки.
 @Composable
 internal fun PreparationStatus(
     close: () -> Unit,

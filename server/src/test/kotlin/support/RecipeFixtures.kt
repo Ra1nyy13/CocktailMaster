@@ -6,12 +6,12 @@ import domain.model.DraftStep
 import domain.model.RecipeDraft
 import kotlin.uuid.Uuid
 
-/** Создаёт каталог с известными действиями для тестов генерации. */
+// Создает каталог с известными действиями для тестов генерации.
 fun catalog(size: Int = 3) = List(size) { index ->
     CatalogIngredient(Uuid.random(), "Ингредиент ${index + 1}", "FRUIT", "Фрукты", null, setOf("ADD", "SLICE"))
 }
 
-/** Формирует корректный черновик с одним ADD для каждого ингредиента. */
+// Формирует корректный черновик с одним ADD для каждого ингредиента.
 fun recipeDraft(items: List<CatalogIngredient>, method: String = "BUILD") = RecipeDraft(
     name = "Коктейль",
     instructions = "Смешайте ингредиенты",

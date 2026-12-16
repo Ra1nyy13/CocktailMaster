@@ -55,18 +55,18 @@ import androidx.navigation.compose.LocalOwnersProvider
 import androidx.navigation.compose.composable
 import kotlin.math.roundToInt
 
-/** Связывает типобезопасный маршрут с содержимым, которое можно рисовать во время жеста возврата. */
+// Связывает типобезопасный маршрут с содержимым, которое можно рисовать во время жеста возврата.
 internal class NavigationScreens {
     @PublishedApi
     internal val content = mutableMapOf<kotlin.reflect.KClass<*>, @Composable (NavBackStackEntry) -> Unit>()
 
-    /** Регистрирует запись ComposeNavigator и экран для интерактивного перехода. */
+    // Регистрирует запись ComposeNavigator и экран для интерактивного перехода.
     inline fun <reified T : Any> NavGraphBuilder.screen(noinline body: @Composable (NavBackStackEntry) -> Unit) {
         content[T::class] = body
         composable<T> { entry -> body(entry) }
     }
 
-    /** Рисует содержимое указанной записи. */
+    // Рисует содержимое указанной записи.
     @Composable
     fun Render(entry: NavBackStackEntry) {
         content.entries.first { entry.destination.hasRoute(it.key) }.value(entry)
@@ -80,7 +80,7 @@ private data class ChildExit(
 
 private val LocalChildExits = staticCompositionLocalOf<MutableMap<String, ChildExit>> { error("No navigation host") }
 
-/** Направляет системный Back и жест в обработчик экранной кнопки закрытия. */
+// Направляет системный Back и жест в обработчик экранной кнопки закрытия.
 @Composable
 internal fun ChildRouteExit(
     entry: NavBackStackEntry,
@@ -120,7 +120,7 @@ private fun slideBetween(
     return if (closing) Slide(settled, current, true) else Slide(current, settled, false)
 }
 
-/** Рисует до двух записей ComposeNavigator, сохраняя владельцев состояния и время переходов. */
+// Рисует до двух записей ComposeNavigator, сохраняя владельцев состояния и время переходов.
 @Composable
 internal fun InteractiveNavHost(
     nav: NavHostController,
@@ -163,7 +163,7 @@ internal fun InteractiveNavHost(
                 motion = slideBetween(settled, current, backStack)
                 fraction = 0f
                 if (coroutineContext[MotionDurationScale]?.scaleFactor != 0f) {
-                    // Разрешаем экрану создать первый layout до начала отсчёта анимации.
+                    // Разрешаем экрану создать первый layout до начала отсчета анимации.
                     withFrameNanos { }
                     withFrameNanos { }
                 }

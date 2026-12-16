@@ -15,19 +15,17 @@ import io.github.ra1nyy13.cocktailmaster.R
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.button.CocktailButton
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.theme.Layout
 
-/** Варианты информационной карточки содержимого. */
+// Варианты информационной карточки содержимого.
 enum class ContentStatus { Loading, Empty, Error, Offline }
 
-/**
- * Показывает состояние содержимого независимо от экрана и выполняемой операции.
- *
- * @param status Определяет визуальный индикатор состояния.
- * @param title Краткий заголовок состояния.
- * @param modifier Модификатор карточки.
- * @param description Дополнительное пояснение или подсказка пользователю.
- * @param actionLabel Подпись необязательной кнопки. Кнопка показывается вместе с [onAction].
- * @param onAction Обработчик действия, заданного вызывающим экраном.
- */
+// Показывает состояние содержимого независимо от экрана и выполняемой операции.
+//
+// Параметр `status`. Определяет визуальный индикатор состояния.
+// Параметр `title`. Краткий заголовок состояния.
+// Параметр `modifier`. Модификатор карточки.
+// Параметр `description`. Дополнительное пояснение или подсказка пользователю.
+// Параметр `actionLabel`. Подпись необязательной кнопки. Кнопка показывается вместе с [onAction].
+// Параметр `onAction`. Обработчик действия, заданного вызывающим экраном.
 @Composable
 fun ContentState(
     status: ContentStatus,

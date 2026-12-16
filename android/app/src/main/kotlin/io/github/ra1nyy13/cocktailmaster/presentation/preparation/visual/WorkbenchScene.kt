@@ -42,7 +42,7 @@ import androidx.compose.ui.unit.sp
 import io.github.ra1nyy13.cocktailmaster.R
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.theme.LocalDarkTheme
 
-/** Отображает ингредиенты и работу инструментов на одной поверхности с общей перспективой. */
+// Отображает ингредиенты и работу инструментов на одной поверхности с общей перспективой.
 @Composable
 internal fun WorkbenchScene(
     scene: SceneStep,
@@ -140,7 +140,7 @@ internal fun WorkbenchScene(
     }
 }
 
-/** Отрисовывает неподвижную стойку, стакан и модели в выделенной области. */
+// Отрисовывает неподвижную стойку, стакан и модели в выделенной области.
 @Composable
 internal fun WorkbenchStillLife(
     modifier: Modifier = Modifier,
@@ -209,7 +209,7 @@ private fun DrawScope.drawCounterModel(
     drawAsset(painter, slot.transform, alpha)
 }
 
-/** Отрисовывает слой на полном исходном холсте, включая прозрачные поля. */
+// Отрисовывает слой на полном исходном холсте, включая прозрачные поля.
 internal fun DrawScope.drawAsset(
     painter: Painter,
     transform: SceneTransform,
@@ -219,13 +219,13 @@ internal fun DrawScope.drawAsset(
     with(painter) { draw(Size(transform.geometry.width, transform.geometry.height), alpha = alpha, colorFilter = colorFilter) }
 }
 
-/** Применяет ту же матрицу к рисунку, контуру маски и диагностике. */
+// Применяет ту же матрицу к рисунку, контуру маски и диагностике.
 internal fun DrawScope.withAssetTransform(
     pose: SceneTransform,
     block: DrawScope.() -> Unit,
 ) = withTransform({ transform(pose.canvasMatrix()) }, block)
 
-/** Переводит общий преобразователь сцены в матрицу Compose Canvas. */
+// Переводит общий преобразователь сцены в матрицу Compose Canvas.
 internal fun SceneTransform.canvasMatrix(): Matrix {
     val origin = place(ScenePoint(0f, 0f))
     val horizontal = place(ScenePoint(1f, 0f)) - origin

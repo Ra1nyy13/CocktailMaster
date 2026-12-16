@@ -7,9 +7,7 @@ import io.ktor.server.application.Application
 import io.ktor.server.application.ApplicationStopped
 import org.jetbrains.exposed.v1.jdbc.Database
 
-/**
- * Инициализирует подключение к PostgreSQL и применяет миграции.
- */
+// Инициализирует подключение к PostgreSQL и применяет миграции.
 fun Application.configureDatabase(config: ServerConfig): Database {
     val dataSource = DatabaseFactory().createDataSource(config)
 
@@ -18,7 +16,7 @@ fun Application.configureDatabase(config: ServerConfig): Database {
         Database.connect(dataSource)
     } catch (exception: Exception) {
         // При ошибке инициализации базы
-        // освобождаем созданный пул.
+        // Освобождаем созданный пул.
         dataSource.close()
         throw exception
     }

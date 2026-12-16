@@ -9,7 +9,7 @@ import java.io.File
 import java.util.concurrent.TimeUnit
 import kotlin.uuid.Uuid
 
-/** Прогоняет коллекцию против Ktor и изолированной PostgreSQL с подставным провайдером. */
+// Прогоняет коллекцию против Ktor и изолированной PostgreSQL с подставным провайдером.
 fun main(args: Array<String>) {
     val collection = File(args[0]).absoluteFile
     val report = File(args[1]).absoluteFile

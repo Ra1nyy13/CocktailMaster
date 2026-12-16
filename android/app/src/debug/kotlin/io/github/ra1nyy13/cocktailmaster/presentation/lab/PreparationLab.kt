@@ -60,7 +60,7 @@ import io.github.ra1nyy13.cocktailmaster.presentation.ui.theme.Layout
 
 private enum class Panel { CONFIGURE, GALLERY }
 
-/** Запускает рабочую сцену с отладочными рецептами и инструментами просмотра кадров. */
+// Запускает рабочую сцену с отладочными рецептами и инструментами просмотра кадров.
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun PreparationLab(

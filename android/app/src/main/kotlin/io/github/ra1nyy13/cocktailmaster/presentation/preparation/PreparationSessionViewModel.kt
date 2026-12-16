@@ -18,7 +18,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-/** Загружает и освобождает снимок в пределах графа приготовления. */
+// Загружает и освобождает снимок в пределах графа приготовления.
 @HiltViewModel
 internal class PreparationSessionViewModel
     @Inject
@@ -32,7 +32,7 @@ internal class PreparationSessionViewModel
         private var read: Job? = null
         private var owner: Any? = null
 
-        /** Открывает сессию один раз, в том числе при восстановлении маршрута из сохранённых аргументов. */
+        // Открывает сессию один раз, в том числе при восстановлении маршрута из сохраненных аргументов.
         fun open(route: PreparationGraph) {
             if (request != null) return
             request = route
@@ -40,10 +40,10 @@ internal class PreparationSessionViewModel
             refresh()
         }
 
-        /** Возвращает метаданные внешнего вида, закреплённые за текущим UUID. */
+        // Возвращает метаданные внешнего вида, закрепленные за текущим UUID.
         fun visualKeys(recipeId: String): Map<String, String> = sessions.visualKeys(recipeId)
 
-        /** Обновляет локальный снимок и сохраняет оригинал внешнего рецепта. */
+        // Обновляет локальный снимок и сохраняет оригинал внешнего рецепта.
         fun refresh() {
             val route = request ?: return
             if (read?.isActive == true) return
@@ -79,7 +79,7 @@ internal class PreparationSessionViewModel
                 }
         }
 
-        /** Освобождает оригинал и снимок при удалении графа из стека. */
+        // Освобождает оригинал и снимок при удалении графа из стека.
         override fun onCleared() {
             val route = request ?: return
             owner?.let { sessions.release(route.recipeId, it) }

@@ -8,7 +8,7 @@ import io.github.ra1nyy13.cocktailmaster.domain.model.catalog.CatalogIngredient
 import io.github.ra1nyy13.cocktailmaster.presentation.preparation.visual.IngredientVisualRegistry
 import io.github.ra1nyy13.cocktailmaster.presentation.preparation.visual.WorkbenchStillLife
 
-/** Показывает выбранные ингредиенты на стойке с теми же моделями, что при приготовлении. */
+// Показывает выбранные ингредиенты на стойке с теми же моделями, что при приготовлении.
 @Composable
 internal fun BarScene(
     selected: List<CatalogIngredient>,

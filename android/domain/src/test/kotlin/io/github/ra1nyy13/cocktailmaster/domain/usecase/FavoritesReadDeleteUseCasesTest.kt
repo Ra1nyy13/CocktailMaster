@@ -29,7 +29,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 
-/** Проверяет чтение, эмиссии и локальное удаление. */
+// Проверяет чтение, эмиссии и локальное удаление.
 class FavoritesReadDeleteUseCasesTest {
     private val repository = FakeSavedRecipeRepository()
     private val clock = Clock.fixed(Instant.ofEpochMilli(1000), ZoneOffset.UTC)

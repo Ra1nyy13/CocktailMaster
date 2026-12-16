@@ -26,7 +26,7 @@ import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.button.Butto
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.button.CocktailButton
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.theme.Layout
 
-/** Отображает прогресс смешивания и доступные альтернативы датчику. */
+// Отображает прогресс смешивания и доступные альтернативы датчику.
 @Composable
 internal fun ShakeStage(
     state: ShakeUiState,

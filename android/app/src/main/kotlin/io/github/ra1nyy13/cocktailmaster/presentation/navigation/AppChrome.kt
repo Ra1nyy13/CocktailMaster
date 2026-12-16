@@ -76,7 +76,7 @@ internal fun usesWideLayout(): Boolean {
     return config.orientation == Configuration.ORIENTATION_LANDSCAPE || width >= 600.dp
 }
 
-/** Применяет общий каркас раздела и сохраняет измерения панелей при анимации вкладок. */
+// Применяет общий каркас раздела и сохраняет измерения панелей при анимации вкладок.
 @Composable
 internal fun PrimarySection(
     current: MainDestination,

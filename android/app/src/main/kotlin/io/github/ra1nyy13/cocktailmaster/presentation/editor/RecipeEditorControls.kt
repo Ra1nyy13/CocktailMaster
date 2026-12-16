@@ -42,7 +42,7 @@ import io.github.ra1nyy13.cocktailmaster.domain.model.ingredient.MeasurementUnit
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.input.CocktailTextField
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.theme.Layout
 
-/** Отображает продукт, редактируемую меру и доступные действия для строки. */
+// Отображает продукт, редактируемую меру и доступные действия для строки.
 @Composable
 internal fun EditorIngredientRow(
     row: IngredientInput,
@@ -173,7 +173,7 @@ private fun MeasuredQuantity(
     }
 }
 
-/** Показывает подписанное поле выбора и отметку установленного значения. */
+// Показывает подписанное поле выбора и отметку установленного значения.
 @Composable
 internal fun <T> EditorSelect(
     label: String,

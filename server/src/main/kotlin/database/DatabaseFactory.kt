@@ -4,9 +4,9 @@ import config.ServerConfig
 import com.zaxxer.hikari.HikariConfig
 import com.zaxxer.hikari.HikariDataSource
 
-/** Создаёт пул JDBC для миграций и обработки запросов. */
+// Создает пул JDBC для миграций и обработки запросов.
 class DatabaseFactory {
-    /** Открывает пул с параметрами подключения приложения. */
+    // Открывает пул с параметрами подключения приложения.
     fun createDataSource(
         config: ServerConfig
     ): HikariDataSource{

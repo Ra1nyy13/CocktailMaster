@@ -52,7 +52,7 @@ import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.feedback.Con
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.feedback.ContentStatus
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.theme.Layout
 
-/** Отображает сцену, управление и полный план основного сценария и лаборатории. */
+// Отображает сцену, управление и полный план основного сценария и лаборатории.
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun PreparationPlayback(
@@ -132,7 +132,7 @@ internal fun PreparationPlayback(
     }
 }
 
-/** Отрисовывает сцену текущего шага вместе со сборкой и открытием шейкера. */
+// Отрисовывает сцену текущего шага вместе со сборкой и открытием шейкера.
 @Composable
 internal fun PreparationStage(
     scene: SceneStep,
@@ -225,7 +225,7 @@ private fun PlaybackControls(
     }
 }
 
-/** Кнопка действий воспроизведения для узких и широких компоновок. */
+// Кнопка действий воспроизведения для узких и широких компоновок.
 @Composable
 internal fun PlaybackButton(
     @StringRes label: Int,

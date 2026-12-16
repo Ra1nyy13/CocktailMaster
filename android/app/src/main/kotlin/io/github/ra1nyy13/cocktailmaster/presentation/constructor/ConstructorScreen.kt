@@ -54,7 +54,7 @@ internal data class ConstructorCallbacks(
     val refreshIngredients: () -> Unit = {},
 )
 
-/** Показывает стойку и действия, доступные в текущем состоянии конструктора. */
+// Показывает стойку и действия, доступные в текущем состоянии конструктора.
 @Composable
 internal fun ConstructorScreen(
     state: ConstructorUiState,
@@ -65,7 +65,7 @@ internal fun ConstructorScreen(
     if (usesWideLayout()) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val sceneHeight = (maxHeight - Layout.space64).coerceAtLeast(Layout.space64)
-            // Счётчик, три ряда ингредиентов, две кнопки и интервалы между ними.
+            // Счетчик, три ряда ингредиентов, две кнопки и интервалы между ними.
             val wrappedSelectionHeight = Layout.space32 + Layout.touch * 3 + Layout.button * 2 + Layout.space4 * 3 + Layout.space8 * 2
             val scrollIngredients = state.atLimit && maxHeight < wrappedSelectionHeight
             Row(

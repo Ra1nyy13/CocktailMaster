@@ -44,7 +44,7 @@ import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.input.Cockta
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.input.CocktailTextField
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.theme.Layout
 
-/** Позволяет выбрать продукт из справочника или ввести название локально. */
+// Позволяет выбрать продукт из справочника или ввести название локально.
 @Composable
 internal fun EditorIngredientPicker(
     previous: IngredientInput?,

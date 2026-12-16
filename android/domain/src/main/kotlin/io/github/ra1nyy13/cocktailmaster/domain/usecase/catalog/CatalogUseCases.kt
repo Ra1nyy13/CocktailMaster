@@ -13,11 +13,11 @@ import io.github.ra1nyy13.cocktailmaster.domain.repository.CocktailCatalogReposi
 import io.github.ra1nyy13.cocktailmaster.domain.validation.InputValidationError
 import io.github.ra1nyy13.cocktailmaster.domain.validation.RecipeValidator
 
-/** Направляет поисковый запрос во внешний каталог. */
+// Направляет поисковый запрос во внешний каталог.
 class SearchCocktailsUseCase(
     private val repository: CocktailCatalogRepository,
 ) {
-    /** Ищет по названию или одному ингредиенту после удаления краевых пробелов. */
+    // Ищет по названию или одному ингредиенту после удаления краевых пробелов.
     suspend operator fun invoke(
         query: String,
         mode: SearchMode,
@@ -31,12 +31,12 @@ class SearchCocktailsUseCase(
     }
 }
 
-/** Получает и проверяет подробности рецепта TheCocktailDB. */
+// Получает и проверяет подробности рецепта TheCocktailDB.
 class GetExternalRecipeUseCase(
     private val repository: CocktailCatalogRepository,
     private val validator: RecipeValidator = RecipeValidator(),
 ) {
-    /** Читает и проверяет исходный снимок рецепта по непустому внешнему ID. */
+    // Читает и проверяет исходный снимок рецепта по непустому внешнему ID.
     suspend operator fun invoke(sourceRecipeId: String): DomainResult<ImportedRecipe> {
         val id = sourceRecipeId.trim()
         if (id.isEmpty()) return invalidInput(InputValidationError.BlankExternalId)
@@ -56,11 +56,11 @@ class GetExternalRecipeUseCase(
     }
 }
 
-/** Получает краткие карточки начальной подборки внешнего каталога. */
+// Получает краткие карточки начальной подборки внешнего каталога.
 class GetFeaturedCocktailsUseCase(
     private val repository: CocktailCatalogRepository,
 ) {
-    /** Возвращает начальную подборку или ошибку источника. */
+    // Возвращает начальную подборку или ошибку источника.
     suspend operator fun invoke(filter: AlcoholFilter = AlcoholFilter.ALL): DomainResult<List<CocktailPreview>> =
         repository.getFeatured(filter)
 }

@@ -9,15 +9,15 @@ import service.GenerationService
 import service.RecipeProvider
 import service.IngredientService
 
-/** Запускает Netty со штатной конфигурацией Ktor. */
+// Запускает Netty со штатной конфигурацией Ktor.
 fun main(args: Array<String>) {
     io.ktor.server.netty.EngineMain.main(args)
 }
 
-/** Загружает параметры окружения и инициализирует сервер. */
+// Загружает параметры окружения и инициализирует сервер.
 fun Application.module() = configureServer(ServerConfig.fromEnvironment())
 
-/** Связывает хранилище, провайдер рецептов и HTTP-маршруты. */
+// Связывает хранилище, провайдер рецептов и HTTP-маршруты.
 fun Application.configureServer(config: ServerConfig, provider: RecipeProvider? = null) {
     val db = configureDatabase(config)
     val repository = ExposedIngredientRepository(db)

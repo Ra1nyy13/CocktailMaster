@@ -3,11 +3,11 @@ package service.limiter
 import domain.error.GenerationRateLimited
 import java.time.Clock
 
-/** Ограничивает частоту запросов в скользящем окне на IP и на сервер. */
+// Ограничивает частоту запросов в скользящем окне на IP и на сервер.
 class GenerationRateLimiter(private val clock: Clock = Clock.systemUTC()) {
     private val recent = mutableListOf<Pair<String, Long>>()
 
-    /** Учитывает обращения за скользящую минуту, включая запросы с ошибками ввода. */
+    // Учитывает обращения за скользящую минуту, включая запросы с ошибками ввода.
     @Synchronized
     fun countRequest(ip: String) {
         val now = clock.millis()

@@ -14,7 +14,7 @@ import coil3.request.CachePolicy
 import coil3.request.ImageRequest
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.illustration.RecipePlaceholder
 
-/** Показывает фото поверх локальной заглушки. Локальным экранам доступен только кеш Coil. */
+// Показывает фото поверх локальной заглушки. Локальным экранам доступен только кеш Coil.
 @Composable
 internal fun RecipeImage(
     url: String?,
@@ -34,7 +34,7 @@ internal fun RecipeImage(
     }
 }
 
-/** Формирует запрос с общим ключом кеша для онлайн- и офлайн-просмотра. */
+// Формирует запрос с общим ключом кеша для онлайн- и офлайн-просмотра.
 internal fun recipeImageRequest(
     context: Context,
     url: String?,

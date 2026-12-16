@@ -2,10 +2,7 @@ package domain.model
 
 import kotlin.uuid.Uuid
 
-/**
- * Представляет ингредиент серверного каталога
- * и набор разрешённых действий над ним.
- */
+// Представляет ингредиент серверного каталога и набор разрешенных действий над ним.
 
 data class CatalogIngredient (
     val id: Uuid,
@@ -16,5 +13,5 @@ data class CatalogIngredient (
     val allowedActions: Set<String>
 )
 
-/** Содержит страницу ингредиентов и общее число записей. */
+// Содержит страницу ингредиентов и общее число записей.
 data class CatalogPage(val items: List<CatalogIngredient>, val total: Long)

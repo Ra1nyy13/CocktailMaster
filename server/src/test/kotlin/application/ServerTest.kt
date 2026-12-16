@@ -15,9 +15,9 @@ import kotlinx.serialization.json.*
 import kotlin.test.*
 import kotlin.uuid.Uuid
 
-/** Проверяет HTTP-контракт на отдельной PostgreSQL. */
+// Проверяет HTTP-контракт на отдельной PostgreSQL.
 class ServerTest {
-    /** Запускает тестовое приложение с миграциями и тестовым административным токеном. */
+    // Запускает тестовое приложение с миграциями и тестовым административным токеном.
     private fun withCatalog(
         enabled: Boolean = false,
         provider: RecipeProvider = RecipeProvider { error("Запрос должен быть отклонён до генерации") },
@@ -44,7 +44,7 @@ class ServerTest {
 
     private val path = "/api/v1/ingredients"
 
-    /** Сверяет статус, код, подробности ошибки и идентификатор запроса. */
+    // Сверяет статус, код, подробности ошибки и идентификатор запроса.
     private suspend fun HttpResponse.checkError(statusCode: HttpStatusCode, code: String, reason: String? = null) {
         assertEquals(statusCode, status)
         assertNotNull(Uuid.parseOrNull(headers["X-Request-ID"].orEmpty()))
@@ -59,7 +59,7 @@ class ServerTest {
         }
     }
 
-    /** Проверяет корневой health-маршрут и отсутствие примеров из шаблона Ktor. */
+    // Проверяет корневой health-маршрут и отсутствие примеров из шаблона Ktor.
     @Test
     fun health() = withCatalog {
         val health = client.get("/health")
@@ -70,13 +70,13 @@ class ServerTest {
         for (path in listOf("/", "/json/kotlinx-serialization")) assertEquals(HttpStatusCode.NotFound, client.get(path).status)
     }
 
-    /** Проверяет отказ до чтения тела при выключенной генерации. */
+    // Проверяет отказ до чтения тела при выключенной генерации.
     @Test
     fun disabledGeneration() = withCatalog {
         client.post("/api/v1/generate").checkError(HttpStatusCode.ServiceUnavailable, "GENERATION_UNAVAILABLE")
     }
 
-    /** Проверяет входной контроль и ограничение частоты до обращения к провайдеру. */
+    // Проверяет входной контроль и ограничение частоты до обращения к провайдеру.
     @Test
     fun generationErrors() = withCatalog(enabled = true) {
         val url = "/api/v1/generate"
@@ -93,7 +93,7 @@ class ServerTest {
         assertTrue(blocked.headers["Retry-After"]!!.toInt() in 1..60)
     }
 
-    /** Проверяет публичную пагинацию и ответы при ошибочных параметрах. */
+    // Проверяет публичную пагинацию и ответы при ошибочных параметрах.
     @Test
     fun publicReads() = withCatalog {
         val result = client.get(path) { header("X-Request-ID", "client-value") }
@@ -122,18 +122,18 @@ class ServerTest {
         client.get("$path/${Uuid.random()}").checkError(HttpStatusCode.NotFound, "INGREDIENT_NOT_FOUND")
     }
 
-    /** Добавляет JSON и при необходимости Bearer-токен. */
+    // Добавляет JSON и при необходимости Bearer-токен.
     private fun HttpRequestBuilder.payload(json: String, token: String?) {
         contentType(ContentType.Application.Json)
         if (token != null) bearerAuth(token)
         setBody(json)
     }
 
-    /** Возвращает корректное тело создания с указанным UUID. */
+    // Возвращает корректное тело создания с указанным UUID.
     private fun createBody(id: Uuid) =
         """{"id":"$id","name":"Тест","categoryCode":"FRUIT","allowedActions":["ADD","SLICE"],"assetKey":"lime"}"""
 
-    /** Проверяет авторизацию, валидацию, создание и конфликт UUID. */
+    // Проверяет авторизацию, валидацию, создание и конфликт UUID.
     @Test
     fun protectedCreate() = withCatalog {
         val id = Uuid.random()
@@ -163,13 +163,13 @@ class ServerTest {
         }
     }
 
-    /** Проверяет полную замену, атомарность отказа и повторное удаление. */
+    // Проверяет полную замену, атомарность отказа и повторное удаление.
     @Test
     fun updateAndDelete() = withCatalog {
         val id = Uuid.random()
         val url = "$path/$id"
         val update = """{"name":"Изменён","categoryCode":"HERB","allowedActions":["ADD"],"assetKey":null}"""
-        /** Отправляет защищённый запрос полной замены тестовой записи. */
+        // Отправляет защищенный запрос полной замены тестовой записи.
         suspend fun replace(body: String) = client.put(url) { payload(body, "test-token") }
         client.put(url) { payload(update, null) }.checkError(HttpStatusCode.Unauthorized, "UNAUTHORIZED")
         client.delete(url).checkError(HttpStatusCode.Unauthorized, "UNAUTHORIZED")
@@ -205,7 +205,7 @@ class ServerTest {
         client.delete(url) { bearerAuth("test-token") }.checkError(HttpStatusCode.NotFound, "INGREDIENT_NOT_FOUND")
     }
 
-    /** Выполняет генерацию с подменённым провайдером и проверяет ссылки на строки рецепта. */
+    // Выполняет генерацию с подмененным провайдером и проверяет ссылки на строки рецепта.
     @Test
     fun generationSuccess() = withCatalog(enabled = true, provider = RecipeProvider { recipeDraft(it, "SHAKE") }) {
         val ids = catalogIds()
@@ -222,7 +222,7 @@ class ServerTest {
         assertEquals(ingredients.map { it.getValue("id") }.toSet(), steps.mapNotNull { it["recipeIngredientId"] }.toSet())
     }
 
-    /** Проверяет новые записи через публичный GET и генерацию с фейковым провайдером. */
+    // Проверяет новые записи через публичный GET и генерацию с фейковым провайдером.
     @Test
     fun addsNewDrinksThroughAdminApi() = withCatalog(enabled = true, provider = RecipeProvider { recipeDraft(it, "BUILD") }) {
         val entries =
@@ -255,7 +255,7 @@ class ServerTest {
         assertEquals(selected.toSet(), recipe.getValue("ingredients").jsonArray.map { it.jsonObject["catalogId"] }.toSet())
     }
 
-    /** Проверяет разделение синтаксической ошибки, повторяющихся и неизвестных ID. */
+    // Проверяет разделение синтаксической ошибки, повторяющихся и неизвестных ID.
     @Test
     fun generationSelectionErrors() = withCatalog(enabled = true) {
         val first = catalogIds().first()
@@ -266,7 +266,7 @@ class ServerTest {
             HttpStatusCode.UnprocessableEntity, "INVALID_INGREDIENT_SELECTION", "UNKNOWN_INGREDIENT")
     }
 
-    /** Проверяет некорректный заголовок установки и границы количества выбранных UUID. */
+    // Проверяет некорректный заголовок установки и границы количества выбранных UUID.
     @Test
     fun generationInvalidInstallationAndBounds() = withCatalog(enabled = true) {
         generate("""{"ingredientIds":${catalogIds()}}""", installation = "invalid")
@@ -278,7 +278,7 @@ class ServerTest {
         }
     }
 
-    /** Сопоставляет невалидный результат, отказ провайдера и тайм-аут с контрактом API. */
+    // Сопоставляет невалидный результат, отказ провайдера и тайм-аут с контрактом API.
     @Test
     fun generationProviderErrors() {
         val cases = listOf(
@@ -295,13 +295,13 @@ class ServerTest {
         }
     }
 
-    /** Читает два действительных UUID из тестового каталога. */
+    // Читает два действительных UUID из тестового каталога.
     private suspend fun ApplicationTestBuilder.catalogIds() = JsonArray(
         Json.parseToJsonElement(client.get(path).bodyAsText()).jsonObject.getValue("items").jsonArray
             .take(2).map { it.jsonObject.getValue("id") }
     )
 
-    /** Отправляет запрос с отдельным идентификатором установки. */
+    // Отправляет запрос с отдельным идентификатором установки.
     private suspend fun ApplicationTestBuilder.generate(body: String, installation: String = Uuid.random().toString()) =
         client.post("/api/v1/generate") {
             header("X-Installation-ID", installation)

@@ -38,7 +38,7 @@ import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/** Проверяет локальное редактирование и сохранение или сброс структурированных шагов. */
+// Проверяет локальное редактирование и сохранение или сброс структурированных шагов.
 class UpdateRecipeUseCaseTest {
     private val repository = FakeSavedRecipeRepository()
     private val clock = Clock.fixed(Instant.ofEpochMilli(1000), ZoneOffset.UTC)

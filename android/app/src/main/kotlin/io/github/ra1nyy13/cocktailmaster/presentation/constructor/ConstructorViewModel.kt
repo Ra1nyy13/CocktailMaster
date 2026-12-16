@@ -41,7 +41,7 @@ internal object ConstructorClockModule {
     fun clock(): ElapsedClock = ElapsedClock(SystemClock::elapsedRealtime)
 }
 
-/** Ведёт единое состояние стойки и выбора в пределах графа конструктора. */
+// Ведет единое состояние стойки и выбора в пределах графа конструктора.
 @HiltViewModel
 internal class ConstructorViewModel
     @Inject
@@ -60,12 +60,12 @@ internal class ConstructorViewModel
         private var cooldownJob: Job? = null
         private var retryDeadline = 0L
 
-        /** Загружает справочник при первом входе в экран выбора. */
+        // Загружает справочник при первом входе в экран выбора.
         fun openPicker() {
             if (state.value.catalog == IngredientCatalogState.NotLoaded) reloadCatalog()
         }
 
-        /** По явному запросу заново читает справочник, сохраняя текущий выбор. */
+        // По явному запросу заново читает справочник, сохраняя текущий выбор.
         fun reloadCatalog() {
             val current = state.value
             if (catalogJob?.isActive == true || current.generationLocked) return
@@ -102,7 +102,7 @@ internal class ConstructorViewModel
                 }
         }
 
-        /** Отменяет чтение справочника и оставляет последний загруженный список. */
+        // Отменяет чтение справочника и оставляет последний загруженный список.
         fun cancelCatalog() {
             if (state.value.catalog != IngredientCatalogState.Loading) return
             catalogJob?.cancel()
@@ -111,13 +111,13 @@ internal class ConstructorViewModel
             }
         }
 
-        /** Меняет строку локального поиска. */
+        // Меняет строку локального поиска.
         fun search(query: String) = state.update { it.copy(query = query) }
 
-        /** Выбирает категорию справочника по коду. */
+        // Выбирает категорию справочника по коду.
         fun selectCategory(code: String?) = state.update { it.copy(categoryCode = code) }
 
-        /** Переключает ингредиент с учётом UUID и лимита стойки. */
+        // Переключает ингредиент с учетом UUID и лимита стойки.
         fun toggleIngredient(ingredient: CatalogIngredient) {
             val current = state.value
             val key = ingredient.identity ?: return
@@ -129,13 +129,13 @@ internal class ConstructorViewModel
             }
         }
 
-        /** Убирает один ингредиент по внутреннему идентификатору. */
+        // Убирает один ингредиент по внутреннему идентификатору.
         fun removeIngredient(id: String) {
             val key = InternalId.canonical(id) ?: return
             editSelection(state.value.selected.filterNot { it.identity == key })
         }
 
-        /** По явной команде очищает стойку. */
+        // По явной команде очищает стойку.
         fun clearSelection() = editSelection(emptyList())
 
         private fun editSelection(selected: List<CatalogIngredient>) {
@@ -147,7 +147,7 @@ internal class ConstructorViewModel
             state.update { it.copy(selected = selected, generation = generation, sessionExpired = false) }
         }
 
-        /** Запускает генерацию по снимку выбора после проверки локальной доступности. */
+        // Запускает генерацию по снимку выбора после проверки локальной доступности.
         fun generate() {
             val current = state.value
             if (!current.canGenerate || remainingSeconds() > 0) return
@@ -181,12 +181,12 @@ internal class ConstructorViewModel
                 }
         }
 
-        /** Повторяет прежнюю генерацию только при неизменном наборе ингредиентов. */
+        // Повторяет прежнюю генерацию только при неизменном наборе ингредиентов.
         fun retryGeneration() {
             if (state.value.generation is GenerationState.Failed && state.value.canRetryGeneration) generate()
         }
 
-        /** Отменяет запрос или ещё не открытый переход, сохраняя состав стойки. */
+        // Отменяет запрос или еще не открытый переход, сохраняя состав стойки.
         fun cancelGeneration() {
             when (val generation = state.value.generation) {
                 GenerationState.Running -> generationJob?.cancel()
@@ -196,14 +196,14 @@ internal class ConstructorViewModel
             state.update { it.copy(generation = GenerationState.Idle) }
         }
 
-        /** Подтверждает переход после того, как рецепт открыт на новом маршруте. */
+        // Подтверждает переход после того, как рецепт открыт на новом маршруте.
         fun recipeOpened(id: String) {
             if (state.value.generation == GenerationState.Ready(id)) {
                 state.update { it.copy(generation = GenerationState.Idle) }
             }
         }
 
-        /** Сообщает о восстановленном маршруте, для которого сессия уже недоступна. */
+        // Сообщает о восстановленном маршруте, для которого сессия уже недоступна.
         fun showExpiredSession() {
             state.update { it.copy(sessionExpired = true) }
         }

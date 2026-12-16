@@ -12,11 +12,11 @@ import io.github.ra1nyy13.cocktailmaster.domain.model.recipe.CocktailRecipe
 import io.github.ra1nyy13.cocktailmaster.domain.validation.RecipeValidator
 import kotlinx.coroutines.flow.Flow
 
-/** Формирует предметную последовательность приготовления из текущего снимка рецепта. */
+// Формирует предметную последовательность приготовления из текущего снимка рецепта.
 class BuildPreparationSequenceUseCase(
     private val validator: RecipeValidator = RecipeValidator(),
 ) {
-    /** Возвращает проверенные шаги либо типизированные ошибки ссылок и плана. */
+    // Возвращает проверенные шаги либо типизированные ошибки ссылок и плана.
     operator fun invoke(recipe: CocktailRecipe): DomainResult<List<PreparationStep>> {
         val issues = validator.validatePreparation(recipe)
         if (issues.isNotEmpty()) return DomainResult.Failure(DomainError.Validation(issues))
@@ -34,10 +34,10 @@ class BuildPreparationSequenceUseCase(
     }
 }
 
-/** Передаёт распознанные встряхивания из предметного источника. */
+// Передает распознанные встряхивания из предметного источника.
 class ObserveShakingUseCase(
     private val detector: ShakeDetector,
 ) {
-    /** Возвращает поток событий с исходным порядком, завершением и отменой. */
+    // Возвращает поток событий с исходным порядком, завершением и отменой.
     operator fun invoke(): Flow<ShakeEvent> = detector.observeShakes()
 }

@@ -1,11 +1,9 @@
 
 package config
 
-/**
- * Хранит проверенную конфигурацию серверного приложения.
- *
- * Экземпляр создаётся через фабричный метод fromEnvironment().
- */
+// Хранит проверенную конфигурацию серверного приложения.
+//
+// Экземпляр создается через фабричный метод fromEnvironment().
 class ServerConfig private constructor(
     val dbUrl: String,
     val dbUser: String,
@@ -16,17 +14,15 @@ class ServerConfig private constructor(
     val geminiModel: String?,
     val generationEnabled: Boolean
 ) {
-    /** Читает и проверяет параметры запуска сервера. */
+    // Читает и проверяет параметры запуска сервера.
     companion object {
 
-        /**
-         * Создаёт конфигурацию из переменных окружения.
-         *
-         * @param environment источник переменных окружения.
-         * По умолчанию используется окружение текущего процесса.
-         * @return проверенная конфигурация сервера.
-         * @throws IllegalArgumentException если настройки некорректны.
-         */
+        // Создает конфигурацию из переменных окружения.
+        //
+        // Параметр `environment`. Источник переменных окружения.
+        // По умолчанию используется окружение текущего процесса.
+        // Результат. Проверенная конфигурация сервера.
+        // Исключение `IllegalArgumentException`, если настройки некорректны.
         fun fromEnvironment(
             environment: Map<String, String> = System.getenv()
         ): ServerConfig {
@@ -50,7 +46,7 @@ class ServerConfig private constructor(
                     "GENERATION_ENABLED must be true or false"
                 )
 
-            // Создаём объект только после успешной проверки всех параметров.
+            // Создаем объект только после успешной проверки всех параметров.
             return ServerConfig(
                 dbUrl = url,
                 dbUser = user,
@@ -63,12 +59,9 @@ class ServerConfig private constructor(
             )
         }
 
-        /**
-         * Возвращает обязательную непустую переменную окружения.
-         *
-         * @throws IllegalArgumentException если переменная
-         * отсутствует или содержит только пробелы.
-         */
+        // Возвращает обязательную непустую переменную окружения.
+        //
+        // Исключение `IllegalArgumentException`, если переменная отсутствует или содержит только пробелы.
         private fun requireEnv(
             environment: Map<String, String>,
             name: String

@@ -32,7 +32,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import io.github.ra1nyy13.cocktailmaster.R
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.theme.Layout
 
-/** Разделы основной панели приложения. */
+// Разделы основной панели приложения.
 enum class MainDestination(
     internal val label: Int,
     internal val icon: Int,
@@ -42,14 +42,12 @@ enum class MainDestination(
     Favorites(R.string.favorites, R.drawable.ic_favorites),
 }
 
-/**
- * Рисует один раздел в горизонтальном ряду нижней панели.
- *
- * @param destination Раздел, определяющий подпись и иконку.
- * @param selected Признак текущего раздела.
- * @param onClick Обработчик выбора раздела.
- * @param modifier Модификатор элемента.
- */
+// Рисует один раздел в горизонтальном ряду нижней панели.
+//
+// Параметр `destination`. Раздел, определяющий подпись и иконку.
+// Параметр `selected`. Признак текущего раздела.
+// Параметр `onClick`. Обработчик выбора раздела.
+// Параметр `modifier`. Модификатор элемента.
 @Composable
 fun RowScope.CocktailNavigationItem(
     destination: MainDestination,
@@ -62,13 +60,11 @@ fun RowScope.CocktailNavigationItem(
     }, label = { Text(stringResource(destination.label)) })
 }
 
-/**
- * Показывает три раздела в нижней панели. Если подписи не помещаются в ряд, располагает разделы вертикально.
- *
- * @param selected Активный раздел.
- * @param onSelect Обработчик выбора раздела.
- * @param modifier Модификатор панели.
- */
+// Показывает три раздела в нижней панели. Если подписи не помещаются в ряд, располагает разделы вертикально.
+//
+// Параметр `selected`. Активный раздел.
+// Параметр `onSelect`. Обработчик выбора раздела.
+// Параметр `modifier`. Модификатор панели.
 @Composable
 fun CocktailBottomNavigation(
     selected: MainDestination,

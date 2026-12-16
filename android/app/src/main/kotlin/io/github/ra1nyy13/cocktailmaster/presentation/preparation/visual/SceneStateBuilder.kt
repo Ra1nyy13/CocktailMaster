@@ -6,21 +6,21 @@ import io.github.ra1nyy13.cocktailmaster.domain.model.ingredient.RecipeIngredien
 import io.github.ra1nyy13.cocktailmaster.domain.model.preparation.MixingMethod
 import io.github.ra1nyy13.cocktailmaster.domain.model.preparation.PreparationStep
 
-/** Позиция строки состава и её графика на полке. */
+// Позиция строки состава и ее графика на полке.
 internal data class ShelfIngredient(
     val row: RecipeIngredient,
     val index: Int,
     val visual: IngredientVisual,
 )
 
-/** Условная порция внутри рабочей ёмкости. */
+// Условная порция внутри рабочей емкости.
 internal data class DepositedPortion(
     val ingredient: ShelfIngredient,
     val addition: AdditionVisual,
     val prepared: PreparedForm?,
 )
 
-/** Состояние до начала шага и данные для отрисовки его промежуточного кадра. */
+// Состояние до начала шага и данные для отрисовки его промежуточного кадра.
 internal data class SceneStep(
     val shelf: List<ShelfIngredient>,
     val portions: List<DepositedPortion>,
@@ -33,7 +33,7 @@ internal data class SceneStep(
     val shaker: Boolean,
 )
 
-/** Восстанавливает сцену из проверенного плана, включая перемотку и повтор. */
+// Восстанавливает сцену из проверенного плана, включая перемотку и повтор.
 internal class SceneStateBuilder(
     ingredients: List<RecipeIngredient>,
     private val steps: List<PreparationStep>,
@@ -43,7 +43,7 @@ internal class SceneStateBuilder(
     private val byId = shelf.associateBy { rowKey(it.row.id) }
     private val shaker = steps.any { it == PreparationStep.MixingStep(MixingMethod.SHAKE) }
 
-    /** Возвращает исходный кадр шага либо итоговое наполнение после последнего шага. */
+    // Возвращает исходный кадр шага либо итоговое наполнение после последнего шага.
     fun at(index: Int): SceneStep {
         require(index in 0..steps.size)
         val prepared = mutableMapOf<String, PreparedForm>()
@@ -98,15 +98,15 @@ internal class SceneStateBuilder(
         }
 }
 
-/** Добавляет ровно одну порцию в момент завершения переноса. */
+// Добавляет ровно одну порцию в момент завершения переноса.
 internal fun SceneStep.deposited(frame: AdditionFrame?): List<DepositedPortion> =
     if (frame?.transfer == 1f && addition != null) portions + addition else portions
 
-/** Удерживает источник прямого добавления на стойке до конца демонстрации. */
+// Удерживает источник прямого добавления на стойке до конца демонстрации.
 internal fun SceneStep.shelfPortions(frame: AdditionFrame?): List<DepositedPortion> =
     if (frame?.shelfReleased == true && addition != null) portions + addition else portions
 
-/** Указывает, какие объекты остаются на полке после использования. */
+// Указывает, какие объекты остаются на полке после использования.
 internal fun ShelfIngredient.shelfStatus(portions: List<DepositedPortion>): ShelfStatus =
     when (portions.firstOrNull { it.ingredient.index == index }?.addition?.consumeShelfPortion) {
         true -> ShelfStatus.CONSUMED
@@ -114,5 +114,5 @@ internal fun ShelfIngredient.shelfStatus(portions: List<DepositedPortion>): Shel
         null -> ShelfStatus.READY
     }
 
-/** Видимость исходного объекта на постоянном месте полки. */
+// Видимость исходного объекта на постоянном месте полки.
 internal enum class ShelfStatus { READY, USED, CONSUMED }

@@ -19,7 +19,7 @@ import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 
-/** Проверяет порядок действий, режимы смешивания и отклонение повреждённого плана. */
+// Проверяет порядок действий, режимы смешивания и отклонение поврежденного плана.
 class PreparationSequenceUseCaseTest {
     private val build = BuildPreparationSequenceUseCase()
 

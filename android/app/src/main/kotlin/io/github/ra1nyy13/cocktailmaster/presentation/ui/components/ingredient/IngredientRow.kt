@@ -14,13 +14,11 @@ import androidx.compose.ui.text.style.TextAlign
 import io.github.ra1nyy13.cocktailmaster.R
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.theme.Layout
 
-/**
- * Показывает ингредиент с мерой или подписью об её отсутствии.
- *
- * @param name Название ингредиента.
- * @param measure Готовая строка с количеством и единицей измерения.
- * @param modifier Модификатор строки.
- */
+// Показывает ингредиент с мерой или подписью об ее отсутствии.
+//
+// Параметр `name`. Название ингредиента.
+// Параметр `measure`. Готовая строка с количеством и единицей измерения.
+// Параметр `modifier`. Модификатор строки.
 @Composable
 fun IngredientRow(
     name: String,

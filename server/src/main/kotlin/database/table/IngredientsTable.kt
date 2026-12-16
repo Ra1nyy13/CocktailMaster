@@ -3,7 +3,7 @@ package database.table
 import org.jetbrains.exposed.v1.core.ReferenceOption
 import org.jetbrains.exposed.v1.core.Table
 
-/** Описывает поля ингредиента и ссылку на категорию. */
+// Описывает поля ингредиента и ссылку на категорию.
 object IngredientsTable : Table("ingredients") {
     val id = uuid("id")
     val name = text("name")

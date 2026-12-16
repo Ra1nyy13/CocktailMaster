@@ -12,9 +12,9 @@ import io.github.ra1nyy13.cocktailmaster.domain.model.recipe.CocktailRecipe
 import io.github.ra1nyy13.cocktailmaster.domain.model.recipe.RecipeSource
 import io.github.ra1nyy13.cocktailmaster.domain.validation.RecipeValidationError.IdField
 
-/** Собирает ошибки рецепта с учётом происхождения и выполняемой операции. */
+// Собирает ошибки рецепта с учетом происхождения и выполняемой операции.
 class RecipeValidator {
-    /** Проверяет новый ручной рецепт с известным методом и числовыми мерами. */
+    // Проверяет новый ручной рецепт с известным методом и числовыми мерами.
     fun validateForManualCreation(recipe: CocktailRecipe): List<RecipeValidationError> =
         buildList {
             addAll(validateCommon(recipe))
@@ -27,7 +27,7 @@ class RecipeValidator {
             }
         }
 
-    /** Проверяет поля импортированного рецепта, включая отредактированный результат Gemini. */
+    // Проверяет поля импортированного рецепта, включая отредактированный результат Gemini.
     fun validateForImport(recipe: CocktailRecipe): List<RecipeValidationError> =
         buildList {
             addAll(validateCommon(recipe))
@@ -37,7 +37,7 @@ class RecipeValidator {
             }
         }
 
-    /** Проверяет строгий контракт оригинального ответа генерации и принадлежность выбранному набору. */
+    // Проверяет строгий контракт оригинального ответа генерации и принадлежность выбранному набору.
     fun validateGenerated(
         recipe: CocktailRecipe,
         selected: Set<String>,
@@ -49,7 +49,7 @@ class RecipeValidator {
             addAll(validateOriginalGeneration(recipe, selected))
         }
 
-    /** Проверяет обновление относительно исходного снимка и исключает подмену происхождения. */
+    // Проверяет обновление относительно исходного снимка и исключает подмену происхождения.
     fun validateForUpdate(
         original: CocktailRecipe,
         edited: CocktailRecipe,
@@ -84,7 +84,7 @@ class RecipeValidator {
             }
         }
 
-    /** Проверяет идентичность строк и действительность структурированных шагов. */
+    // Проверяет идентичность строк и действительность структурированных шагов.
     fun validatePreparation(recipe: CocktailRecipe): List<RecipeValidationError> =
         buildList {
             if (recipe.ingredients.size < 2) add(RecipeValidationError.NotEnoughIngredients)

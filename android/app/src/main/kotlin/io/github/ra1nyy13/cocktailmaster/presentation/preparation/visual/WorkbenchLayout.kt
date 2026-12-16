@@ -1,6 +1,6 @@
 package io.github.ra1nyy13.cocktailmaster.presentation.preparation.visual
 
-/** Фиксированное место ингредиента на общем плане стойки. */
+// Фиксированное место ингредиента на общем плане стойки.
 internal data class CounterSlot(
     val transform: SceneTransform,
     val labelWidth: Float,
@@ -8,7 +8,7 @@ internal data class CounterSlot(
     val contact get() = transform.place(transform.geometry.anchor("base"))
 }
 
-/** Полоса ресурса, переводящая исходную высоту в адаптивную высоту сцены. */
+// Полоса ресурса, переводящая исходную высоту в адаптивную высоту сцены.
 internal data class CounterStrip(
     val sourceTop: Float,
     val top: Float,
@@ -16,7 +16,7 @@ internal data class CounterStrip(
     val scaleY: Float,
 )
 
-/** Удлиняет рабочую плоскость, сохраняя исходные пропорции задней кромки и переднего края. */
+// Удлиняет рабочую плоскость, сохраняя исходные пропорции задней кромки и переднего края.
 internal class CounterSurface(
     val front: Float,
 ) {
@@ -47,7 +47,7 @@ internal class CounterSurface(
             )
     }
 
-    /** Возвращает левую и правую границы столешницы на заданной глубине. */
+    // Возвращает левую и правую границы столешницы на заданной глубине.
     fun widthAt(y: Float): ClosedFloatingPointRange<Float> {
         val strip = strips.firstOrNull { y <= it.bottom } ?: strips.last()
         val localY = strip.sourceTop + (y - strip.top) / strip.scaleY
@@ -57,15 +57,15 @@ internal class CounterSurface(
         return left..right
     }
 
-    /** Проверяет, что точка контакта лежит внутри рабочей поверхности. */
+    // Проверяет, что точка контакта лежит внутри рабочей поверхности.
     fun contains(point: ScenePoint): Boolean = point.y in back..front && point.x in widthAt(point.y)
 }
 
-/** Раскладывает строки рецепта по глубине стойки с отдельным пространством для инструментов. */
+// Раскладывает строки рецепта по глубине стойки с отдельным пространством для инструментов.
 internal class WorkbenchLayout(
     ingredients: Map<String, WorkbenchIngredientArt>,
 ) {
-    /** Расставляет модели по идентификаторам строк рецепта. */
+    // Расставляет модели по идентификаторам строк рецепта.
     constructor(ingredients: List<ShelfIngredient>) : this(ingredients.associate { it.row.id to it.visual.art })
 
     private val rows = ingredients.entries.chunked(4)

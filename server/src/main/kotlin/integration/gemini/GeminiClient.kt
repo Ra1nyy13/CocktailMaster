@@ -11,7 +11,7 @@ import java.net.URI
 import java.net.http.*
 import java.time.Duration
 
-/** HTTPS-клиент Gemini. Секрет передаётся только в заголовке. */
+// HTTPS-клиент Gemini. Секрет передается только в заголовке.
 class GeminiClient(
     private val key: String,
     model: String,
@@ -22,7 +22,7 @@ class GeminiClient(
     private val http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build()
     private val schema = Json.parseToJsonElement(requireNotNull(javaClass.getResource("/recipe-schema.json")).readText())
 
-    /** Отправляет один запрос и классифицирует ошибки транспорта отдельно от ошибок содержимого. */
+    // Отправляет один запрос и классифицирует ошибки транспорта отдельно от ошибок содержимого.
     override suspend fun generate(selected: List<CatalogIngredient>): RecipeDraft {
         val prompt = promptBuilder.build(selected)
         val body = buildJsonObject {

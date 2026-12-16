@@ -19,7 +19,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertSame
 
-/** Проверяет маршрутизацию запросов, исходные данные и ошибки внешнего каталога. */
+// Проверяет маршрутизацию запросов, исходные данные и ошибки внешнего каталога.
 class CatalogUseCasesTest {
     private val repository = FakeCocktailCatalog()
     private val search = SearchCocktailsUseCase(repository)

@@ -5,7 +5,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.Composable
 
-/** Непубличный контейнер instrumentation для проверки пересоздания Activity с тестовыми зависимостями. */
+// Непубличный контейнер instrumentation для проверки пересоздания Activity с тестовыми зависимостями.
 internal class ConstructorTestActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

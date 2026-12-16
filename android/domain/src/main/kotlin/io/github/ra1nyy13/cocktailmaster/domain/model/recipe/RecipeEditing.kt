@@ -9,7 +9,7 @@ import io.github.ra1nyy13.cocktailmaster.domain.model.preparation.PreparationMet
 import io.github.ra1nyy13.cocktailmaster.domain.model.preparation.PreparationPlan
 import io.github.ra1nyy13.cocktailmaster.domain.validation.RecipeValidator
 
-/** Поля, которые редактор вправе менять. Метаданные сохранения берутся из исходного рецепта. */
+// Поля, которые редактор вправе менять. Метаданные сохранения берутся из исходного рецепта.
 data class RecipeEdits(
     val name: String,
     val instructions: String,
@@ -18,13 +18,13 @@ data class RecipeEdits(
     val imageUrl: String?,
 ) {
     companion object {
-        /** Копирует редактируемые поля из текущего снимка рецепта. */
+        // Копирует редактируемые поля из текущего снимка рецепта.
         fun from(recipe: CocktailRecipe): RecipeEdits =
             RecipeEdits(recipe.name, recipe.instructions, recipe.method, recipe.ingredients, recipe.imageUrl)
     }
 }
 
-/** Проверенный снимок и признаки значимых изменений для редактора. */
+// Проверенный снимок и признаки значимых изменений для редактора.
 data class RecipeEditResult(
     val recipe: CocktailRecipe,
     val changed: Boolean,
@@ -32,7 +32,7 @@ data class RecipeEditResult(
     val shouldReviewInstructions: Boolean,
 )
 
-/** Подготавливает правки одинаково для локального рецепта и несохранённого внешнего результата. */
+// Подготавливает правки одинаково для локального рецепта и несохраненного внешнего результата.
 fun editRecipe(
     original: CocktailRecipe,
     edits: RecipeEdits,

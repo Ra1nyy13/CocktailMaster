@@ -13,7 +13,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-/** Отображает только снимки локальной коллекции и восстанавливает подписку после ошибки. */
+// Отображает только снимки локальной коллекции и восстанавливает подписку после ошибки.
 @HiltViewModel
 internal class FavoritesViewModel
     @Inject
@@ -24,12 +24,12 @@ internal class FavoritesViewModel
         val uiState = state.asStateFlow()
         private var job: Job? = null
 
-        /** Подписывается при первом показе вкладки и сохраняет локальную выдачу. */
+        // Подписывается при первом показе вкладки и сохраняет локальную выдачу.
         fun open() {
             if (job == null) subscribe()
         }
 
-        /** Заново подписывается на локальный поток после ошибки. */
+        // Заново подписывается на локальный поток после ошибки.
         fun retry() {
             if (state.value is LoadState.Error) subscribe()
         }

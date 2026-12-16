@@ -25,7 +25,7 @@ import io.github.ra1nyy13.cocktailmaster.presentation.ui.theme.Layout
 
 internal const val FAVORITES_LIST_TAG = "favorites-list"
 
-/** Показывает локальную коллекцию, сохраняя порядок снимков из хранилища. */
+// Показывает локальную коллекцию, сохраняя порядок снимков из хранилища.
 @Composable
 internal fun FavoritesScreen(
     state: LoadState<List<CocktailRecipe>>,

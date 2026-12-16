@@ -14,13 +14,11 @@ import androidx.compose.ui.platform.LocalContext
 internal val LocalPalette = staticCompositionLocalOf { DarkPalette }
 internal val LocalDarkTheme = staticCompositionLocalOf { true }
 
-/**
- * Применяет цвета, типографику и формы CocktailMaster к содержимому.
- *
- * @param darkTheme Выбирает тёмный или светлый режим.
- * @param dynamicColor Разрешает системную палитру на Android 12 и новее.
- * @param content Содержимое темы.
- */
+// Применяет цвета, типографику и формы CocktailMaster к содержимому.
+//
+// Параметр `darkTheme`. Выбирает темный или светлый режим.
+// Параметр `dynamicColor`. Разрешает системную палитру на Android 12 и новее.
+// Параметр `content`. Содержимое темы.
 @Composable
 fun CocktailMasterTheme(
     darkTheme: Boolean = true,
@@ -105,6 +103,6 @@ fun CocktailMasterTheme(
     }
 }
 
-/** Цвет подписи отключённого действия на соответствующем контейнере. */
+// Цвет подписи отключенного действия на соответствующем контейнере.
 internal val disabledLabel
     @Composable get() = if (LocalPalette.current === LightPalette) LightPalette.textSecondary else LocalPalette.current.onDisabled

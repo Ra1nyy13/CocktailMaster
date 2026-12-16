@@ -10,19 +10,19 @@ import io.github.ra1nyy13.cocktailmaster.domain.repository.SavedRecipeRepository
 import io.github.ra1nyy13.cocktailmaster.domain.validation.InputValidationError
 import kotlinx.coroutines.flow.Flow
 
-/** Наблюдает отсортированные снимки избранного из локального хранилища. */
+// Наблюдает отсортированные снимки избранного из локального хранилища.
 class ObserveFavoritesUseCase(
     private val repository: SavedRecipeRepository,
 ) {
-    /** Передаёт список от новых к старым, включая пустой список и типизированные ошибки. */
+    // Передает список от новых к старым, включая пустой список и типизированные ошибки.
     operator fun invoke(): Flow<DomainResult<List<CocktailRecipe>>> = repository.observeAll()
 }
 
-/** Читает одну сохранённую запись без обращения к внешнему каталогу. */
+// Читает одну сохраненную запись без обращения к внешнему каталогу.
 class GetSavedRecipeUseCase(
     private val repository: SavedRecipeRepository,
 ) {
-    /** Возвращает рецепт по внутреннему UUID либо сообщает об отсутствии или ошибке чтения. */
+    // Возвращает рецепт по внутреннему UUID либо сообщает об отсутствии или ошибке чтения.
     suspend operator fun invoke(id: String): DomainResult<CocktailRecipe> {
         val key = InternalId.canonical(id) ?: return invalidInput(InputValidationError.InvalidInternalId)
         return when (val result = repository.getById(key)) {
@@ -35,11 +35,11 @@ class GetSavedRecipeUseCase(
     }
 }
 
-/** Находит локальную копию оригинала TheCocktailDB по стабильному внешнему идентификатору. */
+// Находит локальную копию оригинала TheCocktailDB по стабильному внешнему идентификатору.
 class FindSavedExternalRecipeUseCase(
     private val repository: SavedRecipeRepository,
 ) {
-    /** Возвращает текущую копию, её отсутствие либо ошибку чтения. */
+    // Возвращает текущую копию, ее отсутствие либо ошибку чтения.
     suspend operator fun invoke(sourceRecipeId: String): DomainResult<CocktailRecipe?> {
         val id = sourceRecipeId.trim()
         if (id.isEmpty()) return invalidInput(InputValidationError.BlankExternalId)

@@ -22,7 +22,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-/** Параметры запроса, у которого можно повторить именно исходную операцию. */
+// Параметры запроса, у которого можно повторить именно исходную операцию.
 internal sealed interface CatalogRequest {
     data class Featured(
         val filter: AlcoholFilter = AlcoholFilter.ALL,
@@ -34,7 +34,7 @@ internal sealed interface CatalogRequest {
     ) : CatalogRequest
 }
 
-/** Черновик поиска, фильтр, активная операция и последний отображённый результат. */
+// Черновик поиска, фильтр, активная операция и последний отображенный результат.
 internal data class CatalogUiState(
     val query: String = "",
     val mode: SearchMode = SearchMode.NAME,
@@ -44,7 +44,7 @@ internal data class CatalogUiState(
     val previousResults: List<CocktailPreview> = emptyList(),
     val previousResultsFromIngredientSearch: Boolean = false,
 ) {
-    /** Учитывает черновик, источник текущей подборки и сохранённые на экране карточки. */
+    // Учитывает черновик, источник текущей подборки и сохраненные на экране карточки.
     val alcoholFiltersEnabled: Boolean
         get() = mode == SearchMode.NAME && !request.isIngredientSearch && !previousResultsFromIngredientSearch
 }
@@ -52,7 +52,7 @@ internal data class CatalogUiState(
 private val CatalogRequest.isIngredientSearch: Boolean
     get() = this is CatalogRequest.Search && mode == SearchMode.INGREDIENT
 
-/** Сохраняет параметры запроса, применяет фильтр имени к уже полученным карточкам. */
+// Сохраняет параметры запроса, применяет фильтр имени к уже полученным карточкам.
 @HiltViewModel
 internal class CatalogViewModel
     @Inject
@@ -69,17 +69,17 @@ internal class CatalogViewModel
 
         private var opened = false
 
-        /** Запускает начальную подборку после первого показа вкладки. */
+        // Запускает начальную подборку после первого показа вкладки.
         fun open() {
             if (opened) return
             opened = true
             load(CatalogRequest.Featured())
         }
 
-        /** Редактирует запрос без обращения к сети. */
+        // Редактирует запрос без обращения к сети.
         fun editQuery(query: String) = state.update { it.copy(query = query) }
 
-        /** Сбрасывает фильтр при переходе к поиску по ингредиенту. */
+        // Сбрасывает фильтр при переходе к поиску по ингредиенту.
         fun selectMode(mode: SearchMode) {
             val current = state.value
             if (mode == current.mode) return
@@ -87,7 +87,7 @@ internal class CatalogViewModel
             if (mode == SearchMode.INGREDIENT) applyAlcohol(AlcoholFilter.ALL)
         }
 
-        /** Меняет подборку через API, а выдачу по названию фильтрует локально. */
+        // Меняет подборку через API, а выдачу по названию фильтрует локально.
         fun selectAlcohol(filter: AlcoholFilter) {
             if (!state.value.alcoholFiltersEnabled) return
             applyAlcohol(filter)
@@ -107,23 +107,23 @@ internal class CatalogViewModel
             }
         }
 
-        /** Отправляет снимок непустого запроса, отменяя устаревшую загрузку. */
+        // Отправляет снимок непустого запроса, отменяя устаревшую загрузку.
         fun submit() {
             val draft = state.value
             val query = draft.query.trim()
             if (query.isNotEmpty()) load(CatalogRequest.Search(query, draft.mode))
         }
 
-        /** Повторяет отправленный запрос даже после изменения поля или режима. */
+        // Повторяет отправленный запрос даже после изменения поля или режима.
         fun retry() = load(state.value.request)
 
-        /** Возвращает исходную подборку по явной команде. */
+        // Возвращает исходную подборку по явной команде.
         fun showFeatured() {
             state.update { it.copy(query = "", mode = SearchMode.NAME) }
             load(CatalogRequest.Featured(state.value.alcohol))
         }
 
-        /** Отменяет текущий запрос, сохраняя параметры и предыдущую выдачу. */
+        // Отменяет текущий запрос, сохраняя параметры и предыдущую выдачу.
         fun cancel() {
             if (state.value.results != LoadState.Loading) return
             job?.cancel()

@@ -2,7 +2,7 @@ package io.github.ra1nyy13.cocktailmaster.presentation.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-/** Семантические роли палитры «Полночь и медь». */
+// Семантические роли палитры «Полночь и медь».
 internal data class Palette(
     val bg: Color,
     val surface: Color,

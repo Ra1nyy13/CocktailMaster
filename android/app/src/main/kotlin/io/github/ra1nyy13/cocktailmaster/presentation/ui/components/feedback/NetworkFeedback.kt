@@ -29,16 +29,16 @@ import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeMark
 import kotlin.time.TimeSource
 
-/** Сообщение и доступность повтора для общей сетевой ошибки. */
+// Сообщение и доступность повтора для общей сетевой ошибки.
 internal data class ErrorUi(
     @param:StringRes val message: Int,
     val status: ContentStatus,
     val canRetry: Boolean,
 )
 
-/** Оставляет специализированные сообщения конкретному экрану и унифицирует сетевые отказы. */
+// Оставляет специализированные сообщения конкретному экрану и унифицирует сетевые отказы.
 internal object ErrorUiMapper {
-    /** Преобразует типизированную причину в ресурсы интерфейса. */
+    // Преобразует типизированную причину в ресурсы интерфейса.
     fun map(
         error: DomainError,
         @StringRes fallback: Int,
@@ -64,11 +64,11 @@ internal object ErrorUiMapper {
     }
 }
 
-/** Монотонный срок повтора, сохранённый вместе с ошибкой. */
+// Монотонный срок повтора, сохраненный вместе с ошибкой.
 internal class RetryWindow private constructor(
     private val deadline: TimeMark,
 ) {
-    /** Оставшееся время с округлением вверх. */
+    // Оставшееся время с округлением вверх.
     fun remainingSeconds(): Long {
         val remaining = -deadline.elapsedNow()
         if (remaining <= 0.seconds) return 0
@@ -77,7 +77,7 @@ internal class RetryWindow private constructor(
     }
 
     companion object {
-        /** Создаёт срок только при получении Retry-After. */
+        // Создает срок только при получении Retry-After.
         fun from(error: DomainError): RetryWindow? =
             when (error) {
                 is DomainError.RateLimited -> error.retryAfterSeconds
@@ -88,14 +88,14 @@ internal class RetryWindow private constructor(
     }
 }
 
-/** Фазы ожидания ответа собственного сервера. */
+// Фазы ожидания ответа собственного сервера.
 internal enum class ServerWait {
     Initial,
     Waiting,
     Prolonged,
 }
 
-/** Обновляет подсказку по мере ожидания и отменяет таймер вместе с запросом. */
+// Обновляет подсказку по мере ожидания и отменяет таймер вместе с запросом.
 internal suspend fun <T> reportServerWait(
     update: (ServerWait) -> Unit,
     request: suspend () -> T,
@@ -115,7 +115,7 @@ internal suspend fun <T> reportServerWait(
         }
     }
 
-/** Подбирает нейтральное пояснение к наблюдаемой длительности сетевой операции. */
+// Подбирает нейтральное пояснение к наблюдаемой длительности сетевой операции.
 @StringRes
 internal fun ServerWait.message(
     @StringRes initial: Int,
@@ -126,16 +126,16 @@ internal fun ServerWait.message(
         ServerWait.Prolonged -> R.string.network_waiting_long
     }
 
-/** Статус по умолчанию для локальных сценариев и фейков, которым сеть не требуется. */
+// Статус по умолчанию для локальных сценариев и фейков, которым сеть не требуется.
 internal object UnknownConnectivity : ConnectivityObserver {
     override fun observeConnectivity() = flowOf(ConnectivityStatus.UNKNOWN)
 }
 
-/** Наблюдает сеть только пока экран подписан на индикацию. */
+// Наблюдает сеть только пока экран подписан на индикацию.
 internal fun ConnectivityObserver.screenStatus(scope: CoroutineScope) =
     observeConnectivity().stateIn(scope, SharingStarted.WhileSubscribed(5_000), ConnectivityStatus.UNKNOWN)
 
-/** Ненавязчиво сообщает об отсутствии доступа в интернет. */
+// Ненавязчиво сообщает об отсутствии доступа в интернет.
 @Composable
 internal fun OfflineNotice(status: ConnectivityStatus) {
     if (status == ConnectivityStatus.UNAVAILABLE) {
@@ -147,7 +147,7 @@ internal fun OfflineNotice(status: ConnectivityStatus) {
     }
 }
 
-/** Общая карточка сетевого отказа с учётом Retry-After. */
+// Общая карточка сетевого отказа с учетом Retry-After.
 @Composable
 internal fun NetworkErrorContent(
     error: DomainError,

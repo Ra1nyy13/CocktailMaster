@@ -47,7 +47,7 @@ internal const val EDITOR_METHOD_TAG = "editor-method"
 internal val RecipeEditorMode.title: Int
     get() = if (this == RecipeEditorMode.Create) R.string.editor_create_title else R.string.editor_edit_title
 
-/** Показывает одну форму для нового и сохранённого рецептов и закрепляет результат записи. */
+// Показывает одну форму для нового и сохраненного рецептов и закрепляет результат записи.
 @Composable
 internal fun RecipeEditorScreen(
     state: RecipeEditorUiState,
@@ -265,14 +265,14 @@ private fun EditorFooter(
     }
 }
 
-/** Возвращает сообщение поля при наличии ошибки. */
+// Возвращает сообщение поля при наличии ошибки.
 @Composable
 internal fun errorText(
     show: Boolean,
     @StringRes message: Int,
 ): String? = if (show) stringResource(message) else null
 
-/** Показывает ошибку рядом с соответствующим полем. */
+// Показывает ошибку рядом с соответствующим полем.
 @Composable
 internal fun FieldError(
     @StringRes message: Int,

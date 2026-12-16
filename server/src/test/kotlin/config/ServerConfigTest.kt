@@ -6,10 +6,10 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-/** Проверяет чтение и валидацию переменных окружения. */
+// Проверяет чтение и валидацию переменных окружения.
 class ServerConfigTest {
 
-    /** Проверяет успешное чтение обязательных настроек. */
+    // Проверяет успешное чтение обязательных настроек.
     @Test
     fun `valid environment creates server config`() {
         // Arrange
@@ -32,7 +32,7 @@ class ServerConfigTest {
         assertFalse(serverConfig.generationEnabled)
     }
 
-    /** Проверяет диагностику отсутствующего пароля. */
+    // Проверяет диагностику отсутствующего пароля.
     @Test
     fun `missing DB_PASSWORD throws exception`() {
         // Arrange
@@ -51,7 +51,7 @@ class ServerConfigTest {
         assertEquals("DB_PASSWORD is missing", exception.message)
     }
 
-    /** Проверяет отказ при некорректном логическом значении. */
+    // Проверяет отказ при некорректном логическом значении.
     @Test
     fun `invalid GENERATION_ENABLED throws exception`() {
         // Arrange
@@ -72,7 +72,7 @@ class ServerConfigTest {
         assertEquals("GENERATION_ENABLED must be true or false", exception.message)
     }
 
-    /** Проверяет отказ при пустом обязательном значении. */
+    // Проверяет отказ при пустом обязательном значении.
     @Test
     fun `blank required parameters throw exception`() {
         // Arrange
@@ -94,7 +94,7 @@ class ServerConfigTest {
 
     }
 
-    /** Проверяет включение провайдера с заданными параметрами. */
+    // Проверяет включение провайдера с заданными параметрами.
     @Test
     fun `generation is enabled when configured true`() {
         // Arrange
@@ -115,7 +115,7 @@ class ServerConfigTest {
         assertTrue(config.generationEnabled)
     }
 
-    /** При включении генерации требует оба параметра провайдера. */
+    // При включении генерации требует оба параметра провайдера.
     @Test
     fun requiresGeminiSettingsWhenEnabled() {
         val settings = mapOf(
@@ -130,7 +130,7 @@ class ServerConfigTest {
         }
     }
 
-    /** Проверяет приоритет явного DB_URL перед составным адресом Render. */
+    // Проверяет приоритет явного DB_URL перед составным адресом Render.
     @Test
     fun explicitDatabaseUrlTakesPrecedence() {
         val url = "jdbc:postgresql://localhost/cocktailmaster"

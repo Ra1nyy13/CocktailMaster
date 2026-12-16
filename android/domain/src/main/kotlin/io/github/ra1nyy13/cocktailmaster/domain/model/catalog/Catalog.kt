@@ -2,7 +2,7 @@ package io.github.ra1nyy13.cocktailmaster.domain.model.catalog
 
 import io.github.ra1nyy13.cocktailmaster.domain.model.ingredient.IngredientAction
 
-/** Ингредиент серверного справочника с доступными действиями и ключом графики. */
+// Ингредиент серверного справочника с доступными действиями и ключом графики.
 data class CatalogIngredient(
     val id: String,
     val name: String,
@@ -11,13 +11,13 @@ data class CatalogIngredient(
     val assetKey: String?,
 )
 
-/** Категория справочника со стабильным кодом и отображаемым названием. */
+// Категория справочника со стабильным кодом и отображаемым названием.
 data class IngredientCategory(
     val code: String,
     val displayName: String,
 )
 
-/** Краткая карточка TheCocktailDB. Идентификатор относится к внешнему каталогу. */
+// Краткая карточка TheCocktailDB. Идентификатор относится к внешнему каталогу.
 data class CocktailPreview(
     val id: String,
     val name: String,
@@ -25,11 +25,11 @@ data class CocktailPreview(
     val alcoholType: AlcoholType = AlcoholType.UNKNOWN,
 )
 
-/** Поиск по названию рецепта или по одному ингредиенту. */
+// Поиск по названию рецепта или по одному ингредиенту.
 enum class SearchMode { NAME, INGREDIENT }
 
-/** Характеристика коктейля, предоставленная внешним каталогом. */
+// Характеристика коктейля, предоставленная внешним каталогом.
 enum class AlcoholType { ALCOHOLIC, NON_ALCOHOLIC, OPTIONAL, UNKNOWN }
 
-/** Условие самостоятельной начальной подборки каталога. */
+// Условие самостоятельной начальной подборки каталога.
 enum class AlcoholFilter { ALL, ALCOHOLIC, NON_ALCOHOLIC }

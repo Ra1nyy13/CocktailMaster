@@ -9,7 +9,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
-/** Проверяет начальный каталог, обновление V3 и откат при коллизиях данных. */
+// Проверяет начальный каталог, обновление V3 и откат при коллизиях данных.
 class CatalogExpansionMigrationTest {
     @Test
     fun cleanDatabaseReceivesStableCatalogAndActions() = withDatabase { pool ->

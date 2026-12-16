@@ -26,7 +26,7 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
 import kotlin.test.assertSame
 
-/** Проверяет границы выбора и проверку ответа без сетевых вызовов. */
+// Проверяет границы выбора и проверку ответа без сетевых вызовов.
 class ConstructorUseCasesTest {
     private val catalog = FakeIngredientCatalog()
     private val generation = FakeGeneration { DomainResult.Success(generated()) }
