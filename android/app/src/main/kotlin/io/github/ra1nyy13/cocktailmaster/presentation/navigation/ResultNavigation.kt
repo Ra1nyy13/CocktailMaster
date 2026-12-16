@@ -114,7 +114,7 @@ internal fun PreparedDetailsDestination(
     val close: () -> Unit = {
         if (nav.currentBackStackEntry == entry && !model.uiState.value.writing) nav.popBackStack()
     }
-    BackHandler(onBack = close)
+    ChildRouteExit(entry, canSwipe = !detailState.writing, onExit = close)
     LaunchedEffect(entry, session, model) {
         session.open(route)
         entry.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {

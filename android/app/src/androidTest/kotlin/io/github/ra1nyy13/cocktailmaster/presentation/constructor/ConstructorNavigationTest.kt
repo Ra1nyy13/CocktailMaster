@@ -190,6 +190,25 @@ internal class ConstructorNavigationTest {
     }
 
     @Test
+    fun tappingOriginalTabInterruptsProgrammaticScrollWithoutOpeningCatalog() {
+        start()
+        val origin = compose.onNodeWithTag("tab-Constructor", useUnmergedTree = true)
+        val start = origin.getUnclippedBoundsInRoot().left
+        compose.mainClock.autoAdvance = false
+        try {
+            compose.onNodeWithText("Каталог").performClick()
+            compose.mainClock.advanceTimeBy(112)
+            assertTrue(origin.getUnclippedBoundsInRoot().left < start)
+            compose.onNodeWithText("Конструктор").performClick()
+        } finally {
+            compose.mainClock.autoAdvance = true
+        }
+        section(MainDestination.Constructor)
+        assertEquals(start, origin.getUnclippedBoundsInRoot().left)
+        compose.runOnIdle { assertTrue(libraryFixture.featuredCalls.isEmpty()) }
+    }
+
+    @Test
     fun pagerTracksFingerInBothDirectionsAndStopsAtEdges() {
         start()
         val pager = compose.onNodeWithTag(MAIN_PAGER_TAG)
@@ -276,7 +295,10 @@ internal class ConstructorNavigationTest {
         compose.onNodeWithText("Отменить генерацию").assertIsDisplayed()
         compose.onNodeWithText("Каталог").assertDoesNotExist()
         capture("constructor-generating-portrait-fake")
+        compose.onNodeWithTag(MAIN_PAGER_TAG).performTouchInput { swipeLeft() }
+        section(MainDestination.Constructor)
         compose.runOnIdle {
+            assertTrue(libraryFixture.featuredCalls.isEmpty())
             assertSame(initialModel, displayedModel)
             assertEquals(1, fixture.reads)
             assertEquals(1, fixture.generations.size)

@@ -40,6 +40,7 @@ import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 
 internal const val MAIN_SECTION_KEY = "main-section"
+internal const val MAIN_SECTION_REQUEST_KEY = "main-section-request"
 internal const val MAIN_PAGER_TAG = "main-pager"
 private const val SECTION_SLIDE_MS = 240
 private const val PREPARE_PAGE_DELAY_MS = 170L
@@ -56,8 +57,8 @@ internal fun MainSections(
     selectSection: (MainDestination) -> Unit,
 ) {
     val sections = MainDestination.entries
-    val requested by entry.savedStateHandle.getStateFlow(MAIN_SECTION_KEY, 0).collectAsState()
-    val pager = rememberPagerState(initialPage = requested) { sections.size }
+    val requested by entry.savedStateHandle.getStateFlow<Int?>(MAIN_SECTION_REQUEST_KEY, null).collectAsState()
+    val pager = rememberPagerState(initialPage = entry.savedStateHandle[MAIN_SECTION_KEY] ?: 0) { sections.size }
     val lifecycle by entry.lifecycle.currentStateFlow.collectAsState()
     val resumed = lifecycle == Lifecycle.State.RESUMED
     val state by constructor.uiState.collectAsStateWithLifecycle()
@@ -75,9 +76,15 @@ internal fun MainSections(
         }
     }
 
-    LaunchedEffect(requested, resumed) {
-        if (resumed && pager.settledPage != requested && !state.generationLocked) {
-            pager.animateScrollToPage(requested, animationSpec = tween(SECTION_SLIDE_MS))
+    LaunchedEffect(requested, resumed, state.generationLocked) {
+        val target = requested ?: return@LaunchedEffect
+        if (!resumed || state.generationLocked) return@LaunchedEffect
+        try {
+            pager.animateScrollToPage(target, animationSpec = tween(SECTION_SLIDE_MS))
+        } finally {
+            if (entry.savedStateHandle.get<Int>(MAIN_SECTION_REQUEST_KEY) == target) {
+                entry.savedStateHandle[MAIN_SECTION_REQUEST_KEY] = null
+            }
         }
     }
 
@@ -107,7 +114,7 @@ internal fun MainSections(
             key = { sections[it].name },
         ) { index ->
             val section = sections[index]
-            val active = resumed && !pager.isScrollInProgress && index == pager.settledPage
+            val active = resumed && requested == null && !pager.isScrollInProgress && index == pager.settledPage
             val semantics =
                 if (section == activeSection) Modifier else Modifier.clearAndSetSemantics { hideFromAccessibility() }
             Box(Modifier.fillMaxSize().testTag("tab-${section.name}").then(semantics)) {

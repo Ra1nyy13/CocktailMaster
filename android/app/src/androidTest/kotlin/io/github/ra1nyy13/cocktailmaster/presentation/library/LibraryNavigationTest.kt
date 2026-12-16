@@ -22,12 +22,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
@@ -46,6 +48,7 @@ import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -93,6 +96,7 @@ import io.github.ra1nyy13.cocktailmaster.presentation.navigation.CreateRecipeRou
 import io.github.ra1nyy13.cocktailmaster.presentation.navigation.EditGeneratedRoute
 import io.github.ra1nyy13.cocktailmaster.presentation.navigation.EditPreparedSavedRoute
 import io.github.ra1nyy13.cocktailmaster.presentation.navigation.EditRecipeRoute
+import io.github.ra1nyy13.cocktailmaster.presentation.navigation.EditorIngredientRoute
 import io.github.ra1nyy13.cocktailmaster.presentation.navigation.ExternalRecipeRoute
 import io.github.ra1nyy13.cocktailmaster.presentation.navigation.LibraryModels
 import io.github.ra1nyy13.cocktailmaster.presentation.navigation.PreparationGraph
@@ -499,6 +503,98 @@ internal class LibraryNavigationTest {
             assertEquals(2, fixture.subscriptions)
             assertEquals(listOf(saved.id, saved.id, saved.id), fixture.localReads)
             assertTrue(fixture.externalReads.isEmpty())
+        }
+    }
+
+    @Test
+    fun detailSlidesAfterLayoutAndSwipeCanCancelOrClose() {
+        start()
+        section("Каталог")
+        val item = gridItem(CATALOG_LIST_TAG, fixture.preview.name)
+        capture("detail-slide-source")
+        val detail = compose.onNodeWithTag("route-ExternalRecipeRoute", useUnmergedTree = true)
+        val root = compose.onNodeWithTag("route-MainRoute", useUnmergedTree = true)
+        compose.mainClock.autoAdvance = false
+        try {
+            item.performClick()
+            compose.mainClock.advanceTimeBy(128)
+            val bounds = detail.getUnclippedBoundsInRoot()
+            assertTrue("Child should be visible mid-slide: $bounds", bounds.left > 0.dp && bounds.left < bounds.right - bounds.left)
+            assertTrue(root.getUnclippedBoundsInRoot().left < 0.dp)
+            compose.runOnIdle { assertTrue(fixture.externalReads.isEmpty()) }
+            capture("detail-slide-middle")
+        } finally {
+            compose.mainClock.autoAdvance = true
+        }
+        route<ExternalRecipeRoute>()
+        val left = detail.getUnclippedBoundsInRoot().left
+        capture("detail-slide-settled")
+
+        detail.performTouchInput {
+            down(Offset(width * 0.19f, height * 0.55f))
+            moveBy(Offset(width * 0.24f, 0f))
+        }
+        assertTrue(detail.getUnclippedBoundsInRoot().left > left)
+        capture("detail-swipe-partial")
+        detail.performTouchInput { up() }
+        route<ExternalRecipeRoute>()
+        assertEquals(left, detail.getUnclippedBoundsInRoot().left)
+        capture("detail-swipe-return")
+        dismissBySwipe(detail)
+        section(MainDestination.Catalog)
+        compose.runOnIdle {
+            assertEquals(listOf(EXTERNAL_ID), fixture.externalReads)
+            assertEquals(1, fixture.featuredCalls.size)
+        }
+        capture("detail-swipe-closed")
+    }
+
+    @Test
+    fun swipeClosesOnlyIngredientPickerThenHonorsDirtyEditorConfirmation() {
+        val ingredientResponse = CompletableDeferred<DomainResult<List<CatalogIngredient>>>()
+        fixture.loadIngredients = { ingredientResponse.await() }
+        start()
+        openCreate()
+        compose.runOnIdle { editorModel.editName("Жест и черновик") }
+        editorItem("+ Добавить ингредиент").performClick()
+        route<EditorIngredientRoute>()
+        val picker = compose.onNodeWithTag("route-EditorIngredientRoute", useUnmergedTree = true)
+        dismissBySwipe(picker)
+        route<CreateRecipeRoute>()
+        compose.runOnIdle {
+            assertEquals(
+                "Жест и черновик",
+                editorModel.uiState.value.form
+                    ?.name,
+            )
+        }
+
+        val editor = compose.onNodeWithTag("route-CreateRecipeRoute", useUnmergedTree = true)
+        val left = editor.getUnclippedBoundsInRoot().left
+        dismissBySwipe(editor)
+        compose.onNodeWithText("Выйти без сохранения?").assertIsDisplayed()
+        capture("editor-swipe-confirmation")
+        compose.onNodeWithText("Отмена").performClick()
+        route<CreateRecipeRoute>()
+        assertEquals(left, editor.getUnclippedBoundsInRoot().left)
+        compose.runOnIdle {
+            assertEquals(
+                "Жест и черновик",
+                editorModel.uiState.value.form
+                    ?.name,
+            )
+        }
+        dismissBySwipe(editor)
+        compose.onNodeWithText("Не сохранять").performClick()
+        section(MainDestination.Favorites)
+        compose.runOnIdle { assertEquals(0, fixture.writes) }
+    }
+
+    private fun dismissBySwipe(node: SemanticsNodeInteraction) {
+        node.performTouchInput {
+            down(Offset(width * 0.19f, height * 0.55f))
+            moveBy(Offset(width * 0.58f, 0f))
+            up()
         }
     }
 
