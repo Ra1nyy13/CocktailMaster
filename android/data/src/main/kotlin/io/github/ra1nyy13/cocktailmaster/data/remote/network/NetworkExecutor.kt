@@ -1,9 +1,12 @@
 package io.github.ra1nyy13.cocktailmaster.data.remote.network
 
+import io.github.ra1nyy13.cocktailmaster.domain.device.ConnectivityObserver
+import io.github.ra1nyy13.cocktailmaster.domain.device.ConnectivityStatus
 import io.github.ra1nyy13.cocktailmaster.domain.error.DomainError
 import io.github.ra1nyy13.cocktailmaster.domain.error.DomainResult
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.serialization.SerializationException
 import retrofit2.Response
 import java.io.IOException
@@ -16,13 +19,15 @@ internal fun expectPayload(valid: Boolean) {
 
 internal class NetworkExecutor(
     private val errors: NetworkErrorMapper = NetworkErrorMapper(),
+    private val connectivity: ConnectivityObserver? = null,
 ) {
     suspend fun <T : Any, R> execute(
         operation: NetworkOperation = NetworkOperation.CocktailDb,
         request: suspend () -> Response<T>,
         map: (T) -> R,
-    ): DomainResult<R> =
-        try {
+    ): DomainResult<R> {
+        if (isOffline()) return DomainResult.Failure(DomainError.NetworkUnavailable)
+        return try {
             val response = request()
             if (response.isSuccessful) {
                 currentCoroutineContext().ensureActive()
@@ -44,6 +49,10 @@ internal class NetworkExecutor(
             DomainResult.Failure(DomainError.InvalidResponse)
         } catch (error: IOException) {
             currentCoroutineContext().ensureActive()
-            DomainResult.Failure(errors.transport(error))
+            val transport = errors.transport(error)
+            DomainResult.Failure(if (transport != DomainError.Storage && isOffline()) DomainError.NetworkUnavailable else transport)
         }
+    }
+
+    private suspend fun isOffline(): Boolean = connectivity?.observeConnectivity()?.firstOrNull() == ConnectivityStatus.UNAVAILABLE
 }

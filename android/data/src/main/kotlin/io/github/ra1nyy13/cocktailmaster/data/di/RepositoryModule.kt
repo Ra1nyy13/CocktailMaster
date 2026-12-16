@@ -11,6 +11,7 @@ import io.github.ra1nyy13.cocktailmaster.data.remote.network.NetworkExecutor
 import io.github.ra1nyy13.cocktailmaster.data.repository.CocktailCatalogRepositoryImpl
 import io.github.ra1nyy13.cocktailmaster.data.repository.IngredientCatalogRepositoryImpl
 import io.github.ra1nyy13.cocktailmaster.data.repository.RecipeGenerationRepositoryImpl
+import io.github.ra1nyy13.cocktailmaster.domain.device.ConnectivityObserver
 import io.github.ra1nyy13.cocktailmaster.domain.repository.CocktailCatalogRepository
 import io.github.ra1nyy13.cocktailmaster.domain.repository.IngredientCatalogRepository
 import io.github.ra1nyy13.cocktailmaster.domain.repository.RecipeGenerationRepository
@@ -24,7 +25,8 @@ internal object RepositoryModule {
     fun ingredientCatalog(
         api: IngredientApi,
         executor: NetworkExecutor,
-    ): IngredientCatalogRepository = IngredientCatalogRepositoryImpl(api, executor)
+        connectivity: ConnectivityObserver,
+    ): IngredientCatalogRepository = IngredientCatalogRepositoryImpl(api, executor, connectivity = connectivity)
 
     @Provides
     @Singleton

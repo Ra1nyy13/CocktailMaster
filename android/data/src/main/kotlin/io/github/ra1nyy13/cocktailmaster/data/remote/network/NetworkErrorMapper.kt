@@ -9,10 +9,8 @@ import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import okhttp3.ResponseBody
 import java.io.IOException
-import java.io.InterruptedIOException
 import java.net.ConnectException
 import java.net.NoRouteToHostException
-import java.net.SocketTimeoutException
 import java.net.UnknownHostException
 
 internal sealed interface NetworkOperation {
@@ -37,12 +35,7 @@ internal class NetworkErrorMapper(
         operation: NetworkOperation = NetworkOperation.CocktailDb,
     ): DomainError {
         val error = if (operation == NetworkOperation.CocktailDb) null else body?.let(::decodeError)
-        val retrySeconds =
-            retryAfter
-                ?.trim()
-                ?.takeIf { it.isNotEmpty() && it.all { c -> c in '0'..'9' } }
-                ?.toLongOrNull()
-                ?.takeIf { it > 0 }
+        val retrySeconds = retryAfterSeconds(retryAfter)
         return when (status) {
             400 ->
                 if (error?.code == "INVALID_REQUEST") {
@@ -74,10 +67,9 @@ internal class NetworkErrorMapper(
     fun transport(error: IOException): DomainError =
         when (error) {
             is InstallationIdWriteException -> DomainError.Storage
-            is UnknownHostException, is ConnectException, is NoRouteToHostException -> DomainError.NetworkUnavailable
-            is SocketTimeoutException -> DomainError.Timeout
-            is InterruptedIOException -> if (error.message == "timeout") DomainError.Timeout else DomainError.Unexpected
-            else -> DomainError.Unexpected
+            is UnknownHostException -> DomainError.DnsFailure
+            is ConnectException, is NoRouteToHostException -> DomainError.ConnectionFailed
+            else -> if (error.isNetworkTimeout()) DomainError.Timeout else DomainError.TransportFailure
         }
 
     private fun decodeError(body: ResponseBody): BackendErrorDto? =

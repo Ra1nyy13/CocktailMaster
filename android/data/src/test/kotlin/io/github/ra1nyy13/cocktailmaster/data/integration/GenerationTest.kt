@@ -65,6 +65,7 @@ internal class GenerationTest {
                 http.enqueue(generatedJson())
                 val error =
                     when (status) {
+                        407 -> DomainError.TransportFailure
                         408 -> DomainError.Timeout
                         429 -> DomainError.RateLimited(30)
                         503 -> DomainError.ServiceUnavailable
