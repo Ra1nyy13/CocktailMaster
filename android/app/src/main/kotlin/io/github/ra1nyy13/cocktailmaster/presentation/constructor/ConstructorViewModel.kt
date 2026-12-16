@@ -54,7 +54,7 @@ internal class ConstructorViewModel
     ) : ViewModel() {
         private val state = MutableStateFlow(ConstructorUiState())
         val uiState = state.asStateFlow()
-        val connectivityStatus = connectivity.screenStatus(viewModelScope)
+        val connectivityStatus by lazy { connectivity.screenStatus(viewModelScope) }
         private var catalogJob: Job? = null
         private var generationJob: Job? = null
         private var cooldownJob: Job? = null
@@ -71,34 +71,35 @@ internal class ConstructorViewModel
             if (catalogJob?.isActive == true || current.generationLocked) return
             if (((current.catalog as? IngredientCatalogState.Error)?.retry?.remainingSeconds() ?: 0) > 0) return
             state.update { it.copy(catalog = IngredientCatalogState.Loading, catalogWait = ServerWait.Initial) }
-            catalogJob = viewModelScope.launch {
-                val result =
-                    reportServerWait(
-                        { wait -> state.update { it.copy(catalogWait = wait) } },
-                        { getIngredients() },
-                    )
-                ensureActive()
-                val catalog =
-                    when (result) {
-                        is DomainResult.Success -> {
-                            val items = result.data.filter { it.identity != null }.distinctBy { it.identity }
-                            if (items.isEmpty()) IngredientCatalogState.Empty else IngredientCatalogState.Content(items)
+            catalogJob =
+                viewModelScope.launch {
+                    val result =
+                        reportServerWait(
+                            { wait -> state.update { it.copy(catalogWait = wait) } },
+                            { getIngredients() },
+                        )
+                    ensureActive()
+                    val catalog =
+                        when (result) {
+                            is DomainResult.Success -> {
+                                val items = result.data.filter { it.identity != null }.distinctBy { it.identity }
+                                if (items.isEmpty()) IngredientCatalogState.Empty else IngredientCatalogState.Content(items)
+                            }
+                            is DomainResult.Failure -> IngredientCatalogState.Error(result.error)
                         }
-                        is DomainResult.Failure -> IngredientCatalogState.Error(result.error)
+                    state.update { current ->
+                        if (catalog is IngredientCatalogState.Error) return@update current.copy(catalog = catalog)
+                        val available = (catalog as? IngredientCatalogState.Content)?.ingredients.orEmpty()
+                        val availableIds = available.mapNotNull { it.identity }.toSet()
+                        val category = current.categoryCode?.takeIf { code -> available.any { it.category.code == code } }
+                        current.copy(
+                            catalog = catalog,
+                            loadedIngredients = available,
+                            categoryCode = category,
+                            unavailableIngredientIds = current.selected.mapNotNull { it.identity }.toSet() - availableIds,
+                        )
                     }
-                state.update { current ->
-                    if (catalog is IngredientCatalogState.Error) return@update current.copy(catalog = catalog)
-                    val available = (catalog as? IngredientCatalogState.Content)?.ingredients.orEmpty()
-                    val availableIds = available.mapNotNull { it.identity }.toSet()
-                    val category = current.categoryCode?.takeIf { code -> available.any { it.category.code == code } }
-                    current.copy(
-                        catalog = catalog,
-                        loadedIngredients = available,
-                        categoryCode = category,
-                        unavailableIngredientIds = current.selected.mapNotNull { it.identity }.toSet() - availableIds,
-                    )
                 }
-            }
         }
 
         /** Отменяет чтение справочника и оставляет последний загруженный список. */
@@ -154,7 +155,14 @@ internal class ConstructorViewModel
             val ids = current.selected.map { it.id }
             val availableCatalog = current.catalogItems
             val visualKeys = (current.selected + availableCatalog).visualAssetKeys()
-            state.update { it.copy(generation = GenerationState.Running, sessionExpired = false, generationWait = ServerWait.Initial) }
+            state.update {
+                it.copy(
+                    generation = GenerationState.Running,
+                    sessionExpired = false,
+                    generationWait = ServerWait.Initial,
+                    generationIds = ids,
+                )
+            }
             generationJob =
                 viewModelScope.launch {
                     val result =
@@ -171,6 +179,11 @@ internal class ConstructorViewModel
                         is DomainResult.Failure -> publishFailure(result.error, ids)
                     }
                 }
+        }
+
+        /** Повторяет прежнюю генерацию только при неизменном наборе ингредиентов. */
+        fun retryGeneration() {
+            if (state.value.generation is GenerationState.Failed && state.value.canRetryGeneration) generate()
         }
 
         /** Отменяет запрос или ещё не открытый переход, сохраняя состав стойки. */

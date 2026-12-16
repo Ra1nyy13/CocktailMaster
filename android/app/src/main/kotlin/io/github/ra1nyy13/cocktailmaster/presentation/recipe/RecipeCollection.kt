@@ -1,7 +1,5 @@
 package io.github.ra1nyy13.cocktailmaster.presentation.recipe
 
-import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.feedback.NetworkErrorContent
-import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.feedback.RetryWindow
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -20,6 +18,8 @@ import androidx.compose.ui.unit.dp
 import io.github.ra1nyy13.cocktailmaster.R
 import io.github.ra1nyy13.cocktailmaster.domain.error.DomainError
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.card.RecipeCard
+import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.feedback.NetworkErrorContent
+import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.feedback.RetryWindow
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.theme.Layout
 
 /** Раскладывает карточки по доступной ширине и оставляет заголовки полноширинными. */

@@ -25,9 +25,9 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeMark
 import kotlin.time.TimeSource
-import kotlin.time.Duration.Companion.seconds
 
 /** Сообщение и доступность повтора для общей сетевой ошибки. */
 internal data class ErrorUi(
@@ -42,7 +42,7 @@ internal object ErrorUiMapper {
     fun map(
         error: DomainError,
         @StringRes fallback: Int,
-        @StringRes invalidResponse: Int = fallback,
+        @StringRes invalidResponse: Int = R.string.network_invalid_response,
     ): ErrorUi {
         val message =
             when (error) {
@@ -98,24 +98,27 @@ internal enum class ServerWait {
 internal suspend fun <T> reportServerWait(
     update: (ServerWait) -> Unit,
     request: suspend () -> T,
-): T = coroutineScope {
-    val timer =
-        launch {
-            delay(5_000)
-            update(ServerWait.Waiting)
-            delay(25_000)
-            update(ServerWait.Prolonged)
+): T =
+    coroutineScope {
+        val timer =
+            launch {
+                delay(5_000)
+                update(ServerWait.Waiting)
+                delay(25_000)
+                update(ServerWait.Prolonged)
+            }
+        try {
+            request()
+        } finally {
+            timer.cancel()
         }
-    try {
-        request()
-    } finally {
-        timer.cancel()
     }
-}
 
 /** Подбирает нейтральное пояснение к наблюдаемой длительности сетевой операции. */
 @StringRes
-internal fun ServerWait.message(@StringRes initial: Int): Int =
+internal fun ServerWait.message(
+    @StringRes initial: Int,
+): Int =
     when (this) {
         ServerWait.Initial -> initial
         ServerWait.Waiting -> R.string.network_waiting
@@ -150,7 +153,7 @@ internal fun NetworkErrorContent(
     @StringRes fallback: Int,
     retry: () -> Unit,
     modifier: Modifier = Modifier,
-    @StringRes invalidResponse: Int = fallback,
+    @StringRes invalidResponse: Int = R.string.network_invalid_response,
     window: RetryWindow? = null,
 ) {
     val ui = ErrorUiMapper.map(error, fallback, invalidResponse)

@@ -328,6 +328,26 @@ internal class ConstructorViewModelTest {
         }
 
     @Test
+    fun retryCannotSilentlyUseAnEditedSelectionDuringRateLimit() =
+        runTest(dispatcher) {
+            openWithSelection()
+            fixture.generate = { DomainResult.Failure(DomainError.RateLimited(1)) }
+            model.generate()
+            runCurrent()
+            assertTrue(state.canRetryGeneration)
+            model.toggleIngredient(ingredientList.last())
+            advanceTimeBy(1_000)
+            runCurrent()
+            model.retryGeneration()
+            runCurrent()
+            assertEquals(1, fixture.generations.size)
+            assertFalse(state.canRetryGeneration)
+            model.generate()
+            runCurrent()
+            assertEquals(state.selected.map { it.id }, fixture.generations.last())
+        }
+
+    @Test
     fun cancelledReadyResultIsReleasedAndCannotNavigate() =
         runTest(dispatcher) {
             openWithSelection()

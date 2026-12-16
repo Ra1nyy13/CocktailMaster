@@ -29,13 +29,13 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -48,6 +48,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import io.github.ra1nyy13.cocktailmaster.R
 import io.github.ra1nyy13.cocktailmaster.domain.model.settings.AppSettings
 import io.github.ra1nyy13.cocktailmaster.presentation.SettingsUiState
@@ -68,14 +70,6 @@ private enum class NavigationLayout { Bottom, Menu, Rail }
 
 /** Определяет, где рисуется панель: вместе с экраном или поверх анимируемых вкладок. */
 internal enum class SectionChrome { Inline, Reserved, Overlay }
-
-private fun Modifier.placeWhen(visible: Boolean): Modifier =
-    layout { measurable, constraints ->
-        val item = measurable.measure(constraints)
-        layout(item.width, item.height) {
-            if (visible) item.placeRelative(0, 0)
-        }
-    }
 
 @Composable
 internal fun usesWideLayout(): Boolean {
@@ -115,14 +109,17 @@ internal fun PrimarySection(
             config.orientation == Configuration.ORIENTATION_LANDSCAPE -> NavigationLayout.Menu
             else -> NavigationLayout.Bottom
         }
-    val visible = chrome != SectionChrome.Reserved
+    val activeState by LocalLifecycleOwner.current.lifecycle.currentStateFlow
+        .collectAsState()
+    val reserved = chrome == SectionChrome.Reserved || (chrome == SectionChrome.Inline && activeState != Lifecycle.State.RESUMED)
     val scheme = MaterialTheme.colorScheme
     val frame = if (chrome == SectionChrome.Overlay) Modifier else Modifier.background(scheme.background)
     CompositionLocalProvider(LocalContentColor provides scheme.onBackground) {
         Row(frame.fillMaxSize().safeDrawingPadding()) {
             if (showNavigation && layout == NavigationLayout.Rail) {
-                NavigationRail(modifier = Modifier.placeWhen(visible), windowInsets = WindowInsets()) {
-                    MainDestination.entries.forEach { destination ->
+                NavigationRail(windowInsets = WindowInsets()) {
+                    val destinations = if (reserved) emptyList() else MainDestination.entries
+                    destinations.forEach { destination ->
                         NavigationRailItem(
                             selected = current == destination,
                             onClick = { onSection(destination) },
@@ -136,7 +133,6 @@ internal fun PrimarySection(
                 Row(
                     modifier =
                         Modifier
-                            .placeWhen(visible)
                             .fillMaxWidth()
                             .background(scheme.background)
                             .padding(horizontal = Layout.space24)
@@ -144,7 +140,7 @@ internal fun PrimarySection(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    if (onBack != null) {
+                    if (!reserved && onBack != null) {
                         val back = stringResource(R.string.recipe_back)
                         if (wideBackTitle != null && usesWideLayout()) {
                             TextButton(onClick = onBack, modifier = Modifier.semantics { contentDescription = back }) {
@@ -154,7 +150,7 @@ internal fun PrimarySection(
                         } else {
                             TextButton(onClick = onBack) { Text(back) }
                         }
-                    } else {
+                    } else if (!reserved) {
                         val wideTitle = sectionTitle?.takeIf { usesWideLayout() }
                         if (wideTitle == null) {
                             CocktailBrand(Modifier.weight(1f, fill = false))
@@ -162,14 +158,14 @@ internal fun PrimarySection(
                             Text(stringResource(wideTitle), color = scheme.primary, style = MaterialTheme.typography.titleMedium)
                         }
                     }
-                    if (showNavigation) {
+                    if (showNavigation && !reserved) {
                         AppearanceMenu(layout, current, settings, appearance, onSection)
                     }
                 }
                 Box(Modifier.weight(1f).fillMaxWidth()) { content() }
                 val imeVisible = hideBottomNavigationForIme && WindowInsets.ime.getBottom(LocalDensity.current) > 0
                 if (showNavigation && layout == NavigationLayout.Bottom && !imeVisible) {
-                    CocktailBottomNavigation(current, onSection, Modifier.placeWhen(visible))
+                    CocktailBottomNavigation(current, onSection, reserved = reserved)
                 }
             }
         }

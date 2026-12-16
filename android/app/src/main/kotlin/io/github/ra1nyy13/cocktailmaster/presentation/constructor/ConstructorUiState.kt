@@ -51,6 +51,7 @@ internal data class ConstructorUiState(
     val catalogWait: ServerWait = ServerWait.Initial,
     val generationWait: ServerWait = ServerWait.Initial,
     val loadedIngredients: List<CatalogIngredient> = emptyList(),
+    val generationIds: List<String>? = null,
 ) {
     val catalogItems get() = (catalog as? IngredientCatalogState.Content)?.ingredients ?: loadedIngredients
     val categories get() = catalogItems.map { it.category }.distinctBy { it.code }
@@ -67,6 +68,8 @@ internal data class ConstructorUiState(
         get() =
             selected.size in MIN_INGREDIENTS..MAX_INGREDIENTS &&
                 !generationLocked && unavailableSelection.isEmpty() && ((generation as? GenerationState.Failed)?.retrySeconds ?: 0L) == 0L
+
+    val canRetryGeneration get() = generationIds == selected.map { it.id }
 
     fun isSelected(ingredient: CatalogIngredient): Boolean = selected.any { it.identity == ingredient.identity }
 }

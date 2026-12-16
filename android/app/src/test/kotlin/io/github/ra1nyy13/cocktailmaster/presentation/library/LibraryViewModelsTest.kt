@@ -64,9 +64,23 @@ internal class LibraryViewModelsTest {
             val all = AlcoholType.entries.map { CocktailPreview(it.name, it.name, null, it) }
             checkNotNull(pending).resume(DomainResult.Success(all))
             runCurrent()
-            assertEquals(listOf(AlcoholType.NON_ALCOHOLIC), assertIs<LoadState.Content<List<CocktailPreview>>>(model.uiState.value.results).value.map { it.alcoholType })
+            assertEquals(
+                listOf(
+                    AlcoholType.NON_ALCOHOLIC,
+                ),
+                assertIs<LoadState.Content<List<CocktailPreview>>>(model.uiState.value.results).value.map {
+                    it.alcoholType
+                },
+            )
             model.selectAlcohol(AlcoholFilter.ALCOHOLIC)
-            assertEquals(listOf(AlcoholType.ALCOHOLIC), assertIs<LoadState.Content<List<CocktailPreview>>>(model.uiState.value.results).value.map { it.alcoholType })
+            assertEquals(
+                listOf(
+                    AlcoholType.ALCOHOLIC,
+                ),
+                assertIs<LoadState.Content<List<CocktailPreview>>>(model.uiState.value.results).value.map {
+                    it.alcoholType
+                },
+            )
             model.selectMode(SearchMode.INGREDIENT)
             model.selectAlcohol(AlcoholFilter.NON_ALCOHOLIC)
             assertEquals(AlcoholFilter.ALL, model.uiState.value.alcohol)

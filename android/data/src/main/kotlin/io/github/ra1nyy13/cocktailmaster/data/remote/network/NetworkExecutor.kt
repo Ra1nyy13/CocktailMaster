@@ -6,7 +6,6 @@ import io.github.ra1nyy13.cocktailmaster.domain.error.DomainError
 import io.github.ra1nyy13.cocktailmaster.domain.error.DomainResult
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.serialization.SerializationException
 import retrofit2.Response
 import java.io.IOException
@@ -54,5 +53,5 @@ internal class NetworkExecutor(
         }
     }
 
-    private suspend fun isOffline(): Boolean = connectivity?.observeConnectivity()?.firstOrNull() == ConnectivityStatus.UNAVAILABLE
+    private suspend fun isOffline(): Boolean = connectivity.networkStatus() == ConnectivityStatus.UNAVAILABLE
 }

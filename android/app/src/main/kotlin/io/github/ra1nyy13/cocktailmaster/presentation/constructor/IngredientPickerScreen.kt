@@ -1,9 +1,5 @@
 package io.github.ra1nyy13.cocktailmaster.presentation.constructor
 
-import io.github.ra1nyy13.cocktailmaster.domain.device.ConnectivityStatus
-import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.feedback.NetworkErrorContent
-import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.feedback.OfflineNotice
-import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.feedback.message
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -29,12 +25,16 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import io.github.ra1nyy13.cocktailmaster.R
+import io.github.ra1nyy13.cocktailmaster.domain.device.ConnectivityStatus
 import io.github.ra1nyy13.cocktailmaster.domain.model.catalog.CatalogIngredient
 import io.github.ra1nyy13.cocktailmaster.presentation.navigation.usesWideLayout
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.button.CocktailButton
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.chip.CocktailFilterChip
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.feedback.ContentState
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.feedback.ContentStatus
+import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.feedback.NetworkErrorContent
+import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.feedback.OfflineNotice
+import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.feedback.message
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.ingredient.IngredientTile
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.input.CocktailSearchField
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.theme.Layout

@@ -47,11 +47,9 @@ internal class CatalogRequestBudget(
         }
     }
 
-    private suspend fun canRetry(): Boolean =
-        !retried && internetNotRuledOut()
+    private suspend fun canRetry(): Boolean = !retried && internetNotRuledOut()
 
-    private suspend fun internetNotRuledOut(): Boolean =
-        connectivity?.observeConnectivity()?.firstOrNull() != ConnectivityStatus.UNAVAILABLE
+    private suspend fun internetNotRuledOut(): Boolean = connectivity.networkStatus() != ConnectivityStatus.UNAVAILABLE
 
     private suspend fun waitForRetry(retryAfter: String?): Boolean {
         retried = true
@@ -65,6 +63,10 @@ internal class CatalogRequestBudget(
         val retryableStatus = setOf(502, 503, 504)
     }
 }
+
+/** Наблюдает краткий снимок, оставляя запрос доступным при задержке системного callback. */
+internal suspend fun ConnectivityObserver?.networkStatus(): ConnectivityStatus =
+    withTimeoutOrNull(250) { this@networkStatus?.observeConnectivity()?.firstOrNull() } ?: ConnectivityStatus.UNKNOWN
 
 /** Распознаёт сетевой тайм-аут, включая истечение срока вызова OkHttp. */
 internal fun IOException.isNetworkTimeout(): Boolean =

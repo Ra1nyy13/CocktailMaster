@@ -3,10 +3,19 @@ package io.github.ra1nyy13.cocktailmaster.presentation.library
 import android.content.pm.ActivityInfo
 import android.content.res.Configuration
 import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Path
+import android.graphics.RectF
+import android.graphics.Region
+import android.graphics.drawable.AdaptiveIconDrawable
+import android.os.Build
 import android.view.Choreographer
 import android.view.KeyEvent
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -49,6 +58,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import io.github.ra1nyy13.cocktailmaster.domain.device.ShakeObservationFailure
 import io.github.ra1nyy13.cocktailmaster.domain.error.DomainError
 import io.github.ra1nyy13.cocktailmaster.domain.error.DomainResult
+import io.github.ra1nyy13.cocktailmaster.domain.model.catalog.AlcoholType
 import io.github.ra1nyy13.cocktailmaster.domain.model.catalog.CatalogIngredient
 import io.github.ra1nyy13.cocktailmaster.domain.model.catalog.CocktailPreview
 import io.github.ra1nyy13.cocktailmaster.domain.model.catalog.IngredientCategory
@@ -64,8 +74,14 @@ import io.github.ra1nyy13.cocktailmaster.domain.model.recipe.RecipeSource
 import io.github.ra1nyy13.cocktailmaster.domain.model.settings.AppSettings
 import io.github.ra1nyy13.cocktailmaster.presentation.SettingsUiState
 import io.github.ra1nyy13.cocktailmaster.presentation.catalog.CATALOG_LIST_TAG
+import io.github.ra1nyy13.cocktailmaster.presentation.constructor.ConstructorCallbacks
 import io.github.ra1nyy13.cocktailmaster.presentation.constructor.ConstructorFixture
+import io.github.ra1nyy13.cocktailmaster.presentation.constructor.ConstructorScreen
+import io.github.ra1nyy13.cocktailmaster.presentation.constructor.ConstructorUiState
 import io.github.ra1nyy13.cocktailmaster.presentation.constructor.ElapsedClock
+import io.github.ra1nyy13.cocktailmaster.presentation.constructor.IngredientCatalogState
+import io.github.ra1nyy13.cocktailmaster.presentation.constructor.IngredientPickerScreen
+import io.github.ra1nyy13.cocktailmaster.presentation.constructor.PickerCallbacks
 import io.github.ra1nyy13.cocktailmaster.presentation.constructor.fixtureId
 import io.github.ra1nyy13.cocktailmaster.presentation.constructor.ingredientList
 import io.github.ra1nyy13.cocktailmaster.presentation.editor.EDITOR_FORM_TAG
@@ -90,6 +106,7 @@ import io.github.ra1nyy13.cocktailmaster.presentation.recipe.LoadState
 import io.github.ra1nyy13.cocktailmaster.presentation.recipe.RECIPE_DETAILS_TAG
 import io.github.ra1nyy13.cocktailmaster.presentation.recipe.RecipeDetailsViewModel
 import io.github.ra1nyy13.cocktailmaster.presentation.testing.ConstructorTestActivity
+import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.feedback.ServerWait
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.theme.CocktailMasterTheme
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.flowOf
@@ -134,6 +151,118 @@ internal class LibraryNavigationTest {
     }
 
     @Test
+    fun keepsBrandInPlaceAndFiltersNameResultsWithoutRefetching() {
+        fixture.searchByName = {
+            DomainResult.Success(
+                listOf(
+                    CocktailPreview("11", "Игристый коктейль", null, AlcoholType.ALCOHOLIC),
+                    CocktailPreview("12", "Ягодный лимонад", null, AlcoholType.NON_ALCOHOLIC),
+                    CocktailPreview("13", "Смешанный вариант", null, AlcoholType.OPTIONAL),
+                ),
+            )
+        }
+        start()
+        val brand = compose.onNodeWithContentDescription("CocktailMaster")
+        val initial = brand.fetchSemanticsNode().boundsInRoot
+        capture("brand-dark")
+        section("Каталог")
+        assertEquals(initial.topLeft, brand.fetchSemanticsNode().boundsInRoot.topLeft)
+        compose.runOnIdle { preferences = preferences.copy(darkTheme = false) }
+        capture("brand-light")
+        compose.onNode(hasSetTextAction()).performTextInput("berry")
+        compose.onNodeWithContentDescription("Найти").performClick()
+        compose.onNodeWithTag(CATALOG_LIST_TAG).performScrollToIndex(0)
+        compose.onNodeWithText("Безалкогольные").performClick().assertIsSelected()
+        capture("catalog-alcohol-filter")
+        gridItem(CATALOG_LIST_TAG, "Ягодный лимонад").assertIsDisplayed()
+        compose.onNodeWithText("Игристый коктейль").assertDoesNotExist()
+        compose.onNodeWithText("Смешанный вариант").assertDoesNotExist()
+        compose.runOnIdle { assertEquals(listOf("berry"), fixture.nameSearches) }
+    }
+
+    @Test
+    fun rendersCancellableNormalAndProlongedCatalogWait() {
+        var phase by mutableStateOf(ServerWait.Initial)
+        var cancelled by mutableStateOf(false)
+        ConstructorTestActivity.testContent = {
+            val current = LocalConfiguration.current.orientation
+            SideEffect { orientation = current }
+            CocktailMasterTheme(darkTheme = false, dynamicColor = false) {
+                val catalog = if (cancelled) IngredientCatalogState.Cancelled else IngredientCatalogState.Loading
+                IngredientPickerScreen(
+                    ConstructorUiState(catalog = catalog, catalogWait = phase),
+                    PickerCallbacks(cancel = { cancelled = true }),
+                )
+            }
+        }
+        activity = ActivityScenario.launch(ConstructorTestActivity::class.java)
+        rotate(landscape = false)
+        compose.onNodeWithText("Отменить").assertIsEnabled()
+        capture("catalog-wait-initial")
+        compose.runOnIdle { phase = ServerWait.Waiting }
+        capture("catalog-wait-5s")
+        compose.runOnIdle { phase = ServerWait.Prolonged }
+        compose.onNodeWithText("Сервер отвечает дольше обычного.", substring = true).assertIsDisplayed()
+        capture("catalog-wait-30s")
+        compose.onNodeWithText("Отменить").performClick()
+        compose.onNodeWithText("Запрос отменён.").assertIsDisplayed()
+    }
+
+    @Test
+    fun constructorKeepsSelectedIceAndSodasOnTheCounter() {
+        val category = IngredientCategory("BASE", "Основа")
+        val selected =
+            listOf("ice" to "Лёд", "cola" to "Кола", "sprite" to "Sprite").mapIndexed { index, (key, name) ->
+                CatalogIngredient(fixtureId(200 + index), name, category, setOf(IngredientAction.ADD), key)
+            }
+        ConstructorTestActivity.testContent = {
+            val current = LocalConfiguration.current.orientation
+            SideEffect { orientation = current }
+            CocktailMasterTheme(darkTheme = false, dynamicColor = false) {
+                Surface(color = MaterialTheme.colorScheme.background) {
+                    ConstructorScreen(ConstructorUiState(selected = selected), ConstructorCallbacks())
+                }
+            }
+        }
+        activity = ActivityScenario.launch(ConstructorTestActivity::class.java)
+        rotate(landscape = false)
+        compose.onNodeWithTag("constructor-workbench").assertIsDisplayed()
+        for (name in selected.map { it.name }) compose.onNodeWithText(name).assertIsDisplayed()
+        capture("constructor-empty-glass")
+    }
+
+    @Test
+    fun launcherExposesAdaptiveAndThemedLayers() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val icon = context.packageManager.getApplicationIcon(context.applicationInfo)
+        assertTrue(icon is AdaptiveIconDrawable)
+        check(icon is AdaptiveIconDrawable)
+        assertTrue(icon.foreground.intrinsicWidth > 0)
+        assertTrue(icon.background.intrinsicWidth > 0)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) assertTrue(icon.monochrome != null)
+        val circle = Path().apply { addCircle(54f, 54f, 36f, Path.Direction.CW) }
+        val roundedSquare =
+            Path().apply { addRoundRect(RectF(18f, 18f, 90f, 90f), 18f, 18f, Path.Direction.CW) }
+        val masks = listOf(circle, roundedSquare).map { Region().apply { setPath(it, Region(0, 0, 108, 108)) } }
+        val foreground = Bitmap.createBitmap(108, 108, Bitmap.Config.ARGB_8888)
+        try {
+            icon.foreground.setBounds(0, 0, 108, 108)
+            icon.foreground.draw(Canvas(foreground))
+            var painted = 0
+            for (y in 0 until 108) {
+                for (x in 0 until 108) {
+                    if (Color.alpha(foreground.getPixel(x, y)) <= 24) continue
+                    assertTrue("Foreground at ($x, $y) is clipped by a test mask", masks.all { it.contains(x, y) })
+                    painted++
+                }
+            }
+            assertTrue("Foreground should contain the jigger", painted > 1_000)
+        } finally {
+            foreground.recycle()
+        }
+    }
+
+    @Test
     fun imeSearchAndDraftSurviveDetailsRotationAndSectionSwitches() {
         val cards =
             listOf(
@@ -150,8 +279,9 @@ internal class LibraryNavigationTest {
         capture("catalog-featured-portrait")
         compose.runOnIdle { assertTrue(fixture.externalReads.isEmpty()) }
         compose.onNodeWithTag(CATALOG_LIST_TAG).performScrollToIndex(0)
-        compose.onNodeWithText("Алкогольные").assertIsNotEnabled()
+        compose.onNodeWithText("Алкогольные").assertIsEnabled()
         compose.onNodeWithText("По ингредиенту").performClick()
+        compose.onNodeWithText("Алкогольные").assertIsNotEnabled()
         compose.onNode(hasSetTextAction()).performTextInput("lime")
         compose.runOnIdle { assertTrue(fixture.ingredientSearches.isEmpty()) }
         compose.onNode(hasSetTextAction()).performImeAction()

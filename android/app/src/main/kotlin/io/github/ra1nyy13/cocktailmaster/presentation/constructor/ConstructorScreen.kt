@@ -1,9 +1,5 @@
 package io.github.ra1nyy13.cocktailmaster.presentation.constructor
 
-import io.github.ra1nyy13.cocktailmaster.domain.device.ConnectivityStatus
-import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.feedback.ErrorUiMapper
-import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.feedback.OfflineNotice
-import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.feedback.message
 import androidx.annotation.StringRes
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -36,11 +32,15 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import io.github.ra1nyy13.cocktailmaster.R
+import io.github.ra1nyy13.cocktailmaster.domain.device.ConnectivityStatus
 import io.github.ra1nyy13.cocktailmaster.domain.error.DomainError
 import io.github.ra1nyy13.cocktailmaster.domain.validation.InputValidationError
 import io.github.ra1nyy13.cocktailmaster.presentation.navigation.usesWideLayout
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.button.ButtonKind
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.button.CocktailButton
+import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.feedback.ErrorUiMapper
+import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.feedback.OfflineNotice
+import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.feedback.message
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.theme.Layout
 import androidx.compose.ui.layout.Layout as ComposeLayout
 
@@ -49,6 +49,7 @@ internal data class ConstructorCallbacks(
     val remove: (String) -> Unit = {},
     val clear: () -> Unit = {},
     val generate: () -> Unit = {},
+    val retryGeneration: () -> Unit = {},
     val cancel: () -> Unit = {},
     val refreshIngredients: () -> Unit = {},
 )
@@ -93,10 +94,11 @@ internal fun ConstructorScreen(
                 actions,
                 maxHeight - verticalPadding * 2,
                 connectivity = connectivity,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .verticalScroll(scroll)
-                    .padding(horizontal = Layout.space24, vertical = verticalPadding),
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .verticalScroll(scroll)
+                        .padding(horizontal = Layout.space24, vertical = verticalPadding),
             )
         }
     } else {
@@ -215,7 +217,7 @@ private fun ConstructorControls(
             }
             if (state.sessionExpired) Message(R.string.recipe_session_expired)
             val failure = state.generation as? GenerationState.Failed
-            if (failure != null) GenerationFailure(failure, state.canGenerate, actions)
+            if (failure != null) GenerationFailure(failure, state, actions)
         }
     }
 }
@@ -257,7 +259,7 @@ private fun SelectedIngredients(
 @Composable
 private fun GenerationFailure(
     failure: GenerationState.Failed,
-    canGenerate: Boolean,
+    state: ConstructorUiState,
     actions: ConstructorCallbacks,
 ) {
     val cause = failure.cause
@@ -270,8 +272,14 @@ private fun GenerationFailure(
     }
     if (cause.selectionNeedsRefresh()) {
         CocktailButton(stringResource(R.string.refresh_catalog), actions.refreshIngredients, Modifier.fillMaxWidth(), ButtonKind.Outline)
-    } else {
-        CocktailButton(stringResource(R.string.retry), actions.generate, Modifier.fillMaxWidth(), ButtonKind.Outline, enabled = canGenerate)
+    } else if (state.canRetryGeneration) {
+        CocktailButton(
+            stringResource(R.string.retry),
+            actions.retryGeneration,
+            Modifier.fillMaxWidth(),
+            ButtonKind.Outline,
+            enabled = state.canGenerate,
+        )
     }
 }
 

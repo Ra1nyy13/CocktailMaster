@@ -202,6 +202,7 @@
     <string name="network_dns_error">Не удалось найти адрес сервиса. Попробуйте ещё раз.</string>
     <string name="network_connection_error">Не удалось подключиться к сервису.</string>
     <string name="network_transport_error">Связь с сервисом прервалась.</string>
+    <string name="network_invalid_response">Сервис вернул некорректный ответ.</string>
     <string name="network_waiting">Ждём ответ сервера. После простоя серверу может потребоваться время для запуска.</string>
     <string name="network_waiting_long">Сервер отвечает дольше обычного. Первый запуск может занять около минуты или дольше.</string>
     <string name="network_cancel">Отменить</string>

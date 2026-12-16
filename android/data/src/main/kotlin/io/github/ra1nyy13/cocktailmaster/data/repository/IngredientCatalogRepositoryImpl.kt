@@ -22,8 +22,7 @@ internal class IngredientCatalogRepositoryImpl(
     private val maxPages: Int = 100,
     private val connectivity: ConnectivityObserver? = null,
 ) : IngredientCatalogRepository {
-    override suspend fun getAll(): DomainResult<List<CatalogIngredient>> =
-        CatalogRequestBudget(connectivity).run { loadAll(this) }
+    override suspend fun getAll(): DomainResult<List<CatalogIngredient>> = CatalogRequestBudget(connectivity).run { loadAll(this) }
 
     private suspend fun loadAll(budget: CatalogRequestBudget): DomainResult<List<CatalogIngredient>> {
         val ingredients = linkedMapOf<String, CatalogIngredient>()

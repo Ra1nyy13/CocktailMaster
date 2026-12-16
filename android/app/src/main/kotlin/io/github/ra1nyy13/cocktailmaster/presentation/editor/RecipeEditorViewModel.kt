@@ -1,13 +1,9 @@
 package io.github.ra1nyy13.cocktailmaster.presentation.editor
 
-import io.github.ra1nyy13.cocktailmaster.domain.device.ConnectivityObserver
-import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.feedback.ServerWait
-import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.feedback.UnknownConnectivity
-import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.feedback.reportServerWait
-import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.feedback.screenStatus
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import io.github.ra1nyy13.cocktailmaster.domain.device.ConnectivityObserver
 import io.github.ra1nyy13.cocktailmaster.domain.error.DomainError
 import io.github.ra1nyy13.cocktailmaster.domain.error.DomainResult
 import io.github.ra1nyy13.cocktailmaster.domain.model.catalog.CatalogIngredient
@@ -27,6 +23,10 @@ import io.github.ra1nyy13.cocktailmaster.domain.usecase.favorites.UpdateRecipeUs
 import io.github.ra1nyy13.cocktailmaster.presentation.constructor.RecipeSessionStore
 import io.github.ra1nyy13.cocktailmaster.presentation.recipe.LoadState
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.feedback.RecipeEditorNotices
+import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.feedback.ServerWait
+import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.feedback.UnknownConnectivity
+import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.feedback.reportServerWait
+import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.feedback.screenStatus
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -81,7 +81,7 @@ internal class RecipeEditorViewModel
     ) : ViewModel() {
         private val state = MutableStateFlow(RecipeEditorUiState(RecipeEditorMode.Create))
         val uiState = state.asStateFlow()
-        val connectivityStatus = connectivity.screenStatus(viewModelScope)
+        val connectivityStatus by lazy { connectivity.screenStatus(viewModelScope) }
         private var opened = false
         private var draftId: String? = null
         private var original: CocktailRecipe? = null

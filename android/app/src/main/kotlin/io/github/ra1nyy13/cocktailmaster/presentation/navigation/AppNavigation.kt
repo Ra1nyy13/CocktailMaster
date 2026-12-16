@@ -146,6 +146,7 @@ internal fun AppNavigation(
                                     remove = model::removeIngredient,
                                     clear = model::clearSelection,
                                     generate = model::generate,
+                                    retryGeneration = model::retryGeneration,
                                     cancel = model::cancelGeneration,
                                     refreshIngredients = {
                                         model.reloadCatalog()
@@ -190,7 +191,7 @@ internal fun AppNavigation(
                         currentSettings.value,
                         currentAppearance.value,
                         navigateSection,
-                        sectionTitle = R.string.catalog,
+                        chrome = SectionChrome.Reserved,
                     ) {
                         CatalogScreen(
                             state,
@@ -215,7 +216,7 @@ internal fun AppNavigation(
                         currentSettings.value,
                         currentAppearance.value,
                         navigateSection,
-                        sectionTitle = R.string.favorites,
+                        chrome = SectionChrome.Reserved,
                     ) {
                         FavoritesScreen(
                             state,

@@ -6,8 +6,10 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -15,6 +17,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarDefaults
@@ -29,6 +32,8 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.dp
 import io.github.ra1nyy13.cocktailmaster.R
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.theme.Layout
 
@@ -68,12 +73,14 @@ fun RowScope.CocktailNavigationItem(
  * @param selected Активный раздел.
  * @param onSelect Обработчик выбора раздела.
  * @param modifier Модификатор панели.
+ * @param reserved Сохраняет размеры, когда фактическая панель рисуется поверх перехода.
  */
 @Composable
 fun CocktailBottomNavigation(
     selected: MainDestination,
     onSelect: (MainDestination) -> Unit,
     modifier: Modifier = Modifier,
+    reserved: Boolean = false,
 ) {
     val scheme = MaterialTheme.colorScheme
     val style = MaterialTheme.typography.labelMedium
@@ -91,9 +98,32 @@ fun CocktailBottomNavigation(
                 }
             if (fitsInRow) {
                 NavigationBar(containerColor = scheme.surface, windowInsets = WindowInsets()) {
-                    destinations.forEach { destination ->
-                        CocktailNavigationItem(destination, destination == selected, { onSelect(destination) })
+                    if (!reserved) {
+                        destinations.forEach { destination ->
+                            CocktailNavigationItem(destination, destination == selected, { onSelect(destination) })
+                        }
                     }
+                }
+            } else if (reserved) {
+                val labelWidth = (maxWidth - Layout.space12 * 2 - Layout.space64 - Layout.space8).coerceAtLeast(0.dp)
+                val labelStyle = LocalTextStyle.current
+                with(LocalDensity.current) {
+                    val height =
+                        destinations.fold(0.dp) { total, destination ->
+                            val label =
+                                measurer.measure(
+                                    stringResource(destination.label),
+                                    labelStyle,
+                                    constraints = Constraints(maxWidth = labelWidth.roundToPx()),
+                                )
+                            total +
+                                (
+                                    label.size.height
+                                        .toDp()
+                                        .coerceAtLeast(Layout.space32) + Layout.space4 * 2
+                                ).coerceAtLeast(Layout.touch)
+                        }
+                    Spacer(Modifier.height(height))
                 }
             } else {
                 Column(Modifier.selectableGroup()) {

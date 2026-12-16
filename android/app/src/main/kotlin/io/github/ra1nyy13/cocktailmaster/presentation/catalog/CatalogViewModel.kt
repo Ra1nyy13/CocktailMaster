@@ -55,7 +55,7 @@ internal class CatalogViewModel
     ) : ViewModel() {
         private val state = MutableStateFlow(CatalogUiState())
         val uiState = state.asStateFlow()
-        val connectivityStatus = connectivity.screenStatus(viewModelScope)
+        val connectivityStatus by lazy { connectivity.screenStatus(viewModelScope) }
         private var job: Job? = null
         private var nameResults = emptyList<CocktailPreview>()
 
