@@ -5,6 +5,7 @@ plugins {
     alias(libs.plugins.serialization)
     alias(libs.plugins.hilt)
     alias(libs.plugins.ksp)
+    alias(libs.plugins.kover)
 }
 
 val networkSmoke = providers.gradleProperty("networkSmoke").map { it == "true" }.orElse(false)

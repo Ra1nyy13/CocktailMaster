@@ -2,6 +2,7 @@ plugins {
     `java-library`
     alias(libs.plugins.ktlint)
     alias(libs.plugins.kotlin.jvm)
+    alias(libs.plugins.kover)
 }
 
 kotlin {
