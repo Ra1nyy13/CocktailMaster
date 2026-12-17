@@ -31,6 +31,7 @@ import io.github.ra1nyy13.cocktailmaster.domain.usecase.favorites.ObserveFavorit
 import io.github.ra1nyy13.cocktailmaster.domain.usecase.favorites.UpdateRecipeUseCase
 import io.github.ra1nyy13.cocktailmaster.domain.usecase.preparation.BuildPreparationSequenceUseCase
 import io.github.ra1nyy13.cocktailmaster.domain.usecase.preparation.ObserveShakingUseCase
+import io.github.ra1nyy13.cocktailmaster.presentation.PresentationPolicy
 import io.github.ra1nyy13.cocktailmaster.presentation.catalog.CatalogViewModel
 import io.github.ra1nyy13.cocktailmaster.presentation.constructor.ElapsedClock
 import io.github.ra1nyy13.cocktailmaster.presentation.constructor.RecipeSessionStore
@@ -66,7 +67,9 @@ internal fun externalRecipe(id: String = EXTERNAL_ID): CocktailRecipe =
         null,
     )
 
-internal class LibraryFixture {
+internal class LibraryFixture(
+    private val presentation: PresentationPolicy = PresentationPolicy(false),
+) {
     val editorNotices = RecipeEditorNotices()
     val shakes = FakeShakeDetector()
     val original = externalRecipe()
@@ -76,6 +79,7 @@ internal class LibraryFixture {
     val nameSearches = mutableListOf<String>()
     val ingredientSearches = mutableListOf<String>()
     val externalReads = mutableListOf<String>()
+    val detailFilters = mutableListOf<AlcoholFilter>()
     val localReads = mutableListOf<String>()
     val lookups = mutableListOf<String>()
     var subscriptions = 0
@@ -117,8 +121,12 @@ internal class LibraryFixture {
                 return this@LibraryFixture.searchByIngredient(ingredient)
             }
 
-            override suspend fun getDetails(sourceRecipeId: String): DomainResult<CocktailRecipe?> {
+            override suspend fun getDetails(
+                sourceRecipeId: String,
+                filter: AlcoholFilter,
+            ): DomainResult<CocktailRecipe?> {
                 externalReads += sourceRecipeId
+                detailFilters += filter
                 return readExternal(sourceRecipeId)
             }
         }
@@ -184,7 +192,11 @@ internal class LibraryFixture {
         }
 
     fun catalogModel(open: Boolean = true) =
-        CatalogViewModel(GetFeaturedCocktailsUseCase(catalog), SearchCocktailsUseCase(catalog)).also { if (open) it.open() }
+        CatalogViewModel(
+            GetFeaturedCocktailsUseCase(catalog),
+            SearchCocktailsUseCase(catalog),
+            presentation = presentation,
+        ).also { if (open) it.open() }
 
     fun favoritesModel(open: Boolean = true) = FavoritesViewModel(ObserveFavoritesUseCase(local)).also { if (open) it.open() }
 
@@ -206,6 +218,7 @@ internal class LibraryFixture {
         editorNotices,
         AddToFavoritesUseCase(local),
         sessions,
+        presentation = presentation,
     )
 
     suspend fun externalOriginal(): ImportedRecipe =
@@ -230,5 +243,6 @@ internal class LibraryFixture {
             FindSavedExternalRecipeUseCase(local),
             AddToFavoritesUseCase(local),
             DeleteRecipeUseCase(local),
+            presentation,
         )
 }

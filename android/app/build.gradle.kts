@@ -22,8 +22,21 @@ android {
         versionCode = 1
         versionName = "0.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        buildConfigField("boolean", "PRESENTATION_MODE", "false")
     }
-    buildFeatures { compose = true }
+    buildTypes {
+        create("presentation") {
+            initWith(getByName("release"))
+            applicationIdSuffix = ".presentation"
+            matchingFallbacks += "release"
+            buildConfigField("boolean", "PRESENTATION_MODE", "true")
+            signingConfig = signingConfig ?: signingConfigs.getByName("debug").takeIf { it.storeFile?.isFile == true }
+        }
+    }
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
     testOptions.unitTests.all { it.useJUnitPlatform() }
     sourceSets {
         getByName("test").java.srcDir("src/screenTestFixtures/kotlin")

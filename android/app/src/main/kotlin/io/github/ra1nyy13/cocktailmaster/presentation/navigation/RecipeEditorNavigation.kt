@@ -131,5 +131,6 @@ internal fun EditorIngredientDestination(
         cancelled = state.catalogCancelled,
         wait = state.catalogWait,
         connectivity = model.connectivityStatus.collectAsStateWithLifecycle().value,
+        offlineIngredients = model.offlineIngredients,
     )
 }

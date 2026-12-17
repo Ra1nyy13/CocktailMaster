@@ -20,6 +20,7 @@ import io.github.ra1nyy13.cocktailmaster.domain.usecase.favorites.AddToFavorites
 import io.github.ra1nyy13.cocktailmaster.domain.usecase.favorites.CreateRecipeUseCase
 import io.github.ra1nyy13.cocktailmaster.domain.usecase.favorites.GetSavedRecipeUseCase
 import io.github.ra1nyy13.cocktailmaster.domain.usecase.favorites.UpdateRecipeUseCase
+import io.github.ra1nyy13.cocktailmaster.presentation.PresentationPolicy
 import io.github.ra1nyy13.cocktailmaster.presentation.constructor.RecipeSessionStore
 import io.github.ra1nyy13.cocktailmaster.presentation.recipe.LoadState
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.feedback.RecipeEditorNotices
@@ -78,9 +79,11 @@ internal class RecipeEditorViewModel
         private val add: AddToFavoritesUseCase,
         private val sessions: RecipeSessionStore,
         connectivity: ConnectivityObserver = UnknownConnectivity,
+        private val presentation: PresentationPolicy = PresentationPolicy(false),
     ) : ViewModel() {
         private val state = MutableStateFlow(RecipeEditorUiState(RecipeEditorMode.Create))
         val uiState = state.asStateFlow()
+        val offlineIngredients = presentation.offlineIngredients
         val connectivityStatus by lazy { connectivity.screenStatus(viewModelScope) }
         private var opened = false
         private var draftId: String? = null
@@ -137,6 +140,7 @@ internal class RecipeEditorViewModel
 
         // Запрашивает справочник по выбору пользователя, сохраняя ручной ввод доступным.
         fun loadCatalog() {
+            if (offlineIngredients != null) return
             if (state.value.catalog is LoadState.Content || state.value.catalog == LoadState.Empty || catalogJob?.isActive == true) return
             if (((state.value.catalog as? LoadState.Error)?.retry?.remainingSeconds() ?: 0) > 0) return
             state.update { it.copy(catalog = LoadState.Loading, catalogWait = ServerWait.Initial, catalogCancelled = false) }
@@ -179,14 +183,15 @@ internal class RecipeEditorViewModel
             name: String,
             catalogId: String?,
         ) = edit { form ->
+            val allowedName = if (presentation.enabled) presentation.ingredientName(catalogId) ?: return@edit form else name
             val rows = form.ingredients.toMutableList()
             val index = rows.indexOfFirst { it.id == replaceId }
             val previous = rows.getOrNull(index)
             when {
                 replaceId != null && previous == null -> form
-                previous != null && previous.name == name && previous.catalogId == catalogId -> form
+                previous != null && previous.name == allowedName && previous.catalogId == catalogId -> form
                 else -> {
-                    val row = IngredientInput(create.newDraftId(), catalogId, name)
+                    val row = IngredientInput(create.newDraftId(), catalogId, allowedName)
                     if (index >= 0) rows[index] = row else rows.add(row)
                     form.copy(ingredients = rows)
                 }

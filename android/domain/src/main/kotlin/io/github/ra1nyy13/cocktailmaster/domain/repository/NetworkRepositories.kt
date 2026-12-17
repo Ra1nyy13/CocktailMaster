@@ -23,8 +23,11 @@ interface CocktailCatalogRepository {
     // Ищет по одному ингредиенту. Отсутствие результатов представлено пустым списком.
     suspend fun searchByIngredient(ingredient: String): DomainResult<List<CocktailPreview>>
 
-    // Возвращает подробный рецепт или null, если внешний ID не найден.
-    suspend fun getDetails(sourceRecipeId: String): DomainResult<CocktailRecipe?>
+    // Возвращает подробный рецепт по ID и фильтру или null при отсутствии совпадения.
+    suspend fun getDetails(
+        sourceRecipeId: String,
+        filter: AlcoholFilter = AlcoholFilter.ALL,
+    ): DomainResult<CocktailRecipe?>
 
     // Возвращает начальную подборку каталога.
     suspend fun getFeatured(filter: AlcoholFilter = AlcoholFilter.ALL): DomainResult<List<CocktailPreview>>

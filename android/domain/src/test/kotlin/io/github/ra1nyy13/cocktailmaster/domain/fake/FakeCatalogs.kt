@@ -37,7 +37,10 @@ internal class FakeCocktailCatalog : CocktailCatalogRepository {
         return searchResult
     }
 
-    override suspend fun getDetails(sourceRecipeId: String): DomainResult<CocktailRecipe?> {
+    override suspend fun getDetails(
+        sourceRecipeId: String,
+        filter: AlcoholFilter,
+    ): DomainResult<CocktailRecipe?> {
         requests += "details" to sourceRecipeId
         return detailResult
     }

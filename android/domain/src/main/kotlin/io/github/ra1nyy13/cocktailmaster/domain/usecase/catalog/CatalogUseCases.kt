@@ -37,10 +37,13 @@ class GetExternalRecipeUseCase(
     private val validator: RecipeValidator = RecipeValidator(),
 ) {
     // Читает и проверяет исходный снимок рецепта по непустому внешнему ID.
-    suspend operator fun invoke(sourceRecipeId: String): DomainResult<ImportedRecipe> {
+    suspend operator fun invoke(
+        sourceRecipeId: String,
+        filter: AlcoholFilter = AlcoholFilter.ALL,
+    ): DomainResult<ImportedRecipe> {
         val id = sourceRecipeId.trim()
         if (id.isEmpty()) return invalidInput(InputValidationError.BlankExternalId)
-        return when (val result = repository.getDetails(id)) {
+        return when (val result = repository.getDetails(id, filter)) {
             is DomainResult.Failure -> result
             is DomainResult.Success -> {
                 val recipe = result.data ?: return DomainResult.Failure(DomainError.NotFound)

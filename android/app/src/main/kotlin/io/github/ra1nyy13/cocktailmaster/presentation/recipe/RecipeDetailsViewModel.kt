@@ -13,6 +13,7 @@ import io.github.ra1nyy13.cocktailmaster.domain.usecase.favorites.AddToFavorites
 import io.github.ra1nyy13.cocktailmaster.domain.usecase.favorites.DeleteRecipeUseCase
 import io.github.ra1nyy13.cocktailmaster.domain.usecase.favorites.FindSavedExternalRecipeUseCase
 import io.github.ra1nyy13.cocktailmaster.domain.usecase.favorites.GetSavedRecipeUseCase
+import io.github.ra1nyy13.cocktailmaster.presentation.PresentationPolicy
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -82,6 +83,7 @@ internal class RecipeDetailsViewModel
         private val findCopy: FindSavedExternalRecipeUseCase,
         private val add: AddToFavoritesUseCase,
         private val delete: DeleteRecipeUseCase,
+        private val presentation: PresentationPolicy = PresentationPolicy(false),
     ) : ViewModel() {
         private val state = MutableStateFlow(RecipeDetailsUiState())
         val uiState = state.asStateFlow()
@@ -123,7 +125,11 @@ internal class RecipeDetailsViewModel
                 viewModelScope.launch {
                     val content =
                         when (request) {
-                            is DetailsSource.External -> getExternal(request.id).toDetails { RecipeDetails.External(it) }
+                            is DetailsSource.External ->
+                                getExternal(
+                                    request.id,
+                                    presentation.alcoholFilter,
+                                ).toDetails { RecipeDetails.External(it) }
                             is DetailsSource.Saved -> getSaved(request.id).toDetails { RecipeDetails.Saved(it) }
                         }
                     state.update { it.copy(load = content) }

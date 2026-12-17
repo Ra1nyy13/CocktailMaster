@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -30,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import io.github.ra1nyy13.cocktailmaster.R
 import io.github.ra1nyy13.cocktailmaster.domain.device.ConnectivityStatus
 import io.github.ra1nyy13.cocktailmaster.domain.model.catalog.CatalogIngredient
+import io.github.ra1nyy13.cocktailmaster.presentation.IngredientChoice
 import io.github.ra1nyy13.cocktailmaster.presentation.recipe.LoadState
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.button.CocktailButton
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.chip.CocktailFilterChip
@@ -56,6 +58,7 @@ internal fun EditorIngredientPicker(
     cancelled: Boolean = false,
     wait: ServerWait = ServerWait.Initial,
     connectivity: ConnectivityStatus = ConnectivityStatus.UNKNOWN,
+    offlineIngredients: List<IngredientChoice>? = null,
 ) {
     var fromCatalog by rememberSaveable { mutableStateOf(false) }
     var name by rememberSaveable { mutableStateOf(previous?.name.orEmpty()) }
@@ -77,69 +80,101 @@ internal fun EditorIngredientPicker(
                         }
                     }
                 }
-                item("tabs") {
-                    Row(horizontalArrangement = Arrangement.spacedBy(Layout.space8)) {
-                        CocktailFilterChip(stringResource(R.string.editor_manual), !fromCatalog, {
-                            fromCatalog = false
-                            cancelCatalog()
-                        })
-                        CocktailFilterChip(
-                            stringResource(R.string.editor_dictionary),
-                            fromCatalog,
-                            {
-                                fromCatalog = true
-                                loadCatalog()
-                            },
-                        )
+                if (offlineIngredients == null) {
+                    item("tabs") {
+                        Row(horizontalArrangement = Arrangement.spacedBy(Layout.space8)) {
+                            CocktailFilterChip(stringResource(R.string.editor_manual), !fromCatalog, {
+                                fromCatalog = false
+                                cancelCatalog()
+                            })
+                            CocktailFilterChip(
+                                stringResource(R.string.editor_dictionary),
+                                fromCatalog,
+                                {
+                                    fromCatalog = true
+                                    loadCatalog()
+                                },
+                            )
+                        }
                     }
                 }
-                if (fromCatalog) {
-                    item("connection") { OfflineNotice(connectivity) }
-                    item("search") { CocktailSearchField(query, { query = it }, { keyboard?.hide() }, Modifier.fillMaxWidth()) }
-                    when (catalog) {
-                        LoadState.Loading ->
-                            item("loading") {
-                                ContentState(
-                                    if (cancelled) ContentStatus.Empty else ContentStatus.Loading,
-                                    stringResource(if (cancelled) R.string.network_cancelled else wait.message(R.string.catalog_loading)),
-                                    actionLabel = stringResource(if (cancelled) R.string.retry else R.string.network_cancel),
-                                    onAction = if (cancelled) loadCatalog else cancelCatalog,
+
+                if (offlineIngredients != null || fromCatalog) {
+                    if (offlineIngredients == null) {
+                        item("connection") {
+                            OfflineNotice(connectivity)
+                        }
+                    }
+                    item("search") {
+                        CocktailSearchField(
+                            query,
+                            { query = it },
+                            { keyboard?.hide() },
+                            Modifier.fillMaxWidth(),
+                        )
+                    }
+                    val onSelect: (IngredientChoice) -> Unit = {
+                        keyboard?.hide()
+                        select(it.name, it.id)
+                    }
+                    if (offlineIngredients != null) {
+                        ingredientMatches(offlineIngredients, query, onSelect)
+                    } else {
+                        when (catalog) {
+                            LoadState.Loading ->
+                                item("loading") {
+                                    ContentState(
+                                        if (cancelled) ContentStatus.Empty else ContentStatus.Loading,
+                                        stringResource(
+                                            if (cancelled) {
+                                                R.string.network_cancelled
+                                            } else {
+                                                wait.message(R.string.catalog_loading)
+                                            },
+                                        ),
+                                        actionLabel =
+                                            stringResource(
+                                                if (cancelled) R.string.retry else R.string.network_cancel,
+                                            ),
+                                        onAction = if (cancelled) loadCatalog else cancelCatalog,
+                                    )
+                                }
+
+                            LoadState.Empty ->
+                                item("empty") {
+                                    ContentState(
+                                        ContentStatus.Empty,
+                                        stringResource(R.string.ingredient_catalog_empty),
+                                    )
+                                }
+
+                            is LoadState.Error ->
+                                item("error") {
+                                    NetworkErrorContent(
+                                        catalog.cause,
+                                        R.string.catalog_load_error,
+                                        loadCatalog,
+                                        invalidResponse = R.string.catalog_invalid_response,
+                                        window = catalog.retry,
+                                    )
+                                }
+
+                            is LoadState.Content ->
+                                ingredientMatches(
+                                    catalog.value.map { IngredientChoice(it.id, it.name) },
+                                    query,
+                                    onSelect,
                                 )
-                            }
-                        LoadState.Empty ->
-                            item("empty") { ContentState(ContentStatus.Empty, stringResource(R.string.ingredient_catalog_empty)) }
-                        is LoadState.Error ->
-                            item("error") {
-                                NetworkErrorContent(
-                                    catalog.cause,
-                                    R.string.catalog_load_error,
-                                    loadCatalog,
-                                    invalidResponse = R.string.catalog_invalid_response,
-                                    window = catalog.retry,
-                                )
-                            }
-                        is LoadState.Content -> {
-                            val matches = catalog.value.filter { it.name.contains(query.trim(), ignoreCase = true) }
-                            if (matches.isEmpty()) {
-                                item("no-matches") { ContentState(ContentStatus.Empty, stringResource(R.string.search_empty)) }
-                            }
-                            items(matches, key = { it.id }) {
-                                IngredientTile(
-                                    it.name,
-                                    selected = false,
-                                    onClick = {
-                                        keyboard?.hide()
-                                        select(it.name, it.id)
-                                    },
-                                    modifier = Modifier.fillMaxWidth(),
-                                    compact = true,
-                                )
-                            }
                         }
                     }
                 } else {
                     item("name") {
-                        CocktailTextField(name, { name = it }, stringResource(R.string.editor_product_name), Modifier.fillMaxWidth())
+                        CocktailTextField(
+                            name,
+                            { name = it },
+                            stringResource(R.string.editor_product_name),
+                            Modifier.fillMaxWidth(),
+                        )
                     }
                     item("confirm") {
                         CocktailButton(
@@ -155,5 +190,25 @@ internal fun EditorIngredientPicker(
                 }
             }
         }
+    }
+}
+
+private fun LazyListScope.ingredientMatches(
+    choices: List<IngredientChoice>,
+    query: String,
+    select: (IngredientChoice) -> Unit,
+) {
+    val matches = choices.filter { it.name.contains(query.trim(), ignoreCase = true) }
+    if (matches.isEmpty()) {
+        item("no-matches") { ContentState(ContentStatus.Empty, stringResource(R.string.search_empty)) }
+    }
+    items(matches, key = { it.id }) {
+        IngredientTile(
+            it.name,
+            selected = false,
+            onClick = { select(it) },
+            modifier = Modifier.fillMaxWidth(),
+            compact = true,
+        )
     }
 }

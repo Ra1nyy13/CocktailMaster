@@ -52,6 +52,7 @@ internal data class CocktailDto(
     @SerialName("strMeasure14") val measure14: String? = null,
     @SerialName("strIngredient15") val ingredient15: String? = null,
     @SerialName("strMeasure15") val measure15: String? = null,
+    @SerialName("strAlcoholic") val alcohol: String? = null,
 ) {
     fun ingredientPairs(): List<Pair<String, String?>> =
         listOf(

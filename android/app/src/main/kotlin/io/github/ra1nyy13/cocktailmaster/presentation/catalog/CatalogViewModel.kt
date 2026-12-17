@@ -11,6 +11,7 @@ import io.github.ra1nyy13.cocktailmaster.domain.model.catalog.CocktailPreview
 import io.github.ra1nyy13.cocktailmaster.domain.model.catalog.SearchMode
 import io.github.ra1nyy13.cocktailmaster.domain.usecase.catalog.GetFeaturedCocktailsUseCase
 import io.github.ra1nyy13.cocktailmaster.domain.usecase.catalog.SearchCocktailsUseCase
+import io.github.ra1nyy13.cocktailmaster.presentation.PresentationPolicy
 import io.github.ra1nyy13.cocktailmaster.presentation.recipe.LoadState
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.feedback.UnknownConnectivity
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.feedback.screenStatus
@@ -43,10 +44,11 @@ internal data class CatalogUiState(
     val results: LoadState<List<CocktailPreview>>? = LoadState.Loading,
     val previousResults: List<CocktailPreview> = emptyList(),
     val previousResultsFromIngredientSearch: Boolean = false,
+    val presentationMode: Boolean = false,
 ) {
     // Учитывает черновик, источник текущей подборки и сохраненные на экране карточки.
     val alcoholFiltersEnabled: Boolean
-        get() = mode == SearchMode.NAME && !request.isIngredientSearch && !previousResultsFromIngredientSearch
+        get() = !presentationMode && mode == SearchMode.NAME && !request.isIngredientSearch && !previousResultsFromIngredientSearch
 }
 
 private val CatalogRequest.isIngredientSearch: Boolean
@@ -60,8 +62,16 @@ internal class CatalogViewModel
         private val featured: GetFeaturedCocktailsUseCase,
         private val search: SearchCocktailsUseCase,
         connectivity: ConnectivityObserver = UnknownConnectivity,
+        private val presentation: PresentationPolicy = PresentationPolicy(false),
     ) : ViewModel() {
-        private val state = MutableStateFlow(CatalogUiState())
+        private val state =
+            MutableStateFlow(
+                CatalogUiState(
+                    alcohol = presentation.alcoholFilter,
+                    request = CatalogRequest.Featured(presentation.alcoholFilter),
+                    presentationMode = presentation.enabled,
+                ),
+            )
         val uiState = state.asStateFlow()
         val connectivityStatus by lazy { connectivity.screenStatus(viewModelScope) }
         private var job: Job? = null
@@ -73,7 +83,7 @@ internal class CatalogViewModel
         fun open() {
             if (opened) return
             opened = true
-            load(CatalogRequest.Featured())
+            load(CatalogRequest.Featured(presentation.alcoholFilter))
         }
 
         // Редактирует запрос без обращения к сети.
@@ -82,7 +92,7 @@ internal class CatalogViewModel
         // Сбрасывает фильтр при переходе к поиску по ингредиенту.
         fun selectMode(mode: SearchMode) {
             val current = state.value
-            if (mode == current.mode) return
+            if (mode == current.mode || presentation.enabled) return
             state.update { it.copy(mode = mode) }
             if (mode == SearchMode.INGREDIENT) applyAlcohol(AlcoholFilter.ALL)
         }
@@ -131,6 +141,7 @@ internal class CatalogViewModel
         }
 
         private fun load(request: CatalogRequest) {
+            if (presentation.enabled && request.isIngredientSearch) return
             val current = state.value
             if (request == current.request && job?.isActive == true) return
             if (((current.results as? LoadState.Error)?.retry?.remainingSeconds() ?: 0L) > 0) {
@@ -156,7 +167,10 @@ internal class CatalogViewModel
                         }
                     ensureActive()
                     when (result) {
-                        is DomainResult.Success -> publish(request, result.data.distinctBy { it.id })
+                        is DomainResult.Success -> {
+                            val items = if (presentation.enabled) result.data.filterByAlcohol(presentation.alcoholFilter) else result.data
+                            publish(request, items.distinctBy { it.id })
+                        }
                         is DomainResult.Failure -> state.update { it.copy(results = LoadState.Error(result.error)) }
                     }
                 }

@@ -11,6 +11,7 @@ import io.github.ra1nyy13.cocktailmaster.data.remote.network.NetworkExecutor
 import io.github.ra1nyy13.cocktailmaster.data.repository.CocktailCatalogRepositoryImpl
 import io.github.ra1nyy13.cocktailmaster.domain.error.DomainError
 import io.github.ra1nyy13.cocktailmaster.domain.error.DomainResult
+import io.github.ra1nyy13.cocktailmaster.domain.model.catalog.AlcoholFilter
 import io.github.ra1nyy13.cocktailmaster.domain.model.catalog.CocktailPreview
 import io.github.ra1nyy13.cocktailmaster.domain.model.recipe.ImportedRecipe
 import io.github.ra1nyy13.cocktailmaster.domain.usecase.catalog.GetExternalRecipeUseCase
@@ -93,6 +94,28 @@ internal class CocktailDbTest {
                 val request = http.request()
                 assertEquals("/api/v1/lookup.php?i=11000", request.path)
                 assertNull(request.getHeader("X-Installation-ID"))
+            }
+        }
+
+    @Test
+    fun filteredDetailsRequireExplicitAlcoholClassificationWithoutExtraRequests() =
+        runTest {
+            LocalHttp().use { http ->
+                val useCase = GetExternalRecipeUseCase(repository(http))
+                val filter = AlcoholFilter.NON_ALCOHOLIC
+                for (value in listOf(null, "Alcoholic", "Optional alcohol", "", "Unknown")) {
+                    val body = drinks(details().let { if (value == null) it else it.replaceFirst("{", """{"strAlcoholic":"$value",""") })
+                    http.enqueue(body)
+                    assertEquals(DomainResult.Failure(DomainError.NotFound), useCase("11000", filter))
+                    assertEquals("/api/v1/lookup.php?i=11000", http.request().path)
+                    http.enqueue(body)
+                    assertIs<DomainResult.Success<ImportedRecipe>>(useCase("11000"))
+                    assertEquals("/api/v1/lookup.php?i=11000", http.request().path)
+                }
+                http.enqueue(drinks(details().replaceFirst("{", """{"strAlcoholic":"Non alcoholic",""")))
+                assertIs<DomainResult.Success<ImportedRecipe>>(useCase("11000", filter))
+                assertEquals("/api/v1/lookup.php?i=11000", http.request().path)
+                assertEquals(11, http.server.requestCount)
             }
         }
 

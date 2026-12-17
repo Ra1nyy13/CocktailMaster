@@ -133,21 +133,23 @@ private fun CatalogSearch(
     }
     Column(verticalArrangement = Arrangement.spacedBy(Layout.space4)) {
         if (!wide) Text(stringResource(R.string.catalog), style = MaterialTheme.typography.headlineSmall)
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Layout.space8)) {
-            CocktailFilterChip(
-                stringResource(R.string.cocktail_search_name),
-                state.mode == SearchMode.NAME,
-                { actions.selectMode(SearchMode.NAME) },
-                Modifier.weight(1f),
-                showCheck = false,
-            )
-            CocktailFilterChip(
-                stringResource(R.string.cocktail_search_ingredient),
-                state.mode == SearchMode.INGREDIENT,
-                { actions.selectMode(SearchMode.INGREDIENT) },
-                Modifier.weight(1f),
-                showCheck = false,
-            )
+        if (!state.presentationMode) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Layout.space8)) {
+                CocktailFilterChip(
+                    stringResource(R.string.cocktail_search_name),
+                    state.mode == SearchMode.NAME,
+                    { actions.selectMode(SearchMode.NAME) },
+                    Modifier.weight(1f),
+                    showCheck = false,
+                )
+                CocktailFilterChip(
+                    stringResource(R.string.cocktail_search_ingredient),
+                    state.mode == SearchMode.INGREDIENT,
+                    { actions.selectMode(SearchMode.INGREDIENT) },
+                    Modifier.weight(1f),
+                    showCheck = false,
+                )
+            }
         }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             val hint = if (state.mode == SearchMode.NAME) R.string.cocktail_name_query else R.string.cocktail_ingredient_query
@@ -156,25 +158,27 @@ private fun CatalogSearch(
                 Icon(painterResource(R.drawable.ic_search), stringResource(R.string.cocktail_search_submit))
             }
         }
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(Layout.space4)) {
-            for (filter in AlcoholFilter.entries) {
-                val label =
-                    when (filter) {
-                        AlcoholFilter.ALL -> R.string.all_ingredients
-                        AlcoholFilter.ALCOHOLIC -> R.string.cocktail_filter_alcoholic
-                        AlcoholFilter.NON_ALCOHOLIC -> R.string.cocktail_filter_non_alcoholic
-                    }
-                CocktailFilterChip(
-                    stringResource(label),
-                    selected = state.alcohol == filter,
-                    onClick = { actions.selectAlcohol(filter) },
-                    enabled = state.alcoholFiltersEnabled || filter == AlcoholFilter.ALL,
-                    showCheck = false,
-                )
+        if (!state.presentationMode) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(Layout.space4)) {
+                for (filter in AlcoholFilter.entries) {
+                    val label =
+                        when (filter) {
+                            AlcoholFilter.ALL -> R.string.all_ingredients
+                            AlcoholFilter.ALCOHOLIC -> R.string.cocktail_filter_alcoholic
+                            AlcoholFilter.NON_ALCOHOLIC -> R.string.cocktail_filter_non_alcoholic
+                        }
+                    CocktailFilterChip(
+                        stringResource(label),
+                        selected = state.alcohol == filter,
+                        onClick = { actions.selectAlcohol(filter) },
+                        enabled = state.alcoholFiltersEnabled || filter == AlcoholFilter.ALL,
+                        showCheck = false,
+                    )
+                }
             }
-        }
-        if (!state.alcoholFiltersEnabled) {
-            Text(stringResource(R.string.cocktail_filter_ingredient_hint), style = MaterialTheme.typography.bodySmall)
+            if (!state.alcoholFiltersEnabled) {
+                Text(stringResource(R.string.cocktail_filter_ingredient_hint), style = MaterialTheme.typography.bodySmall)
+            }
         }
         if (state.request is CatalogRequest.Search) {
             TextButton(onClick = actions.featured) { Text(stringResource(R.string.cocktail_search_reset)) }

@@ -16,6 +16,7 @@ import io.github.ra1nyy13.cocktailmaster.domain.model.identity.InternalId
 import io.github.ra1nyy13.cocktailmaster.domain.usecase.constructor.GenerateRecipeUseCase
 import io.github.ra1nyy13.cocktailmaster.domain.usecase.constructor.GetIngredientsUseCase
 import io.github.ra1nyy13.cocktailmaster.domain.validation.InputValidationError
+import io.github.ra1nyy13.cocktailmaster.presentation.PresentationPolicy
 import io.github.ra1nyy13.cocktailmaster.presentation.preparation.visual.visualAssetKeys
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.feedback.ServerWait
 import io.github.ra1nyy13.cocktailmaster.presentation.ui.components.feedback.UnknownConnectivity
@@ -51,6 +52,7 @@ internal class ConstructorViewModel
         private val sessions: RecipeSessionStore,
         private val clock: ElapsedClock,
         connectivity: ConnectivityObserver = UnknownConnectivity,
+        private val presentation: PresentationPolicy = PresentationPolicy(false),
     ) : ViewModel() {
         private val state = MutableStateFlow(ConstructorUiState())
         val uiState = state.asStateFlow()
@@ -82,7 +84,8 @@ internal class ConstructorViewModel
                     val catalog =
                         when (result) {
                             is DomainResult.Success -> {
-                                val items = result.data.filter { it.identity != null }.distinctBy { it.identity }
+                                val items =
+                                    presentation.filterIngredients(result.data).filter { it.identity != null }.distinctBy { it.identity }
                                 if (items.isEmpty()) IngredientCatalogState.Empty else IngredientCatalogState.Content(items)
                             }
                             is DomainResult.Failure -> IngredientCatalogState.Error(result.error)
@@ -121,6 +124,7 @@ internal class ConstructorViewModel
         fun toggleIngredient(ingredient: CatalogIngredient) {
             val current = state.value
             val key = ingredient.identity ?: return
+            if (!presentation.allowsIngredient(key)) return
             if (current.isSelected(ingredient)) {
                 removeIngredient(ingredient.id)
             } else if (!current.atLimit && key !in current.unavailableIngredientIds) {
@@ -151,8 +155,9 @@ internal class ConstructorViewModel
         fun generate() {
             val current = state.value
             if (!current.canGenerate || remainingSeconds() > 0) return
-            cooldownJob?.cancel()
             val ids = current.selected.map { it.id }
+            if (!ids.all(presentation::allowsIngredient)) return
+            cooldownJob?.cancel()
             val availableCatalog = current.catalogItems
             val visualKeys = (current.selected + availableCatalog).visualAssetKeys()
             state.update {

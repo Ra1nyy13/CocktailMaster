@@ -1,6 +1,7 @@
 package io.github.ra1nyy13.cocktailmaster.data.repository
 
 import io.github.ra1nyy13.cocktailmaster.data.mapper.CocktailDbMapper
+import io.github.ra1nyy13.cocktailmaster.data.mapper.toAlcoholType
 import io.github.ra1nyy13.cocktailmaster.data.mapper.toDomain
 import io.github.ra1nyy13.cocktailmaster.data.remote.cocktaildb.api.CocktailDbApi
 import io.github.ra1nyy13.cocktailmaster.data.remote.network.NetworkExecutor
@@ -23,23 +24,22 @@ internal class CocktailCatalogRepositoryImpl(
     override suspend fun searchByIngredient(ingredient: String): DomainResult<List<CocktailPreview>> =
         network.execute(request = { api.searchByIngredient(ingredient) }) { body -> body.drinks.orEmpty().map { it.toDomain() } }
 
-    override suspend fun getDetails(sourceRecipeId: String): DomainResult<CocktailRecipe?> =
+    override suspend fun getDetails(
+        sourceRecipeId: String,
+        filter: AlcoholFilter,
+    ): DomainResult<CocktailRecipe?> =
         network.execute(request = { api.details(sourceRecipeId) }) { body ->
             val recipes = body.drinks.orEmpty()
             expectPayload(recipes.size <= 1)
             recipes.singleOrNull()?.let { dto ->
                 expectPayload(dto.id == sourceRecipeId)
-                mapper.details(dto)
+                val required = filter.requiredAlcohol()
+                if (required == null || dto.alcohol.toAlcoholType() == required) mapper.details(dto) else null
             }
         }
 
     override suspend fun getFeatured(filter: AlcoholFilter): DomainResult<List<CocktailPreview>> {
-        val inferred =
-            when (filter) {
-                AlcoholFilter.ALL -> null
-                AlcoholFilter.ALCOHOLIC -> AlcoholType.ALCOHOLIC
-                AlcoholFilter.NON_ALCOHOLIC -> AlcoholType.NON_ALCOHOLIC
-            }
+        val inferred = filter.requiredAlcohol()
         return network.execute(request = {
             when (filter) {
                 AlcoholFilter.ALL -> api.byCategory("Cocktail")
@@ -55,3 +55,10 @@ internal class CocktailCatalogRepositoryImpl(
         }
     }
 }
+
+private fun AlcoholFilter.requiredAlcohol(): AlcoholType? =
+    when (this) {
+        AlcoholFilter.ALL -> null
+        AlcoholFilter.ALCOHOLIC -> AlcoholType.ALCOHOLIC
+        AlcoholFilter.NON_ALCOHOLIC -> AlcoholType.NON_ALCOHOLIC
+    }

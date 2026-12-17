@@ -300,7 +300,10 @@ internal class RoomRecipeRepositoryTest {
             var detailRequests = 0
             val catalog =
                 object : CocktailCatalogRepository {
-                    override suspend fun getDetails(sourceRecipeId: String) = DomainResult.Success(external).also { detailRequests++ }
+                    override suspend fun getDetails(
+                        sourceRecipeId: String,
+                        filter: AlcoholFilter,
+                    ) = DomainResult.Success(external).also { detailRequests++ }
 
                     override suspend fun searchByName(query: String): Nothing = error("Доступ к каталогу отключён")
 

@@ -18,6 +18,7 @@ import io.github.ra1nyy13.cocktailmaster.domain.repository.IngredientCatalogRepo
 import io.github.ra1nyy13.cocktailmaster.domain.repository.RecipeGenerationRepository
 import io.github.ra1nyy13.cocktailmaster.domain.usecase.constructor.GenerateRecipeUseCase
 import io.github.ra1nyy13.cocktailmaster.domain.usecase.constructor.GetIngredientsUseCase
+import io.github.ra1nyy13.cocktailmaster.presentation.PresentationPolicy
 
 internal fun fixtureId(number: Int): String = "abcdef00-1234-4321-8765-" + number.toString(16).padStart(12, '0')
 
@@ -71,6 +72,7 @@ internal fun recipeFixture(
 
 internal class ConstructorFixture(
     private val clock: ElapsedClock = ElapsedClock { 0 },
+    private val presentation: PresentationPolicy = PresentationPolicy(false),
 ) {
     val sessions = RecipeSessionStore()
     var reads = 0
@@ -107,5 +109,6 @@ internal class ConstructorFixture(
             generationUseCase,
             sessions,
             clock,
+            presentation = presentation,
         )
 }
